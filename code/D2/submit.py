@@ -4,6 +4,9 @@
 - 아래 네 변수에 직접 잰 값이나 칠판에서 옮긴 값을 숫자로 넣는다. 나머지 값은 스크립트가 captures 폴더에 저장한 파일에서 읽는다.
 - 실습마다 항목이 「통과」인지 본다. 마지막 줄이 「모두 통과」면 강사에게 보여 준다.
 - captures/sample 폴더의 연습 영상 결과는 세지 않는다. 카메라로 찍은 결과만 센다.
+- 보는 것: 파일이 있는지, 손으로 넣은 값이 숫자이고 범위 안인지, 찾은 개수가 놓은 개수와 맞는지, 장면 과제를 7_scene_runs.py로 실행했는지.
+- 안 보는 것: 마스크·물체 그림이 실물과 맞는지, H_MIN·MIN_AREA를 잘 골랐는지, 각도가 실물과 맞는지. 높이는 오차가 5 mm보다 크면 「통과(오차 큼)」로 알려 주기만 한다.
+  many 장면의 찾은 개수가 놓은 개수와 달라도 「통과(개수 다름)」로 알려 주기만 한다(관찰 장면이다).
 """
 
 import csv
@@ -11,14 +14,14 @@ import json
 import math
 from pathlib import Path
 
-# 실습 3, 5: 강사가 칠판에 적은, 작업대에 놓은 물체 수 (개). 얇은 판·카드·부스러기는 세지 않는다. 예: 3
+# 실습 3, 5: 강사가 칠판에 적은, 작업대에 놓은 물체 수 (개). 얇은 판·카드·부스러기는 세지 않는다. 예: 4
 PLACED_COUNT = None
-# 실습 1: 줄자로 잰 카메라 앞면에서 작업대 가운데까지 거리 (mm). 예: 355
+# 실습 1: 줄자로 잰 카메라 앞면에서 작업대 가운데까지 거리 (mm). 예: 412
 TAPE_CENTER_MM = None
 # 실습 2, 3, 4: 자(캘리퍼)로 잰 물체 높이 (mm), 0.5 mm 단위. 물체 표(3_find_objects.py)의 #0, #1, #2 순서, 위에서 아래.
-# 물체가 3개가 아니면 목록 길이를 물체 수에 맞춘다. 예: [25.5, 39.0, 15.5]
+# 물체가 3개가 아니면 목록 길이를 물체 수에 맞춘다. 예(물체 4개): [18.5, 32.0, 47.5, 12.0]
 RULER_HEIGHTS_MM = [None, None, None]
-# 실습 4: 가운데·가장자리에 놓은 물체가 RULER_HEIGHTS_MM의 몇 번째인지 (0부터). 예: 0
+# 실습 4: 가운데·가장자리에 놓은 물체가 RULER_HEIGHTS_MM의 몇 번째인지 (0부터). 예: 2
 CENTER_EDGE_OBJECT = 0
 
 CAP = Path("captures")
@@ -115,26 +118,34 @@ def scene_rows():
     return {r.get("task"): r for r in read_csv(CAP / "scene_runs.csv")}
 
 
-def check_scene(task, need, ref_needed, how_shoot):
-    """장면 과제 한 줄: scene_runs.csv의 줄, 그림, 놓은 개수, --ref."""
+def center_edge_ruler():
+    """가운데·가장자리에 놓은 물체의 자로 잰 높이(mm). RULER_HEIGHTS_MM이나 CENTER_EDGE_OBJECT가 아직 맞지 않으면 None."""
+    ok = isinstance(RULER_HEIGHTS_MM, (list, tuple)) and isinstance(CENTER_EDGE_OBJECT, int) and not isinstance(CENTER_EDGE_OBJECT, bool) and 0 <= CENTER_EDGE_OBJECT < len(RULER_HEIGHTS_MM)
+    return num(RULER_HEIGHTS_MM[CENTER_EDGE_OBJECT]) if ok else None
+
+
+def check_scene(task, need, ref_needed, how_shoot, observe=False):
+    """장면 과제 한 줄: scene_runs.csv의 줄, 그림, 놓은 개수, --ref. observe가 True면 찾은 개수가 달라도 막지 않고 알린다."""
     row = scene_rows().get(task)
     command = f"python 1_capture_pair.py로 {how_shoot}을 찍고 python 7_scene_runs.py {task} {need}{' --ref 자로 잰 높이' if ref_needed else ''}"
     label = f"{task} (scene_runs.csv 줄, scene_{task}.png)"
     if row is None:
         sample = ". captures/sample의 연습 결과는 세지 않는다. 명령 끝에 sample을 붙이지 않는다" if (CAP / "sample" / "scene_runs.csv").exists() else ""
-        check(label, False, f"scene_runs.csv에 {task} 줄이 없다. {command}를 실행한다{sample}")
+        check(label, False, f"scene_runs.csv에 {task} 줄이 없다. 다음을 실행한다: {command}{sample}")
         return
     expected, found = num(row.get("expected")), row.get("count")
     detail = f"놓은 {row.get('expected')}개 → 찾은 {found}개, D3 방식 {row.get('d3_count') or '-'}개, 높이 {row.get('heights_mm') or '-'} mm"
     if not (CAP / f"scene_{task}.png").exists():
-        check(label, False, f"scene_{task}.png가 없다. {command}를 다시 실행한다")
+        check(label, False, f"scene_{task}.png가 없다. 다음을 다시 실행한다: {command}")
     elif expected != need:
-        check(label, False, f"{detail}. 놓은 개수를 {row.get('expected')}로 줬다. {task}는 {need}다. python 7_scene_runs.py {task} {need}로 다시 실행한다")
+        check(label, False, f"{detail}. 명령에 준 개수: {row.get('expected')}. {task} 장면은 물체 {need}개를 놓는다. 다시 실행한다: python 7_scene_runs.py {task} {need}")
     elif ref_needed and num(row.get("ref_mm")) is None:
         check(label, False, f"{detail}. --ref가 없다. 세운·쌓은 높이를 자로 재서 python 7_scene_runs.py {task} {need} --ref 높이로 다시 실행한다")
     else:
         extra = f", 자 {row.get('ref_mm')} mm" if ref_needed else f", 빈 픽셀 아닌 칸 {row.get('valid_pct')}%"
-        check(label, True, detail + extra)
+        differ = observe and num(row.get("count")) != expected
+        note = f". 관찰 장면이라 막지 않는다. captures/scene_{task}.png에서 어느 물체가 합쳐졌거나 사라졌는지 한 줄로 적어 둔다" if differ else ""
+        check(label, True, detail + extra + note, passed="통과(개수 다름)" if differ else "통과")
 
 
 def lab1():
@@ -265,7 +276,17 @@ def lab4():
             check(f"captures/objects_{name}.json", False, practice_note(path.name, how))
         elif isinstance(found, list) and len(found) == 1 and isinstance(found[0], dict):
             o = found[0]
-            check(f"captures/objects_{name}.json (물체 1개)", True, f"높이 {fmt(o.get('height_mm'), 1)} mm, 각도 {fmt(o.get('angle_deg'), 1)}°, 면적 {fmt(o.get('area_px'), 0)} px")
+            detail = f"높이 {fmt(o.get('height_mm'), 1)} mm, 각도 {fmt(o.get('angle_deg'), 1)}°, 면적 {fmt(o.get('area_px'), 0)} px"
+            ruler, height = center_edge_ruler(), num(o.get("height_mm"))
+            big = False
+            if ruler is None or height is None:
+                detail += ". 자로 잰 값(RULER_HEIGHTS_MM[CENTER_EDGE_OBJECT])이 없어 오차는 못 낸다"
+            else:
+                big = abs(height - ruler) > HEIGHT_WARN_MM
+                detail += f", 자 {ruler:g} mm, 오차 {height - ruler:+.1f} mm"
+                if big:
+                    detail += f". 오차가 {HEIGHT_WARN_MM} mm보다 크다. CENTER_EDGE_OBJECT({CENTER_EDGE_OBJECT})가 놓은 물체의 번호가 맞는지, 자로 잰 값이 맞는지, 가장자리에서 depth가 비지 않았는지 본다"
+            check(f"captures/objects_{name}.json (물체 1개)", True, detail, passed="통과(오차 큼)" if big else "통과")
         else:
             check(f"captures/objects_{name}.json (물체 1개)", False, f"물체가 {len(found) if isinstance(found, list) else '?'}개다. {how}", "범위 밖")
     for task, need in GAP_SCENES.items():
@@ -302,7 +323,7 @@ def lab5():
     if placed is None:
         check("many (scene_runs.csv 줄, scene_many.png)", False, "PLACED_COUNT가 없어 놓을 개수를 모른다. submit.py 맨 위 PLACED_COUNT에 놓은 물체 수를 넣는다")
     else:
-        check_scene("many", int(placed) + 2, False, f"물체를 {int(placed) + 2}개 놓은 장면")
+        check_scene("many", int(placed) + 2, False, f"물체를 {int(placed) + 2}개 놓은 장면", observe=True)
 
 
 if __name__ == "__main__":

@@ -3,7 +3,8 @@
 실행: cd code/D2 한 뒤 python 0_make_sample.py   (다른 폴더에서 실행하면 그 폴더에 captures가 따로 생기므로 막는다)
 결과: captures/sample/floor_depth.tiff, scene_color.png, scene_depth.tiff, camera_setting.json
       captures/sample/scenes/<과제 이름>_depth.tiff, <과제 이름>_color.png (7_scene_runs.py sample이 읽는 장면 과제용 연습 장면 11개, 바닥은 floor_depth.tiff를 같이 쓴다)
-연습: python 2_height_map.py sample, python 3_find_objects.py sample (연습 결과도 captures/sample 폴더에 쓴다)
+      captures/sample/scenes/center_*, edge_* (가장 높은 물체 하나만 화면 가운데·가장자리에 놓은 연습 장면 2개. 3_find_objects.py center sample, edge sample이 읽는다)
+연습: python 2_height_map.py sample, python 3_find_objects.py sample, python 4_live_find.py sample (연습 결과도 captures/sample 폴더에 쓴다)
 - 연습 영상은 captures/sample 폴더에만 만든다. 1_capture_pair.py로 실제로 찍은 captures/floor_depth.tiff, scene_color.png, scene_depth.tiff는 건드리지 않는다. 실제로 찍은 뒤에 실행해도 된다.
 - 실습실에서 잰 모습을 따라 한 것: 바닥 depth는 작업대 한쪽 끝에서 다른 쪽 끝까지 342~374 mm로 달라진다. depth 노이즈는 한 장마다 σ 0.02 mm이고,
   센서가 가진 고정 무늬(±0.25 mm)는 바닥 사진과 장면 사진에 똑같이 들어 있어 빼면 사라진다. 물체 오른쪽(+u)에는 depth가 빈 그림자 띠가 생기고, 폭은 물체 높이의 0.35배다.
@@ -71,9 +72,14 @@ TASK_SCENES = {
     "stack": [item((640, 512), (52, 28), 0, 25.0, A_COLOR), item((640, 512), (36, 22), 0, 25.0 + 15.5, C_COLOR)],
     "shadow": [item((500, 520), (52, 28), 0, 40.0, B_COLOR), item((500 + (26 + 3 + 9) * PX_PER_MM, 520), (18, 30), 0, 12.0, C_COLOR)],
     "stand": [item((640, 512), (28, 18), 20, 52.0, A_COLOR)],
-    "many": [item(c, (36, 26), a, h, col) for c, a, h, col in (
+    "many": [item(c, (36, 26), a, h, col) for c, a, h, col in (  # 놓은 개수 5 = 연습 PLACED_COUNT 3 + 2
         ((300, 280), 0, 20.0, A_COLOR), ((700, 260), 25, 30.0, B_COLOR), ((1050, 330), 0, 15.5, C_COLOR),
-        ((330, 700), -30, 25.0, B_COLOR), ((720, 720), 0, 39.6, A_COLOR), ((1050, 760), 45, 20.0, C_COLOR))],
+        ((330, 700), -30, 25.0, B_COLOR), ((720, 720), 0, 39.6, A_COLOR))],
+}
+# 3_find_objects.py center sample, edge sample이 읽는 연습 장면. 물체 #1(가장 높은 39.6 mm) 하나만 같은 방향으로 가운데, 가장자리에 놓는다
+POSITION_SCENES = {
+    "center": [item((640, 512), OBJECTS[1][1], OBJECTS[1][2], OBJECTS[1][3], OBJECTS[1][4])],
+    "edge": [item((1130, 880), OBJECTS[1][1], OBJECTS[1][2], OBJECTS[1][3], OBJECTS[1][4])],
 }
 
 
@@ -208,7 +214,7 @@ def main() -> None:
     cv2.imwrite(str(SAVE_DIR / "floor_depth.tiff"), floor_shot)
     cv2.imwrite(str(SAVE_DIR / "scene_depth.tiff"), scene)
     cv2.imwrite(str(SAVE_DIR / "scene_color.png"), color)
-    for i, (task, items) in enumerate(TASK_SCENES.items()):
+    for i, (task, items) in enumerate({**TASK_SCENES, **POSITION_SCENES}.items()):
         depth, shot = render(items, 100 + i, floor, pattern, debris=8, specks=20)
         cv2.imwrite(str(SAVE_DIR / "scenes" / f"{task}_depth.tiff"), depth)
         cv2.imwrite(str(SAVE_DIR / "scenes" / f"{task}_color.png"), shot)
@@ -217,7 +223,7 @@ def main() -> None:
                "sigma_mm": SIGMA_MM, "d1_jitter": None}
     (SAVE_DIR / "camera_setting.json").write_text(json.dumps(setting, indent=2, ensure_ascii=False), encoding="utf-8")
     print("연습용 영상 저장:", SAVE_DIR.resolve())
-    print("실습 2 연습: python 2_height_map.py sample / 실습 3 연습: python 3_find_objects.py sample")
+    print("실습 2 연습: python 2_height_map.py sample / 실습 3 연습: python 3_find_objects.py sample / 실습 5 연습: python 4_live_find.py sample")
 
 
 if __name__ == "__main__":

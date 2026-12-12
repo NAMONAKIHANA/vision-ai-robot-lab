@@ -6,6 +6,7 @@
 - 실행할 때마다 H_MIN, MIN_AREA, 찾은 개수를 captures/threshold_log.csv 끝에 덧붙인다.
 - 이름을 붙여 실행하면(python 3_find_objects.py center 또는 edge) 물체 표를 captures/objects_center.json이나 objects_edge.json에, 그림을 objects_center.png나 objects_edge.png에 저장한다. threshold_log.csv, mask.png, mask_raw.png, objects.png, objects.json은 건드리지 않는다.
 - 연습(sample)은 위 파일을 모두 captures/sample 폴더 안에 쓰고, 실제 captures 파일은 건드리지 않는다. sample과 center(또는 edge)를 함께 줄 수도 있다.
+  연습 center, edge는 captures/sample/scenes/center_depth.tiff, edge_depth.tiff(물체 하나만 가운데·가장자리에 놓은 연습 장면)를 읽는다.
 - 빈칸 두 줄은 t05_mask.py, t09_min_area.py에서 채운 줄과 같다.
 - D3 find_objects.py가 이 함수를 고쳐 쓴다.
 """
@@ -146,7 +147,10 @@ def main() -> None:
         if args[0] not in ("center", "edge"):
             raise SystemExit(f"실행 인자는 center나 edge만 쓴다(입력: {args[0]}). 실습 3은 인자 없이 python 3_find_objects.py로 실행한다(연습은 python 3_find_objects.py sample).")
         name = f"objects_{args[0]}"
-    paths = [cap / "floor_depth.tiff", cap / "scene_depth.tiff", cap / "scene_color.png"]
+    scene_dir = cap / "scenes" if practice and name != "objects" and (cap / "scenes" / f"{args[0]}_depth.tiff").exists() else None  # 연습 center, edge는 물체 하나만 놓은 장면을 쓴다
+    paths = [cap / "floor_depth.tiff",
+             scene_dir / f"{args[0]}_depth.tiff" if scene_dir else cap / "scene_depth.tiff",
+             scene_dir / f"{args[0]}_color.png" if scene_dir else cap / "scene_color.png"]
     missing = [p for p in paths if not p.exists()]
     if missing:
         how = "python 0_make_sample.py를 먼저 실행하세요" if practice else "1_capture_pair.py를 먼저 실행하세요. 카메라가 없으면 python 0_make_sample.py 다음 python 3_find_objects.py sample로 연습합니다"

@@ -1,7 +1,7 @@
 """D2 7_scene_runs — 지금 captures에 있는 장면(1_capture_pair.py로 찍은 것)에서 물체를 찾아, 장면 과제 한 줄을 scene_runs.csv에 남긴다.
 
 실행: python 7_scene_runs.py gap10 2   (과제 이름, 작업대에 실제로 놓은 물체 개수. 자로 잰 높이가 있으면 --ref 55를 덧붙인다)
-연습: 명령 끝에 sample을 붙이면 captures/sample/scenes의 과제별 연습 장면(0_make_sample.py가 만든다)으로 같은 일을 한다. 연습 장면에 놓인 개수는 과제마다 다르다(gap0 2, gap10 2, gap15 2, gap20 2, sheet_thin 2, sheet_thick 2, shine 2, stack 2, shadow 2, stand 1, many 6).
+연습: 명령 끝에 sample을 붙이면 captures/sample/scenes의 과제별 연습 장면(0_make_sample.py가 만든다)으로 같은 일을 한다. 연습 장면에 놓인 개수는 과제마다 다르다(gap0 2, gap10 2, gap15 2, gap20 2, sheet_thin 2, sheet_thick 2, shine 2, stack 2, shadow 2, stand 1, many 5).
 과제 이름: gap0 gap10 gap15 gap20 sheet_thin sheet_thick shine stack shadow stand many (아래 TASKS)
 결과: 터미널에 찾은 물체 표와 놓은 개수와의 비교, 같은 장면을 D3 방식(../D3/find_objects.py, 가까운 조각을 묶는다)으로 센 개수, captures/scene_<과제>.png, captures/scene_runs.csv(과제마다 한 줄, 다시 하면 그 줄을 바꾼다)
 - 두 번째 인자는 놓은 개수다. 예상이 아니라 작업대에 놓은 물체를 센 사실이고, 찾은 개수와 견주는 기준이다.
