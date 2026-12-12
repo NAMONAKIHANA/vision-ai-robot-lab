@@ -23,7 +23,7 @@ home = importlib.import_module("1_save_home")
 
 CLEARANCE_MM = 100.0  # 3_move_above.py와 같은 띄우는 높이
 SPEED_MM_S = 20.0
-OBJECT_TOP_Z_MM = 40.0  # 사진 속 자리의 물체 윗면 높이로 가정하는 베이스 Z (mm). 카메라 → 물체 거리(Z)를 이 값으로 정한다
+OBJECT_TOP_Z_MM = 25.0  # 사진 속 자리의 물체 윗면 높이로 가정하는 베이스 Z (mm). 카메라 → 물체 거리(Z)를 이 값으로 정한다
 EDGE = 0.55  # 가장자리 자리는 사진 가운데에서 가로 cx, 세로 cy의 이 비율만큼 떨어진 곳이다
 SCENE_NAMES = ("가운데", "왼쪽 위", "오른쪽 위", "왼쪽 아래", "오른쪽 아래")
 
@@ -32,6 +32,13 @@ def rot_x(deg: float) -> np.ndarray:
     c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
     t = np.eye(4)
     t[1, 1], t[1, 2], t[2, 1], t[2, 2] = c, -s, s, c
+    return t
+
+
+def rot_z(deg: float) -> np.ndarray:
+    c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
+    t = np.eye(4)
+    t[0, 0], t[0, 1], t[1, 0], t[1, 1] = c, -s, s, c
     return t
 
 
@@ -51,7 +58,7 @@ def with_cell(t: np.ndarray, row: int, col: int, value: float) -> np.ndarray:
 FAULTS = [
     # TODO(빈칸): fx를 실제보다 10% 크게 넣는다. k["fx"] * 1.1
     ("fx를 10% 크게", lambda k, t: ({**k, "fx": ____}, t)),
-    ("cx를 30 px 옮김", lambda k, t: ({**k, "cx": k["cx"] + 30}, t)),
+    ("T_tool_cam 보는 축 둘레 3° 틀림", lambda k, t: (k, t @ rot_z(3.0))),
     ("fx가 0 (빈 값)", lambda k, t: ({**k, "fx": 0}, t)),
     ("T_tool_cam 이동 성분이 m 단위", lambda k, t: (k, with_cell(with_cell(with_cell(t, 0, 3, t[0, 3] / 1000), 1, 3, t[1, 3] / 1000), 2, 3, t[2, 3] / 1000))),
     ("T_tool_cam 숫자 한 칸을 잘못 옮김", lambda k, t: (k, with_cell(t, 0, 1, -0.9))),

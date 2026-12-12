@@ -3,8 +3,8 @@
 실행: python 1b_hmin_sweep.py   (code/D4 폴더에서. 1_export_dataset.py와 같은 ../D3 폴더를 읽고, 아무것도 고치지 않는다)
 연습: python 1b_hmin_sweep.py sample
 화면: H_MIN마다 맞는 사진 수와 안 맞는 사진 이름. 모든 사진이 맞는 H_MIN 범위와 지금 D3 값.
-결과: hmin_sweep.csv (H_MIN, 맞는 사진 수, 전체 사진 수, 안 맞는 사진). D2에서 높이 오차를 쟀으면(../D2/captures/mm_error.json) 그 값도 보여 준다.
-H_MIN이 너무 작으면 바닥의 잡음이 덩어리로 잡히고, 너무 크면 낮은 물체(예: 판)가 사라진다. 두 경우 모두 덩어리 수가 라벨과 어긋난다.
+결과: hmin_sweep.csv (H_MIN, 맞는 사진 수, 전체 사진 수, 안 맞는 사진). D2에서 바닥 노이즈를 쟀으면(../D2/captures/height_summary.json) 그 값도 보여 준다.
+H_MIN이 너무 작으면 바닥의 잡음이 덩어리로 잡히고(실습실 카메라는 노이즈가 작아 0.1 mm 안팎부터), 너무 크면 가장 낮은 물체(예: 판)가 사라진다. 두 경우 모두 덩어리 수가 라벨과 어긋난다.
 """
 
 import csv
@@ -20,9 +20,9 @@ from photo_dataset import PRACTICE, WORK_DIR
 D3_DIR = Path("../D3")
 sys.path.insert(0, str(D3_DIR))
 find_module = importlib.import_module("find_objects")
-SHOT_DIR = D3_DIR / "captures" / "sample" if PRACTICE else D3_DIR / "captures"
+SHOT_DIR = WORK_DIR / "d3" if PRACTICE else D3_DIR / "captures"  # 연습이면 0_make_sample.py가 만든 사진
 D3_WORK_DIR = SHOT_DIR if PRACTICE else D3_DIR
-VALUES = [1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 12.0, 15.0, 20.0]  # mm
+VALUES = [0.05, 0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 8.0, 10.0, 12.0, 15.0, 16.0, 20.0]  # mm. 바닥 노이즈(0.07 mm 안팎)와 가장 낮은 물체(15~16 mm) 양쪽 끝을 볼 수 있게 골랐다
 
 
 def labeled_counts() -> dict[str, int]:
@@ -53,14 +53,16 @@ def sweep(counts: dict[str, int], floor, values: list[float]) -> list[dict]:
     return rows
 
 
-def d2_error() -> str:
-    path = D3_DIR.parent / "D2" / "captures" / "mm_error.json"
+def d2_noise() -> str:
+    path = D3_DIR.parent / "D2" / "captures" / "height_summary.json"
     if not path.exists() and (path.parent / "sample" / path.name).exists():
         path = path.parent / "sample" / path.name  # D2 연습 값은 captures/sample/에 있다
     if not path.exists():
         return ""
-    info = json.loads(path.read_text(encoding="utf-8"))
-    return f"D2에서 잰 높이 오차: 평균 {info['mean_abs_mm']:.1f} mm, 최대 {info['max_abs_mm']:.1f} mm ({info['what']}). H_MIN은 이 오차보다 커야 바닥 잡음을 물체로 보지 않는다."
+    noise = json.loads(path.read_text(encoding="utf-8")).get("floor_noise_p99_mm")
+    if noise is None:
+        return ""
+    return f"D2에서 잰 바닥 노이즈(99%): {noise:.2f} mm. H_MIN이 이 값에 가까우면 바닥 잡음이 덩어리로 잡힌다. 표에서 맞는 범위의 아래 끝이 이 값의 몇 배인지 본다."
 
 
 def main() -> None:
@@ -77,7 +79,7 @@ def main() -> None:
         print(f"{r['h_min']:>9}  {r['match']:>4} / {r['total']:<4}  {r['bad'] or '—'}{mark}")
     ok = [r["h_min"] for r in rows if r["match"] == r["total"]]
     print(f"모든 사진이 맞는 H_MIN: {f'{min(ok)} ~ {max(ok)} mm' if ok else '없음'} (표에서 중간에 빠진 값이 없는지도 본다)")
-    note = d2_error()
+    note = d2_noise()
     if note:
         print(note)
     WORK_DIR.mkdir(exist_ok=True)

@@ -4,8 +4,9 @@
       python 5_failure_cases.py sample   연습: 연습 기본 시연 + captures/sample/mm_error.json (3_mm_error.py sample을 먼저)
 - 멈춘 회: 멈춘 단계 n의 원인은 n단계이거나 그 앞 단계일 수 있다. 의심 단계 번호를 적는다
 - 조용한 실패: 2_run_all.py는 「완주」인데 3_mm_error.py의 평면 오차가 기준(LIMIT_MM)을 넘은 회. 완주 k/N만 보면 놓친다
-- 기준 LIMIT_MM은 D6 my_values.py의 PASS_LIMIT_MM(강사가 칠판에 적은 값)이다. 비어 있으면 연습만 DEFAULT_LIMIT_MM(10 mm)을 쓴다
+- 기준 LIMIT_MM은 D6 submit.py의 PASS_LIMIT_MM(강사가 칠판에 적은 값)이다. 비어 있으면 연습만 DEFAULT_LIMIT_MM(10 mm)을 쓴다
 - 4_mm_chain.py를 먼저 실행했으면 오차 사슬에서 가장 큰 위치 단계를 의심 단계에 덧붙여 보여 준다
+- sample은 연습 시연이 모두 완주라 멈춘 회가 없다. 대신 ../D8/run_log.csv의 연습 줄 가운데 멈춘 회(D8 실습 4에서 일부러 망가뜨린 실행)로 의심 단계를 보여 주고 failure_cases.json의 d8_stopped에 넣는다
 결과: captures/failure_cases.json = {"limit_mm", "runs", "done", "accurate", "stopped": [...], "silent": [...], "cases": [실패 사례 2건]}
 - 빈칸 두 줄은 의심 단계 목록과 조용한 실패 판정이다.
 """
@@ -45,8 +46,8 @@ def latest_group(rows: list[dict[str, str]], mode: str, variant: str = "기본")
 
 
 def d6_limit() -> float | None:
-    """D6 my_values.py의 PASS_LIMIT_MM. 비어 있으면 None."""
-    path = Path("../D6/my_values.py")
+    """D6 submit.py의 PASS_LIMIT_MM. 비어 있으면 None."""
+    path = Path("../D6/submit.py")
     match = re.search(r"^PASS_LIMIT_MM\s*=\s*([\d.]+)", path.read_text(encoding="utf-8"), re.MULTILINE) if path.exists() else None
     return float(match.group(1)) if match else None
 
@@ -66,10 +67,27 @@ def stage_number(result: str) -> int:
     return int(result[0])
 
 
+def d8_practice_stops() -> list[dict]:
+    """D8 run_log.csv의 연습 줄 가운데 멈춘 회. D8 실습 4에서 일부러 망가뜨린 실행이라 단계마다 멈춘 이유가 다르다."""
+    return [
+        {"result": r["결과"], "reason": r["멈춘 이유"], "suspects": suspects_of(stage_number(r["결과"]))}
+        for r in read_csv(Path("../D8/run_log.csv"))
+        if r["모드"] == "연습" and r["결과"] != "완주"
+    ]
+
+
+def print_stopped(stopped: list[dict]) -> None:
+    for s in stopped:
+        names = ", ".join(f"{n} {STAGES[n - 1]}" for n in s["suspects"])
+        where = f"{s['run']}회  " if "run" in s else ""
+        print(f"  멈춤  {where}{s['result']}  의심 단계: {names}")
+        print(f"        기록에 적힌 이유: {s['reason']}")
+
+
 def main() -> None:
     limit = d6_limit() or (DEFAULT_LIMIT_MM if PRACTICE else None)
     if limit is None:
-        raise SystemExit("기준 오차를 모릅니다. 강사가 정한 값(mm)을 ../D6/my_values.py의 PASS_LIMIT_MM에 넣으세요.")
+        raise SystemExit("기준 오차를 모릅니다. 강사가 정한 값(mm)을 ../D6/submit.py의 PASS_LIMIT_MM에 넣으세요.")
     group = latest_group(read_csv(Path("demo_log.csv")), MODE)
     if not group:
         raise SystemExit(f"demo_log.csv에 {MODE} 기본 시연이 없습니다. python 1_demo.py{'' if PRACTICE else ' real'}를 먼저 실행하세요.")
@@ -92,14 +110,15 @@ def main() -> None:
     accurate = measured - len(silent)
 
     print(f"[{MODE}] 완주 {done}/{len(group)}  오차 {limit:g} mm 이내까지 맞은 회 {accurate}/{len(group)} (줄자로 잰 완주 {measured}회 중)")
-    for s in stopped:
-        names = ", ".join(f"{n} {STAGES[n - 1]}" for n in s["suspects"])
-        print(f"  멈춤  {s['run']}회  {s['result']}  의심 단계: {names}")
-        print(f"        기록에 적힌 이유: {s['reason']}")
+    print_stopped(stopped)
     for s in silent:
         print(f"  조용한 실패  {s['run']}회  완주했지만 평면 오차 {s['radial_mm']:.1f} mm (기준 {limit:g} mm)")
     if chain.get("largest_xy"):
         print(f"오차 사슬에서 위치 오차가 가장 큰 단계: {chain['largest_xy']} (4_mm_chain.py). 조용한 실패의 의심 단계 후보다.")
+    d8_stopped = d8_practice_stops() if PRACTICE else []
+    if d8_stopped:
+        print("\n연습 시연은 모두 완주라 멈춘 회가 없다. D8 연습 기록(실습 4에서 일부러 망가뜨린 실행)의 멈춘 회로 의심 단계를 본다:")
+        print_stopped(d8_stopped)
 
     cases = []
     worst = max((r for r in group if r["결과"] == "완주" and int(r["회"]) in radial), key=lambda r: radial[int(r["회"])], default=None)
@@ -113,11 +132,11 @@ def main() -> None:
     elif done:
         slow = max((r for r in group if r["결과"] == "완주"), key=lambda r: sum(float(r[f"{s}_s"]) for s in STAGES))
         cases.append({"kind": "가장 오래 걸린 회", "run": int(slow["회"]), "time": slow["시각"]})
-    print("\n실패 사례 2건 (각각 언제 · 이유 · 실습 장비에서 본 것 · 원인(확인/추측) · 다음에 할 일 다섯 칸을 말한다)")
+    print("\n실패 사례 2건 (각각 언제 · 이유 · 실습 장비에서 본 것 · 원인(확인/추측) · 다음에 할 일 다섯 칸을 결과보고서 5쪽에 적는다)")
     for c in cases:
         print(f"  {c['kind']}: {c['run']}회")
 
-    out = {"limit_mm": limit, "runs": len(group), "done": done, "accurate": accurate, "stopped": stopped, "silent": silent, "cases": cases}
+    out = {"limit_mm": limit, "runs": len(group), "done": done, "accurate": accurate, "stopped": stopped, "silent": silent, "cases": cases, **({"d8_stopped": d8_stopped} if d8_stopped else {})}
     CAP.mkdir(parents=True, exist_ok=True)
     (CAP / "failure_cases.json").write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"저장: {CAP.as_posix()}/failure_cases.json")

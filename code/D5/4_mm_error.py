@@ -23,13 +23,14 @@ POINTS_PATH = Path("mm_points.csv")
 TARGET_PATH = Path("target.json")
 OUT_PATH = Path("captures/mm_error.json")
 FIELDS = ["name", "x_mm", "y_mm", "u", "v", "z_mm"]
-# 연습 점: 줄자 눈금 5곳(가운데 점과 가로 100 mm 간격 3개, 세로 100 mm 간격 3개), 실제 놓은 자리는 눈금에서 ±1 mm쯤 어긋난다
+# 연습 점: 줄자 눈금 5곳. 카메라 높이 355 mm에서 사진에 담기는 범위가 가로 251 mm × 세로 201 mm라 p2를 사진 가운데에 두고 가로 80 mm 간격 3개(p1 p2 p3), 세로 60 mm 간격 3개(p4 p2 p5)로 잡는다.
+# 상자(높이 30 mm)를 눈금에 ±1 mm쯤 어긋나게 놓았고, 마스크가 옆면까지 덮은 경우를 계산한 값이다 [추정: 실측 아님]. 가운데에서 먼 점일수록 마스크 중심이 가운데 쪽으로 밀려 u가 줄어 보인다.
 PRACTICE_POINTS = [
-    {"name": "p1", "x_mm": 0.0, "y_mm": 0.0, "u": 423.6, "v": 511.0, "z_mm": 554.0},
-    {"name": "p2", "x_mm": 100.0, "y_mm": 0.0, "u": 639.9, "v": 515.1, "z_mm": 551.0},
-    {"name": "p3", "x_mm": 200.0, "y_mm": 0.0, "u": 856.4, "v": 512.3, "z_mm": 555.5},
-    {"name": "p4", "x_mm": 100.0, "y_mm": 100.0, "u": 635.4, "v": 725.8, "z_mm": 556.1},
-    {"name": "p5", "x_mm": 100.0, "y_mm": -100.0, "u": 639.5, "v": 290.0, "z_mm": 548.5},
+    {"name": "p1", "x_mm": 0.0, "y_mm": 0.0, "u": 206.1, "v": 510.3, "z_mm": 321.0},
+    {"name": "p2", "x_mm": 80.0, "y_mm": 0.0, "u": 637.2, "v": 515.9, "z_mm": 328.0},
+    {"name": "p3", "x_mm": 160.0, "y_mm": 0.0, "u": 1060.8, "v": 514.0, "z_mm": 335.1},
+    {"name": "p4", "x_mm": 80.0, "y_mm": 60.0, "u": 636.6, "v": 828.1, "z_mm": 330.9},
+    {"name": "p5", "x_mm": 80.0, "y_mm": -60.0, "u": 641.8, "v": 185.7, "z_mm": 325.0},
 ]
 
 
@@ -85,11 +86,17 @@ def main() -> None:
     if len(points) < 3:
         raise SystemExit(f"점이 {len(points)}개입니다. 3개 이상 필요합니다(5개 권장). python 4_mm_error.py add 이름 x_mm y_mm로 쌓으세요.")
 
-    rows = pair_rows(points, load_k(practice))
+    k = load_k(practice)
+    rows = pair_rows(points, k)
     print("점 쌍   사진 거리(mm)  줄자 거리(mm)  차이(mm)")
     for r in rows:
         print(f"{r['name']:6s} {r['measured_mm']:12.2f} {r['reference_mm']:13.2f} {r['error_mm']:+9.2f}")
     errors = [abs(r["error_mm"]) for r in rows]
+    # 점마다 사진 가운데(광축)에서 얼마나 먼지. 가운데에서 멀수록 물체 옆면이 보이고 마스크 중심이 가운데 쪽으로 밀리기 쉽다
+    off_axis = [{"name": p["name"], "off_axis_mm": round(math.hypot(*to_mm(p["u"], p["v"], p["z_mm"], k)), 1)} for p in points]
+    print("점   사진 가운데에서(mm):", "  ".join(f"{p['name']} {p['off_axis_mm']:g}" for p in off_axis))
+    worst = max(rows, key=lambda r: abs(r["error_mm"]))
+    print(f"가장 큰 차이: {worst['name']} {worst['error_mm']:+.2f} mm")
     result = {
         "day": "D5",
         "what": "물체 중심 (u, v, Z)를 mm로 바꾼 점 사이 거리와 줄자로 잰 점 사이 거리의 차이",
@@ -99,6 +106,7 @@ def main() -> None:
         "mean_abs_mm": round(sum(errors) / len(errors), 2),
         "max_abs_mm": round(max(errors), 2),
         "rows": rows,
+        "points": off_axis,
     }
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")

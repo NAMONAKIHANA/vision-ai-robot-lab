@@ -1,6 +1,6 @@
 """D6 실습 5 — 자로 잰 5회 ΔX, ΔY로 오차 파일 captures/mm_error.json과 보정값 offset.json을 만든다. D7 이후가 offset.json을 읽는다.
 
-실행: python 5_make_offset.py          my_values.py의 ERROR_DX_MM, ERROR_DY_MM와 captures/move_log.csv의 실습실 이동 5회로 만든다
+실행: python 5_make_offset.py          submit.py의 ERROR_DX_MM, ERROR_DY_MM와 captures/move_log.csv의 실습실 이동 5회로 만든다
       python 5_make_offset.py sample   연습 값으로 만든다. 결과에 practice true가 붙는다
 ΔX, ΔY는 끝단 − 물체 중심이다. 평균이 +4.5 mm면 끝단이 +X 쪽으로 치우친 것이라 목표를 −4.5 mm 옮겨야 한다.
 결과: captures/mm_error.json (5회 각각의 거리, 평균, 최대), offset.json (dx_mm, dy_mm: 목표에 더할 값)
@@ -15,16 +15,17 @@ from pathlib import Path
 
 import numpy as np
 
-import my_values
+from submit import ERROR_DX_MM, ERROR_DY_MM
 
 MOVE_LOG = Path("captures") / "move_log.csv"
 MM_ERROR_PATH = Path("captures") / "mm_error.json"
 OFFSET_PATH = Path("offset.json")
+RULER_STEP_MM = 0.5  # 자 눈금. 보정으로 줄어드는 양이 이보다 작으면 보정 이동 뒤 차이를 자로 읽기 어렵다
 CHAIN_PATHS = {"D2": Path("../D2/captures/mm_error.json"), "D5": Path("../D5/captures/mm_error.json")}  # 앞 날의 오차 파일
 # 연습 값: D5 연습 장면 0~4번의 베이스 X, Y와 가상의 ΔX, ΔY(mm). 자로 잰 값이 아니다
-SAMPLE_XY = [(535.5, 98.0), (382.1, 195.4), (365.2, -3.7), (602.5, -127.8), (579.5, 99.9)]
-SAMPLE_DX = [5.0, 3.2, 3.0, 5.8, 5.6]
-SAMPLE_DY = [1.2, 2.3, 0.0, -1.5, 1.2]
+SAMPLE_XY = [(423.8, -34.4), (457.5, -39.1), (463.3, -47.8), (512.0, 59.0), (484.0, 74.4)]
+SAMPLE_DX = [3.2, 3.0, 5.0, 5.8, 5.6]
+SAMPLE_DY = [2.3, 0.0, 1.2, -1.5, 1.2]
 
 
 def trial_moves() -> list[dict]:
@@ -42,15 +43,15 @@ def correction_mm(errors: list[float]) -> float:
 
 
 def trials(sample: bool) -> tuple[list[str], list[float], list[float]]:
-    """5회의 이름, ΔX, ΔY. 실습실이면 move_log.csv와 my_values.py에서 읽는다."""
+    """5회의 이름, ΔX, ΔY. 실습실이면 move_log.csv와 submit.py에서 읽는다."""
     if sample:
         return [f"연습 {i}번 (X {x:.0f}, Y {y:.0f})" for i, (x, y) in enumerate(SAMPLE_XY)], SAMPLE_DX, SAMPLE_DY
     moves = trial_moves()[-5:]
-    values = my_values.ERROR_DX_MM + my_values.ERROR_DY_MM
+    values = ERROR_DX_MM + ERROR_DY_MM
     if len(moves) < 5 or any(v is None for v in values):
-        raise SystemExit(f"실습 4의 5회 이동(move_log.csv, 지금 {len(moves)}회)과 my_values.py의 ERROR_DX_MM, ERROR_DY_MM 5개씩이 먼저 필요합니다. 연습은 python 5_make_offset.py sample")
+        raise SystemExit(f"실습 4의 5회 이동(move_log.csv, 지금 {len(moves)}회)과 submit.py의 ERROR_DX_MM, ERROR_DY_MM 5개씩이 먼저 필요합니다. 연습은 python 5_make_offset.py sample")
     names = [f"회{i + 1} {m['name']} (X {float(m['x_mm']):.0f}, Y {float(m['y_mm']):.0f})" for i, m in enumerate(moves)]
-    return names, my_values.ERROR_DX_MM, my_values.ERROR_DY_MM
+    return names, ERROR_DX_MM, ERROR_DY_MM
 
 
 def write_files(names: list[str], dx: list[float], dy: list[float], practice: bool) -> list[float]:
@@ -79,6 +80,8 @@ def show_expected(dx: list[float], dy: list[float], dist: list[float]) -> None:
     cx, cy = correction_mm(dx), correction_mm(dy)
     left = [math.hypot(a + cx, b + cy) for a, b in zip(dx, dy)]
     print(f"보정 전 평균 거리 {np.mean(dist):.1f} mm → 평균 치우침을 빼면 남는 평균 거리(예상) {np.mean(left):.1f} mm, 가장 큰 회 {max(left):.1f} mm")
+    if float(np.mean(dist) - np.mean(left)) < RULER_STEP_MM:
+        print(f"보정으로 줄어드는 평균 거리가 자 눈금 {RULER_STEP_MM:g} mm보다 작다. 보정 이동 뒤 차이를 자로 읽기 어렵다.")
 
 
 def show_chain() -> None:

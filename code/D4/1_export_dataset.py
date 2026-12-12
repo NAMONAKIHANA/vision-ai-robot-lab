@@ -1,7 +1,7 @@
 """D4 실습 — D3 라벨을 학습 파일로 내보낸다. 사진 한 장 = 컬러 + 물체마다 마스크와 클래스 번호.
 
 실행: python 1_export_dataset.py   (code/D4 폴더에서. D3 폴더는 바로 옆 ../D3)
-연습: python 1_export_dataset.py sample   (D3의 python 0_make_sample.py와 2_crop_blobs.py, 3_label_blobs.py에 sample을 붙여 만든 ../D3/captures/sample의 연습 사진과 라벨을 읽고, 결과를 sample/dataset에 쓴다. 실제 dataset은 건드리지 않는다)
+연습: python 1_export_dataset.py sample   (python 0_make_sample.py가 만든 sample/d3의 연습 사진과 라벨을 읽고, 결과를 sample/dataset에 쓴다. 실제 dataset은 건드리지 않는다. D3 라벨링은 필요 없다)
 결과: dataset/s000.npz ..., dataset/classes.json, dataset/split.json  (photo_dataset.py 참고)
       dataset/export_report.json  (뺀 사진과 이유, 클래스별 학습·검증용 개수. 제출 파일)
 
@@ -27,21 +27,21 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from photo_dataset import DATA_DIR, GROUP, PRACTICE, min_gap, split_group
+from photo_dataset import DATA_DIR, GROUP, PRACTICE, WORK_DIR, min_gap, split_group
 
 D3_DIR = Path("../D3")
 for name in ("find_objects.py", "2_crop_blobs.py"):
     path = D3_DIR / name
     if not path.exists():
         raise SystemExit(f"{path.as_posix()}가 없습니다. 터미널이 code/D4 폴더인지 확인하고 `cd code/D4`로 옮긴 뒤 다시 실행하세요. 폴더가 맞으면 D3 파일이 있는지 확인하세요.")
-    if "_" * 4 in path.read_text(encoding="utf-8"):
+    if "_" * 4 in path.read_text(encoding="utf-8") and not (PRACTICE and name == "2_crop_blobs.py"):  # 연습은 MARGIN만 읽으므로 D3 빈칸을 안 채웠어도 된다
         raise SystemExit(f"{path.as_posix()}에 채우지 않은 빈칸이 있습니다. D3에서 이 파일의 빈칸을 채운 뒤 다시 실행하세요.")
 sys.path.insert(0, str(D3_DIR))  # D3 폴더의 파일을 가져온다
 find_objects = importlib.import_module("find_objects").find_objects  # D3 조 값(H_MIN, MIN_AREA) 그대로
 MARGIN = importlib.import_module("2_crop_blobs").MARGIN  # D3에서 자른 것과 같은 여백으로 비교한다
 
-SHOT_DIR = D3_DIR / "captures" / "sample" if PRACTICE else D3_DIR / "captures"  # 연습이면 D3 0_make_sample.py가 만든 사진
-D3_WORK_DIR = SHOT_DIR if PRACTICE else D3_DIR  # D3의 blobs, labels, excluded 폴더가 있는 곳
+SHOT_DIR = WORK_DIR / "d3" if PRACTICE else D3_DIR / "captures"  # 연습이면 0_make_sample.py가 만든 사진
+D3_WORK_DIR = SHOT_DIR if PRACTICE else D3_DIR  # blobs, labels, excluded 폴더가 있는 곳
 LABEL_DIR = D3_WORK_DIR / "labels"
 
 
@@ -95,7 +95,7 @@ def rebuild(shot: str, floor: np.ndarray, blobs: dict[int, int], classes: dict[i
 def main() -> None:
     floor = cv2.imread(str(SHOT_DIR / "floor_depth.tiff"), cv2.IMREAD_UNCHANGED)
     if floor is None or not LABEL_DIR.is_dir():
-        how = "D3에서 python 0_make_sample.py, 2_crop_blobs.py sample, 3_label_blobs.py sample을 먼저 하세요" if PRACTICE else "D3 라벨링을 먼저 끝내세요"
+        how = "python 0_make_sample.py를 먼저 하세요" if PRACTICE else "D3 라벨링을 먼저 끝내세요"
         raise SystemExit(f"{SHOT_DIR.as_posix()}/floor_depth.tiff나 {LABEL_DIR.as_posix()} 폴더가 없습니다. {how}.")
     classes, labels = read_labels()
     if len(classes) < 2:

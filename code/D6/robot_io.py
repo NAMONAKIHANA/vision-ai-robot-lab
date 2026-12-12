@@ -86,7 +86,7 @@ class Robot(Protocol):
 
 
 # 연습 로봇이 처음 서 있는 자세. 0_make_sample.py의 연습 T_tool_cam.json과 곱하면 연습 T_base_cam이 나온다
-PRACTICE_HOME_POSE = Pose(450.0, 60.0, 526.0, (180.0, 0.0, 0.0))
+PRACTICE_HOME_POSE = Pose(450.0, 60.0, 285.0, (180.0, 0.0, 0.0))
 PRACTICE_HOME_JOINTS = (0.0, -90.0, 90.0, -90.0, -90.0, 0.0)
 
 

@@ -23,7 +23,7 @@ import cv2
 import numpy as np
 
 from find_objects import find_objects
-from my_values import OBJECTS_PER_SHOT, PLACED_EXCEPTIONS
+from submit import OBJECTS_PER_SHOT, PLACED_EXCEPTIONS
 
 PRACTICE = len(sys.argv) > 1 and sys.argv[1] == "sample"  # 카메라 없이 연습: 실제로 찍은 captures와 blobs, labels, excluded는 건드리지 않는다
 SHOT_DIR = Path("captures/sample") if PRACTICE else Path("captures")
@@ -43,7 +43,7 @@ def report_mismatch() -> None:
     if PRACTICE:
         return
     if OBJECTS_PER_SHOT is None:
-        print("my_values.py의 OBJECTS_PER_SHOT을 넣으면 덩어리 수가 놓은 물체 수와 다른 사진을 센다 (실습 2)")
+        print("submit.py 맨 위 OBJECTS_PER_SHOT을 넣으면 덩어리 수가 놓은 물체 수와 다른 사진을 센다 (실습 2)")
         return
     counts = Counter(p.name.split("_")[0] for d in DONE_DIRS for p in d.rglob("*.npz"))
     shots = sorted(p.stem.split("_")[1] for p in SHOT_DIR.glob("depth_*.tiff"))

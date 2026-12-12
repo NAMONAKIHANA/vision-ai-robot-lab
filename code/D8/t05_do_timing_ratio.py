@@ -3,12 +3,12 @@
 실행: python t05_do_timing_ratio.py
 """
 
-expected = [25.2, 25.2, 24.8]  # 경로 표에서 읽은 DO 켜져 있을 예상 (s)
-measured = [27.9, 28.4, 27.1]  # I/O 화면과 스톱워치로 잰 시간 (s). 연습용 예시 값
+expected = [35.1, 34.1, 34.3]  # 경로 표에서 읽은 DO 켜져 있을 예상 (s)
+measured = [35.8, 34.6, 34.8]  # I/O 화면과 스톱워치로 잰 시간 (s). 예시 값
 ratios = [m / e for m, e in zip(measured, expected)]
 print("회별 비율:", [round(r, 3) for r in ratios])
 # TODO(빈칸): 평균 비율. 비율 목록의 합 ÷ 개수
 mean_ratio = ____
 print(f"평균 비율 {mean_ratio:.3f}")
-route_s = 38.6  # 경로 표의 예상 합계 2~6번 (s)
+route_s = 49.5  # 경로 표의 예상 합계 2~6번 (s)
 print(f"경로 {route_s} s를 이 비율로 늘리면 {route_s * mean_ratio:.1f} s")

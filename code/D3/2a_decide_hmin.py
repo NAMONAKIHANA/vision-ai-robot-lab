@@ -13,12 +13,12 @@ from pathlib import Path
 import cv2
 
 import find_objects as fo
-from my_values import CLASS_HEIGHT_MM, OBJECTS_PER_SHOT, PLACED_EXCEPTIONS
+from submit import CLASS_HEIGHT_MM, OBJECTS_PER_SHOT, PLACED_EXCEPTIONS
 
 PRACTICE = len(sys.argv) > 1 and sys.argv[1] == "sample"  # 카메라 없이 연습: 실제 captures는 건드리지 않는다
 SHOT_DIR = Path("captures/sample") if PRACTICE else Path("captures")
 CANDIDATES = [float(h) for h in range(2, 21)]  # mm. H_MIN 후보
-SAMPLE_PLACED = 6  # 연습 사진은 한 장에 물체 6개를 놓았다 (6번 사진은 맞붙어 5개로 잡힌다)
+SAMPLE_PLACED = 6  # 연습 사진은 한 장에 물체 6개를 놓았다 (6번 사진은 맞붙어 5개, 7번 사진은 손까지 7개로 잡힌다)
 
 
 def count_objects(floor, depths, h_min: float) -> list[int]:
@@ -33,7 +33,7 @@ def main() -> None:
     if floor is None or not paths:
         raise SystemExit(f"{SHOT_DIR.as_posix()}에 floor_depth.tiff와 depth 사진이 없습니다. 1_capture_shots.py를 먼저 실행하세요. 카메라가 없으면 python 0_make_sample.py 다음 python 2a_decide_hmin.py sample로 연습합니다.")
     if OBJECTS_PER_SHOT is None and not PRACTICE:
-        raise SystemExit("my_values.py 맨 위 OBJECTS_PER_SHOT에 한 장에 놓은 물체 수를 먼저 넣으세요 (실습 2).")
+        raise SystemExit("submit.py 맨 위 OBJECTS_PER_SHOT에 한 장에 놓은 물체 수를 먼저 넣으세요 (실습 2).")
     placed = [SAMPLE_PLACED if PRACTICE else PLACED_EXCEPTIONS.get(int(p.stem.split("_")[1]), OBJECTS_PER_SHOT) for p in paths]
     depths = [cv2.imread(str(p), cv2.IMREAD_UNCHANGED) for p in paths]
     before = fo.H_MIN

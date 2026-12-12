@@ -11,12 +11,14 @@ from typing import Protocol
 
 DO_NUMBER: int | None = None  # 그리퍼 자리로 쓸 DO 번호. 강사가 알려 주는 번호를 넣는다 (실습 3 시작 전에 받는다. 연습만 하는 실습 1, 2, 4는 비워 둔다)
 GRIP_WAIT_S = 0.5  # DO를 바꾼 뒤 다음 이동까지 기다리는 시간(s). 그리퍼가 있으면 다 닫히고 열리는 시간. 강사가 바꾸라고 하지 않으면 그대로 둔다
+FAKE_CLOSE_S = 0.4  # 연습 그리퍼가 DO를 바꾼 뒤 다 닫히거나 열리는 데 걸린다고 가정한 시간(s). 강의용 가정이고 실제 그리퍼의 값이 아니다. GRIP_WAIT_S가 이보다 짧으면 연습 그리퍼가 경고한다
 
 
 class Gripper(Protocol):
     def grip(self) -> None: ...
     def release(self) -> None: ...
     def disconnect(self) -> None: ...
+    def settled(self, wait_s: float) -> bool: ...
 
 
 class FakeGripper:
@@ -30,6 +32,10 @@ class FakeGripper:
 
     def disconnect(self) -> None:
         pass
+
+    def settled(self, wait_s: float) -> bool:
+        """DO를 바꾼 뒤 wait_s만 기다렸을 때 연습 그리퍼가 다 닫히거나 열렸는가."""
+        return wait_s >= FAKE_CLOSE_S
 
 
 class RealGripper:
@@ -52,6 +58,10 @@ class RealGripper:
 
     def disconnect(self) -> None:
         pass
+
+    def settled(self, wait_s: float) -> bool:
+        """실습실에는 그리퍼가 없어 확인할 것이 없다. 그리퍼를 달면 사양서의 여닫는 시간과 견주도록 고친다."""
+        return True
 
 
 def connect_gripper(real: bool, limits, robot) -> Gripper:

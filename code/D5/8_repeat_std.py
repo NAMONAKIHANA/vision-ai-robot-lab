@@ -21,6 +21,7 @@ from mm_tools import load_k
 REPEAT_PATH = Path("repeat.csv")
 TARGET_PATH = Path("target.json")
 FIELDS = ["u", "v", "z_mm"]
+ERROR_PATH = Path("captures/mm_error.json")
 
 
 def read_rows() -> list[dict]:
@@ -31,8 +32,9 @@ def read_rows() -> list[dict]:
 
 
 def practice_rows() -> list[dict]:
+    """같은 장면을 10번 찍은 값. 마스크 중심은 경계 몇 픽셀만 바뀌어 0.1 px쯤, Z는 마스크 안 수만 픽셀의 중앙값이라 0.01 mm도 안 흔들린다 [추정: 실측 전]."""
     rng = np.random.default_rng(5)
-    return [{"u": 427.7 + float(rng.normal(0, 0.4)), "v": 326.8 + float(rng.normal(0, 0.4)), "z_mm": 553.7 + float(rng.normal(0, 0.5))} for _ in range(10)]
+    return [{"u": 637.2 + float(rng.normal(0, 0.12)), "v": 515.9 + float(rng.normal(0, 0.12)), "z_mm": 328.0 + float(rng.normal(0, 0.004))} for _ in range(10)]
 
 
 def main() -> None:
@@ -61,8 +63,12 @@ def main() -> None:
     s = {key: stdev(r[key] for r in rows) for key in FIELDS}
     z = mean(r["z_mm"] for r in rows)
     print(f"{len(rows)}회 반복  (같은 자리, 물체를 건드리지 않음){'  (연습 값)' if practice else ''}")
-    print(f"u 표준편차 {s['u']:.2f} px  v 표준편차 {s['v']:.2f} px  Z 표준편차 {s['z_mm']:.2f} mm")
-    print(f"mm로 바꾸면  X 방향 {s['u'] * z / k['fx']:.2f} mm  Y 방향 {s['v'] * z / k['fy']:.2f} mm  (Z 평균 {z:.1f} mm에서 1 px = {z / k['fx']:.2f} mm)")
+    print(f"u 표준편차 {s['u']:.2f} px  v 표준편차 {s['v']:.2f} px  Z 표준편차 {s['z_mm']:.3f} mm")
+    shake_mm = max(s["u"] * z / k["fx"], s["v"] * z / k["fy"])
+    print(f"mm로 바꾸면  X 방향 {s['u'] * z / k['fx']:.3f} mm  Y 방향 {s['v'] * z / k['fy']:.3f} mm  (Z 평균 {z:.1f} mm에서 1 px = {z / k['fx']:.3f} mm)")
+    if ERROR_PATH.exists() and shake_mm > 0:
+        e = json.loads(ERROR_PATH.read_text(encoding="utf-8"))
+        print(f"4_mm_error.py의 평균 |차이| {e['mean_abs_mm']} mm는 이 흔들림(큰 쪽 {shake_mm:.3f} mm)의 {e['mean_abs_mm'] / shake_mm:.0f}배")
 
 
 if __name__ == "__main__":

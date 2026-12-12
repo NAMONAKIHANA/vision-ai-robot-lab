@@ -11,7 +11,6 @@
 
 import json
 import math
-import shutil
 import sys
 from pathlib import Path
 
@@ -27,6 +26,13 @@ def spot_of(place: dict, x_mm: float, y_mm: float) -> dict:
     return {"x_mm": round(x_mm, 1), "y_mm": round(y_mm, 1), "z_mm": place["z_mm"]}
 
 
+def write_single(src: Path, dst: Path) -> None:
+    """src의 place.json에서 by_class를 뺀 단일 자리를 dst에 쓴다. D7 연습 파일은 by_class가 이미 들어 있으므로, 그대로 복사하면 되돌려도 by_class가 남는다."""
+    place = json.loads(src.read_text(encoding="utf-8"))
+    place.pop("by_class", None)
+    dst.write_text(json.dumps(place, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
 def main() -> None:
     if sys.argv[1:] not in ([], ["undo"]):
         raise SystemExit("python 3_sort_spots.py 또는 python 3_sort_spots.py undo 로 실행하세요.")
@@ -35,13 +41,13 @@ def main() -> None:
     if sys.argv[1:] == ["undo"]:
         if not SINGLE_PATH.exists():
             raise SystemExit("../D7/place_single.json이 없습니다. 되돌릴 사본이 없습니다.")
-        shutil.copyfile(SINGLE_PATH, PLACE_PATH)
+        write_single(SINGLE_PATH, PLACE_PATH)
         print("되돌림: place.json = 단일 자리 (by_class 없음)")
         return
 
     if not SINGLE_PATH.exists():
-        shutil.copyfile(PLACE_PATH, SINGLE_PATH)
-        print("사본: ../D7/place_single.json")
+        write_single(PLACE_PATH, SINGLE_PATH)
+        print("사본: ../D7/place_single.json (by_class를 뺀 단일 자리)")
     place = json.loads(SINGLE_PATH.read_text(encoding="utf-8"))
     place.pop("by_class", None)
     first = spot_of(place, place["x_mm"], place["y_mm"])

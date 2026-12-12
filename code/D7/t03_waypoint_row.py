@@ -5,7 +5,7 @@
 
 SAFE_Z_MM = 200.0
 TRAVEL_MM_S = 20.0
-target = {"x_mm": 535.5, "y_mm": 98.0, "z_mm": 42.3}
+target = {"x_mm": 423.8, "y_mm": -34.4, "z_mm": 22.3}
 place = {"x_mm": 680.0, "y_mm": 260.0, "z_mm": 40.0}
 
 

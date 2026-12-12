@@ -8,8 +8,9 @@
 연습: python 6_inject.py sample 이름   (카메라 없이. captures/sample의 연습 장면에 같은 일을 컴퓨터로 가한다. 결과도 captures/sample 폴더에 쓴다)
 필요: model.pt. 기준 이름은 반드시 가장 먼저 실행한다(다른 이름은 기준 줄과 비교한다)
 결과: 화면에 한 줄 요약, inject.csv(이름마다 한 줄, 같은 이름은 덮어쓴다. 제출 파일), captures/inject_번호.png(번호는 inject.csv의 줄 번호. OpenCV가 한글 파일 이름을 못 써서 번호로 저장한다)
-연습의 모사: 가림은 목표 물체 위에 회색 조각을 덮고 그 칸 depth를 80 mm 가깝게 바꾼다. 어둡게·밝게는 컬러만 바꾸고 depth는 그대로다. 모르는 물체는 어느 클래스와도 다른 색 타원을 빈 곳에 놓는다.
-실제 장면에서는 가림 = 종이나 손으로 목표 물체를 덮기, 어둡게 = 실습실 조명 끄기, 밝게 = 스마트폰 손전등을 작업대에 비추기, 모르는 물체 = 클래스에 없는 물건 놓기다.
+연습의 모사: 가림은 목표 물체 위에 회색 조각을 덮고 그 칸 depth를 3 mm 가깝게(종이 한 장 두께) 바꾼다. 어둡게·밝게는 컬러만 바꾸고 depth는 그대로다. 모르는 물체는 어느 클래스와도 다른 색 타원을 빈 곳에 놓는다.
+실제 장면에서는 가림 = 종이를 목표 물체 위에 올려 덮기(손으로 들어 올리면 카메라 최소 작업 거리 300 mm 안이라 depth가 비므로 올려 둔다), 어둡게 = 실습실 조명 끄기, 밝게 = 스마트폰 손전등을 작업대에 비추기, 모르는 물체 = 클래스에 없는 물건 놓기다.
+조명을 바꾸면 컬러뿐 아니라 depth도 바뀔 수 있어(반짝이는 면은 depth가 빔) 화면 끝에 장면 depth 빈 픽셀 비율을 같이 찍는다. 연습은 컬러만 바꾸므로 비율이 그대로다.
 """
 
 import csv
@@ -25,9 +26,9 @@ from detector import detect, device, load_model
 pick = importlib.import_module("2_pick_target")  # 파일 이름이 숫자로 시작해 import 문으로는 못 가져온다. python 6_inject.py sample 이름이면 captures/sample
 
 INJECT_PATH = pick.OUT_DIR / "inject.csv"
-FIELDS = ["case", "found", "target_found", "class", "score", "u", "v", "z_mm", "stage", "image"]
+FIELDS = ["case", "found", "target_found", "class", "score", "u", "v", "z_mm", "stage", "image", "nan_pct"]
 MOVE_PX = 20.0  # 기준에서 이만큼(px)보다 멀리 옮겨 갔으면 어긋난 것
-Z_LIMIT = 30.0  # 기준과 Z가 이만큼(mm)보다 다르면 어긋난 것
+Z_LIMIT = 20.0  # 기준과 Z가 이만큼(mm)보다 다르면 어긋난 것
 
 
 def find_all(color: np.ndarray, depth: np.ndarray, model, dev) -> list[dict]:
@@ -53,11 +54,11 @@ def stage(found: int, target: dict | None, base: dict) -> str:
 
 
 def cover(color: np.ndarray, depth: np.ndarray, base: dict, part: float) -> None:
-    """목표 물체를 감싼 사각형의 왼쪽 part만큼을 회색 조각으로 덮는다. 조각은 물체보다 80 mm 카메라에 가깝다."""
+    """목표 물체를 감싼 사각형의 왼쪽 part만큼을 회색 조각으로 덮는다. 조각은 물체 윗면에 놓인 종이라 3 mm만 카메라에 가깝다."""
     x, y, w, h = cv2.boundingRect(cv2.boxPoints(base["rect"]).astype(np.int32))
     x2 = x + int(w * part)
     color[y:y + h, x:x2] = 120
-    depth[y:y + h, x:x2] = base["z"] - 80
+    depth[y:y + h, x:x2] = base["z"] - 3
 
 
 def add_unknown(color: np.ndarray, depth: np.ndarray, objects: list[dict]) -> None:
@@ -126,7 +127,8 @@ def main() -> None:
         base = {"u": float(rows["기준"]["u"]), "v": float(rows["기준"]["v"]), "z": float(rows["기준"]["z_mm"])}
 
     result = stage(len(objects), target, base)
-    row = {"case": case, "found": len(objects), "target_found": int(target is not None), "class": "", "score": "", "u": "", "v": "", "z_mm": "", "stage": result, "image": ""}
+    nan_pct = round(100 * float(1 - ((depth > 0) & np.isfinite(depth)).mean()), 2)  # 장면 depth에서 값이 없는 픽셀 비율. 조명이 depth를 바꾸는지 본다
+    row = {"case": case, "found": len(objects), "target_found": int(target is not None), "class": "", "score": "", "u": "", "v": "", "z_mm": "", "stage": result, "image": "", "nan_pct": nan_pct}
     if target is not None:
         row.update({"class": target["label"], "score": round(target["score"], 2), "u": round(target["u"], 1), "v": round(target["v"], 1), "z_mm": round(target["z"], 1)})
     rows[case] = row
@@ -139,7 +141,7 @@ def main() -> None:
 
     cv2.imwrite(str(image), pick.draw(color, objects, target))
     where = "목표 물체 없음" if target is None else f"목표 u {row['u']}  v {row['v']}  Z {row['z_mm']} mm  점수 {row['score']}"
-    print(f"{case}: 찾은 물체 {len(objects)}개  {where}")
+    print(f"{case}: 찾은 물체 {len(objects)}개  {where}  장면 depth 빈 픽셀 {row['nan_pct']} %")
     if target is not None and case != "기준":
         print(f"  기준과의 차이  Δu {row['u'] - base['u']:+.1f} px  Δv {row['v'] - base['v']:+.1f} px  ΔZ {row['z_mm'] - base['z']:+.1f} mm")
     print(f"  결과: {result}")

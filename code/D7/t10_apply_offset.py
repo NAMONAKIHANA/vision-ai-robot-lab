@@ -3,9 +3,9 @@
 실행: python t10_apply_offset.py
 """
 
-OFFSET = {"dx_mm": -4.72, "dy_mm": -0.64}  # D6 5_make_offset.py sample이 만드는 값. 끝단이 평균 +4.72, +0.64 mm 치우쳤다는 뜻이다
-TIP_ERROR = (4.72, 0.64)  # 보정 전에 끝단이 물체 중심에서 치우친 평균 (X, Y) mm. 끝단 − 물체 중심
-objects = {"상자": (535.5, 98.0), "원통": (382.1, 195.4)}  # 베이스 X, Y (mm)
+OFFSET = {"dx_mm": -4.52, "dy_mm": -0.64}  # D6 5_make_offset.py sample이 만드는 값. 끝단이 평균 +4.52, +0.64 mm 치우쳤다는 뜻이다
+TIP_ERROR = (4.52, 0.64)  # 보정 전에 끝단이 물체 중심에서 치우친 평균 (X, Y) mm. 끝단 − 물체 중심
+objects = {"상자": (423.8, -34.4), "원통": (457.5, -39.1)}  # 베이스 X, Y (mm)
 
 for name, (x, y) in objects.items():
     # TODO(빈칸): 보정한 X = 물체 X + dx_mm

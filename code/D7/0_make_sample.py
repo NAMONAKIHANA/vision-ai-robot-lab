@@ -27,7 +27,7 @@ PRACTICE = {
         "원통": {"x_mm": 650.0, "y_mm": -250.0, "z_mm": 40.0},
     },
 }
-PRACTICE_OFFSET = {"dx_mm": -4.72, "dy_mm": -0.64, "n": 5, "practice": True}  # D6 5_make_offset.py sample이 만드는 값과 같다. 자로 잰 값이 아니다
+PRACTICE_OFFSET = {"dx_mm": -4.52, "dy_mm": -0.64, "n": 5, "practice": True}  # D6 5_make_offset.py sample이 만드는 값과 같다. 자로 잰 값이 아니다
 
 
 def main() -> None:

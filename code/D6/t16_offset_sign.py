@@ -12,4 +12,4 @@ dy = np.array([-0.4, 0.3, -0.2, 0.5, 0.1])
 offset_x = ____
 offset_y = -np.mean(dy)
 print(f"보정값 X {offset_x:+.1f} mm  Y {offset_y:+.1f} mm")
-print(f"목표 X 535.5 → {535.5 + offset_x:.1f},  Y 98.0 → {98.0 + offset_y:.1f}")
+print(f"목표 X 423.8 → {423.8 + offset_x:.1f},  Y -34.4 → {-34.4 + offset_y:.1f}")

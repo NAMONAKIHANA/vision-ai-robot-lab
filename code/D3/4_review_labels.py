@@ -6,7 +6,7 @@
 한 장에 다른 물체가 섞여 있으면 라벨이 틀린 것이다. 칸 아래 파일 이름을 보고,
 그 npz 파일을 맞는 labels 폴더(또는 excluded)로 옮긴 뒤 다시 실행한다.
 파일 이름이 빨간 칸은 화면 가장자리에 닿은 덩어리다.
-그림을 저장한 뒤 클래스마다 덩어리 높이와 개수를 출력한다 (my_values.py의 값을 읽는다).
+그림을 저장한 뒤 클래스마다 덩어리 높이와 개수를 출력한다 (submit.py 맨 위의 값을 읽는다).
 """
 
 import csv
@@ -20,7 +20,7 @@ import cv2
 import numpy as np
 
 import find_objects as fo
-from my_values import CLASS_HEIGHT_MM, OBJECTS_PER_SHOT, TARGET_PER_CLASS
+from submit import CLASS_HEIGHT_MM, OBJECTS_PER_SHOT, TARGET_PER_CLASS
 
 PRACTICE = len(sys.argv) > 1 and sys.argv[1] == "sample"  # 카메라 없이 연습: 실제 labels, excluded, review는 건드리지 않는다
 WORK_DIR = Path("captures/sample") if PRACTICE else Path(".")  # labels, excluded, review 폴더가 있는 곳
@@ -90,7 +90,7 @@ def extra_shots(classes: list[Path], counts: dict[str, int]) -> str:
     dropped = sum(c for s, c in shot_counts(EXCLUDE_DIR).items() if s not in fail)
     q = dropped / (labeled + dropped) if labeled + dropped else 0  # 우리 조 덩어리 중 x로 제외한 비율
     if not OBJECTS_PER_SHOT:
-        return f"제외 비율 q {q:.0%}, 추가로 찍을 장수 - (my_values.py의 OBJECTS_PER_SHOT을 넣으면 센다)"
+        return f"제외 비율 q {q:.0%}, 추가로 찍을 장수 - (submit.py 맨 위 OBJECTS_PER_SHOT을 넣으면 센다)"
     # 제외한 덩어리가 든 사진은 못 쓰므로 한 장에서 클래스 하나가 쓸 만한 개수에 (1 − q)^k 를 곱한다
     per_class_shot = OBJECTS_PER_SHOT / len(counts) * (1 - q) ** OBJECTS_PER_SHOT
     extra = max(math.ceil(max(TARGET_PER_CLASS - c, 0) / per_class_shot) for c in counts.values())
@@ -106,7 +106,7 @@ def print_counts(classes: list[Path]) -> None:
         lack = f" (모자람 {TARGET_PER_CLASS - c}개)" if TARGET_PER_CLASS and c < TARGET_PER_CLASS else ""
         print(f"  {name}: {c}개{lack}")
     if not (counts and TARGET_PER_CLASS):
-        print("my_values.py의 TARGET_PER_CLASS를 넣으면 모자란 수와 추가로 찍을 장수를 센다")
+        print("submit.py 맨 위 TARGET_PER_CLASS를 넣으면 모자란 수와 추가로 찍을 장수를 센다")
         return
     low, high = min(counts, key=counts.get), max(counts, key=counts.get)
     short = sum(max(TARGET_PER_CLASS - c, 0) for c in counts.values())

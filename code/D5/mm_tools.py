@@ -3,13 +3,13 @@
 X = (u - cx) * Z / fx,  Y = (v - cy) * Z / fy  (D1 t09, D6 t01과 같은 식)
 내부 파라미터는 code/D5/intrinsics.json에서 읽는다. 없으면 ../D6/intrinsics.json을 읽는다.
 이 파일은 D6 python 1_save_intrinsics.py가 실습실 카메라에서 읽어 저장한다(D6 폴더에서 실행하고 만들어진 파일을 code/D5에 복사한다).
-연습은 연습 값(fx = fy = 1200, cx = 640, cy = 512, D1 t09와 같다)을 쓴다.
+연습은 연습 값(fx = fy = 1811.6 px는 NANO-GL 실측 초점거리, cx = 640, cy = 512는 사진 가운데로 가정한 값)을 쓴다.
 """
 
 import json
 from pathlib import Path
 
-PRACTICE_K = {"fx": 1200.0, "fy": 1200.0, "cx": 640.0, "cy": 512.0}
+PRACTICE_K = {"fx": 1811.6, "fy": 1811.6, "cx": 640.0, "cy": 512.0}
 K_FILES = (Path("intrinsics.json"), Path("../D6/intrinsics.json"))
 
 

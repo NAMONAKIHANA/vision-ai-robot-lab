@@ -119,6 +119,31 @@ def average_line(label: str, rows: list[dict[str, str]]) -> list[float]:
     return avg
 
 
+def mean_of(rows: list[dict[str, str]], column: str) -> float | None:
+    """pick_place_log.csv 열의 평균. 값이 빈 줄은 뺀다. 값이 한 줄도 없으면 None."""
+    values = [float(r[column]) for r in rows if r.get(column)]
+    return sum(values) / len(values) if values else None
+
+
+def measured_lines(done: list[dict[str, str]], runs: list[dict[str, str]]) -> None:
+    """1_pick_place.py가 실습실에서 직접 잰 값과 예상을 견주고, 모션+DO 단계 시간을 잰 것과 나머지로 나눈다."""
+    first, move, on, home = (mean_of(runs, c) for c in ("actual_first_leg_s", "actual_total_s", "actual_do_on_s", "home_return_s"))
+    exp_first, exp_move, exp_on = (mean_of(runs, c) for c in ("expected_first_leg_s", "expected_total_s", "expected_do_on_s"))
+    if None in (first, move, on, home, exp_first, exp_move, exp_on):
+        return  # 옛 로그이거나 재지 못한 회뿐이다
+    print(f"프로그램이 잰 평균 (s): 1번 구간 {first:.1f} (예상 {exp_first:.1f}) / 이동 2~6번 {move:.1f} (예상 {exp_move:.1f}) / DO 켜진 시간 {on:.1f} (예상 {exp_on:.1f}) / 홈 복귀 {home:.1f}")
+    motion = averages(done)[3]
+    waits = 2 * (mean_of(runs, "grip_wait_s") or 0.0)
+    rest = motion - (first + move + waits + home)
+    print(f"모션+DO 단계 {motion:.1f} s = 잰 것 {first + move + waits + home:.1f} (1번 구간 + 이동 2~6번 + DO 대기 {waits:.1f} + 홈 복귀) + 나머지 {rest:.1f} (Enter와 브리지 접속을 기다린 시간)")
+
+
+def gap_line(done: list[dict[str, str]], practice_avg: list[float], runs: list[dict[str, str]]) -> str:
+    """단계마다 실측 평균에서 예상을 뺀 값. 예상은 앞의 세 단계가 연습 평균, 모션+DO는 경로 합계 + 대기 1.0 s다."""
+    exp = [*practice_avg[:3], sum(float(r["expected_total_s"]) for r in runs) / len(runs) + 1.0]
+    return "단계별 차이 (실측 − 예상, s): " + " / ".join(f"{s} {a - e:+.1f}" for s, a, e in zip(STAGES, averages(done), exp))
+
+
 def real_summary(real: list[dict[str, str]], practice_avg: list[float] | None, pick: list[dict[str, str]]) -> None:
     done = [r for r in real if r["결과"] == "완주"]
     stops = [r for r in real if r["결과"] != "완주"]
@@ -132,6 +157,9 @@ def real_summary(real: list[dict[str, str]], practice_avg: list[float] | None, p
         predicted = sum(practice_avg[:3]) + sum(float(r["expected_total_s"]) for r in runs) / len(runs) + 1.0
         actual = sum(sum(averages([r])) for r in done) / len(done)
         print(f"한 회 예상 {predicted:.1f} s (연습 평균 촬영+검출+좌표변환 + 경로 합계 + 1.0) / 실측 평균 {actual:.1f} s / 차이 {actual - predicted:+.1f} s")
+        print(gap_line(done, practice_avg, runs))
+    if done and runs:
+        measured_lines(done, runs)
 
 
 def summary() -> None:
@@ -142,7 +170,7 @@ def summary() -> None:
     practice_avg = average_line(f"연습 (장면 {len(practice)}개)", practice) if practice else None
     first = next((r for r in pick if r["mode"] == "practice" and r["completed"] == "true"), None)
     if practice_avg and first:
-        print(f"실습실 1회 예상(홈 복귀 제외): {sum(practice_avg[:3]) + float(first['expected_total_s']) + 1.0:.1f} s (연습 평균 촬영+검출+좌표변환 + 연습 첫 완주 줄의 예상 합계 + 1.0)")
+        print(f"실습실 1회 예상(홈 복귀, 1번 구간 제외): {sum(practice_avg[:3]) + float(first['expected_total_s']) + 1.0:.1f} s (연습 평균 촬영+검출+좌표변환 + 연습 첫 완주 줄의 예상 합계 + 1.0)")
     real = [r for r in log if r["모드"] == "실습실" and not PRACTICE4_START <= r["시각"][11:16] < PRACTICE5_START]
     real_summary(real, practice_avg, pick)
 

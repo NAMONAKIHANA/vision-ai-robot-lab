@@ -3,7 +3,7 @@
 실행: python t03_intrinsics_check.py
 """
 
-OK = {"fx": 1200.0, "fy": 1200.0, "cx": 640.0, "cy": 512.0}
+OK = {"fx": 1811.6, "fy": 1811.6, "cx": 640.0, "cy": 512.0}
 cases = {
     "정상": OK,
     "fx가 0": {**OK, "fx": 0.0},

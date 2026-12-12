@@ -27,8 +27,12 @@ def main() -> None:
     if len(rows) < 2:
         raise SystemExit("mm_error.json이 두 날 이상 필요합니다. 위에서 없음으로 나온 날의 폴더에서 오차 실습을 하고 다시 실행하세요.")
     print("날  n  평균|오차| mm  최대|오차| mm  무엇을 잰 값")
+    scale = max(r["mean_abs_mm"] for r in rows)
     for r in rows:
-        print(f"{r['day']}  {r['n']:2d}  {r['mean_abs_mm']:10.2f}  {r['max_abs_mm']:11.2f}  {r['what']}{'  (연습 값)' if r['practice'] else ''}")
+        bar = "█" * max(1, round(r["mean_abs_mm"] / scale * 20))  # 평균 오차가 가장 큰 날이 20칸
+        print(f"{r['day']}  {r['n']:2d}  {r['mean_abs_mm']:10.2f}  {r['max_abs_mm']:11.2f}  {r['what']}{'  (연습 값)' if r['practice'] else ''}  {bar}")
+    if len({r["practice"] for r in rows}) > 1:
+        print("주의: 연습 값과 실습실 값이 섞여 있습니다. 줄어든 크기를 실제 효과로 읽지 마세요")
     worst = max(rows, key=lambda r: r["mean_abs_mm"])
     print(f"평균 오차가 가장 큰 날: {worst['day']} ({worst['mean_abs_mm']:.2f} mm)")
     by_day = {r["day"]: r for r in rows}

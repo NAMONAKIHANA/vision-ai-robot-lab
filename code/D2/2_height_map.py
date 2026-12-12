@@ -17,7 +17,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-import my_values
+from submit import RULER_HEIGHTS_MM
 
 PRACTICE = len(sys.argv) > 1 and sys.argv[1] == "sample"  # 카메라 없이 연습: 실제로 찍은 captures 파일은 건드리지 않는다
 CAP = Path("captures/sample") if PRACTICE else Path("captures")
@@ -94,10 +94,10 @@ def log_click(u: int, v: int, mm: float) -> None:
 
 
 def print_ruler_diff(clicked: list[float]) -> None:
-    """이번에 클릭한 윗면 높이와 my_values.py의 자로 잰 높이(RULER_HEIGHTS_MM)의 차이를 출력한다. 클릭한 순서가 물체 순서다. 5 mm보다 낮은 클릭(바닥)은 뺀다."""
-    rulers = my_values.RULER_HEIGHTS_MM
+    """이번에 클릭한 윗면 높이와 submit.py의 자로 잰 높이(RULER_HEIGHTS_MM)의 차이를 출력한다. 클릭한 순서가 물체 순서다. 5 mm보다 낮은 클릭(바닥)은 뺀다."""
+    rulers = RULER_HEIGHTS_MM
     if not all(isinstance(r, (int, float)) for r in rulers):
-        print("my_values.py의 RULER_HEIGHTS_MM에 자로 잰 높이를 넣고 다시 실행하면 클릭한 높이와의 차이를 출력한다.")
+        print("submit.py의 RULER_HEIGHTS_MM에 자로 잰 높이를 넣고 다시 실행하면 클릭한 높이와의 차이를 출력한다.")
         return
     tops = [mm for mm in clicked if mm >= 5][-len(rulers):]  # 다시 클릭했으면 마지막 클릭을 쓴다
     print("클릭한 높이와 자로 잰 높이 (mm)")

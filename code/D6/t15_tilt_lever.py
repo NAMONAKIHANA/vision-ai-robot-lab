@@ -5,9 +5,8 @@
 
 import math
 
-Z = 553.7  # 카메라에서 물체 윗면까지 거리 (mm). 연습 값
-
-for deg in (0.1, 0.5, 1.0, 2.0):
-    # TODO(빈칸): 거리 Z에서 각도 deg만큼 틀어진 점의 옆 이동량. Z · tan(각도). math.tan은 라디안을 받으므로 math.radians(deg)를 넣는다.
-    shift = ____
-    print(f"R이 {deg}° 틀리면 {shift:.1f} mm")
+for deg in (0.5, 1.0, 2.0):
+    for name, z in (("물체 윗면", 332.7), ("바닥", 358.0)):  # 카메라에서 물체 윗면까지 거리 (mm)
+        # TODO(빈칸): 거리 z에서 각도 deg만큼 틀어진 점의 옆 이동량. z · tan(각도). math.tan은 라디안을 받으므로 math.radians(deg)를 넣는다.
+        shift = ____
+        print(f"R이 {deg}° 틀리면 {name} Z {z:.1f} mm에서 {shift:.1f} mm")

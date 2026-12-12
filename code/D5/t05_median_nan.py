@@ -6,7 +6,7 @@
 import numpy as np
 
 # 마스크 안 depth 7칸 (mm). nan과 0은 카메라가 depth를 못 잰 칸이다.
-values = np.array([553.0, 554.0, np.nan, 553.5, 0.0, 555.0, 554.5])
+values = np.array([324.9, 325.4, np.nan, 325.2, 0.0, 325.8, 325.5])
 valid = np.isfinite(values) & (values > 0)  # depth가 있는 칸
 
 print("빈 픽셀을 안 빼면:", np.median(values))

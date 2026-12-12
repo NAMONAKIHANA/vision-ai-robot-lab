@@ -10,6 +10,8 @@
 - D6 offset.json이 있으면 물체 X, Y에 더해 보정한다(D7 apply_offset). 적용 전·후 값을 화면에 내고 로그에 남긴다
 - place.json에 by_class가 있으면 물체 클래스 이름으로 놓을 곳을 고른다(D7 choose_place). 이름이 by_class에 없으면 단일 자리를 쓰고 경고한다
 - 실행마다 captures/pick_place_log.csv에 한 줄을 더한다: 물체·놓을 곳 자리, 보정 전 자리와 오프셋, 놓은 자리 이름, 예상 시간, DO를 켜고 끈 경유점 번호, 완주 여부
+- 실습실(real)에서는 프로그램이 직접 재서 같은 줄에 남긴다: 1번 구간, 이동 2~6번, DO 켜진 시간, 홈 복귀 시간(실측). 표의 예상은 거리 ÷ 속도라서 가감속과 홈 복귀, 1번 구간이 빠져 있다
+- 연습 그리퍼는 DO를 바꾼 뒤 FAKE_CLOSE_S(gripper_io.py)보다 짧게 기다리면 경고한다. 로그의 wait_ok 열에 남는다
 필요: ../D7/2_move_path.py(빈칸 채운 것), ../D7/place.json, ../D6/robot_io.py, ../D6/robot.json, ../D6/base_target.json, 있으면 ../D6/offset.json
 """
 
@@ -40,14 +42,79 @@ OFFSET_PATH = Path("../D6/offset.json")
 
 
 def write_pick_log(row: dict) -> None:
-    """실행마다 한 줄을 더한다."""
+    """실행마다 한 줄을 더한다. 열이 모자란 옛 파일이면 빈 칸을 채워 머리글을 새로 맞춘다."""
     PICK_LOG.parent.mkdir(exist_ok=True)
-    new = not PICK_LOG.exists()
-    with PICK_LOG.open("a", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(row))
-        if new:
+    header = list(row)
+    rows, mode = [row], "w"
+    if PICK_LOG.exists():
+        with PICK_LOG.open(encoding="utf-8", newline="") as f:
+            reader = csv.DictReader(f)
+            if reader.fieldnames == header:
+                mode = "a"
+            else:
+                rows = [*reader, row]
+    with PICK_LOG.open(mode, newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=header, restval="")
+        if mode == "w":
             w.writeheader()
-        w.writerow(row)
+        w.writerows(rows)
+
+
+class Timing:
+    """이동과 DO 시각을 직접 재서 로그 열로 만든다. 연습 로봇은 바로 도착하므로 실습실(real)에서만 값을 남긴다."""
+
+    def __init__(self) -> None:
+        self.legs: list[float] = []  # 경유점 1~6번으로 가는 데 걸린 시간(s)
+        self.on_at: float | None = None  # DO를 켜는 호출이 끝난 시각
+        self.off_at: float | None = None  # DO를 끄는 호출이 끝난 시각
+        self.home_s: float | None = None  # 6번 뒤 홈 포즈로 돌아오는 데 걸린 시간(s)
+
+    def mark_do(self, turned_on: bool) -> None:
+        if turned_on:
+            self.on_at = time.monotonic()
+        else:
+            self.off_at = time.monotonic()
+
+    def do_on_s(self) -> float | None:
+        """켠 호출이 끝난 때부터 끈 호출이 끝난 때까지. 둘 다 있고 순서가 맞을 때만."""
+        if self.on_at is None or self.off_at is None or self.off_at <= self.on_at:
+            return None
+        return self.off_at - self.on_at
+
+    def columns(self, real: bool, first_leg_s: float | None) -> dict:
+        """로그에 더할 열. 재지 못한 값은 빈 칸이다."""
+
+        def cell(v: float | None) -> float | str:
+            return "" if v is None else round(v, 2)
+
+        full = real and len(self.legs) == 6  # 경유점 6개를 모두 지났을 때만 이동 합계가 뜻이 있다
+        return {
+            "expected_first_leg_s": cell(first_leg_s),
+            "actual_first_leg_s": cell(self.legs[0]) if real and self.legs else "",
+            "actual_total_s": cell(sum(self.legs[1:])) if full else "",
+            "actual_do_on_s": cell(self.do_on_s()) if real else "",
+            "home_return_s": cell(self.home_s) if real else "",
+        }
+
+    def report(self, expected_total_s: float, do_on_s: float) -> None:
+        move_s, on_s = sum(self.legs[1:]), self.do_on_s()
+        on_text = "—" if on_s is None else f"{on_s:.1f} s (예상 {do_on_s:.1f} s, {on_s - do_on_s:+.1f} s)"
+        print(f"실측: 이동 2~6번 {move_s:.1f} s (경로 표 예상 {expected_total_s:.1f} s, {move_s - expected_total_s:+.1f} s)  DO 켜진 시간 {on_text}  홈 복귀 {self.home_s:.1f} s")
+
+
+def leg_line(n: int, name: str, leg_s: float, planned_s: float | None) -> str:
+    """실습실 이동 한 줄. 예상(거리 ÷ 속도)이 있으면 차이도 보인다."""
+    plan = "" if planned_s is None else f" (예상 {planned_s:.1f} s, {leg_s - planned_s:+.1f} s)"
+    return f"  {n} {name} 도착 {leg_s:.1f} s{plan}"
+
+
+def wait_settled(gripper: gripper_io.Gripper) -> bool:
+    """DO를 바꾼 뒤 GRIP_WAIT_S 기다리고, 그 시간이 그리퍼가 다 닫히거나 열리기에 충분했는지 돌려준다."""
+    time.sleep(gripper_io.GRIP_WAIT_S)
+    ok = gripper.settled(gripper_io.GRIP_WAIT_S)
+    if not ok:
+        print(f"경고: DO를 바꾼 뒤 {gripper_io.GRIP_WAIT_S:g} s만 기다렸다. 연습 그리퍼는 다 닫히거나 열리는 데 {gripper_io.FAKE_CLOSE_S:g} s가 걸린다고 가정했다. 그리퍼가 있으면 다 닫히기 전에 움직인다")
+    return ok
 
 
 def read_offset(real: bool) -> dict | None:
@@ -109,6 +176,13 @@ def main() -> None:
 
     seconds = [s for s in move_path.segment_seconds(path) if s is not None]  # 2~6번 예상 시간
     do_on_s = round(sum(seconds[1:4]) + gripper_io.GRIP_WAIT_S, 1)  # DO가 켜져 있을 예상 시간 = 3번+4번+5번 예상 + GRIP_WAIT_S
+    home = limits.home_pose
+    first_leg_s = None if home is None else math.dist((home.x_mm, home.y_mm, home.z_mm), (path[0][1].x_mm, path[0][1].y_mm, path[0][1].z_mm)) / path[0][2]
+    if first_leg_s is not None:
+        print(f"1번 구간 (홈 포즈 → 물체 위): 예상 {first_leg_s:.1f} s (위 합계에 없다)")
+    planned = [first_leg_s, *seconds]  # 경유점 1~6번으로 가는 예상 시간
+    timing = Timing()
+    wait_ok = True  # DO를 바꾼 뒤 기다린 시간이 그리퍼가 다 닫히거나 열리기에 충분했는가
     robot = None
     gripper = None
     do_on = False
@@ -131,16 +205,20 @@ def main() -> None:
             where = f"경유점 {n}({name})로 가는 중"
             start = time.monotonic()
             robot_io.move_to(robot, limits, pose, speed)
+            timing.legs.append(time.monotonic() - start)
             if real:
-                print(f"  {n} {name} 도착 {time.monotonic() - start:.1f} s")
+                print(leg_line(n, name, timing.legs[-1], planned[n - 1]))
             if n in do_steps:
                 switch, after = do_steps[n]
                 switch()
+                timing.mark_do(after)
                 do_on = after
                 on_n, off_n = (n, off_n) if after else (on_n, n)
-                time.sleep(gripper_io.GRIP_WAIT_S)
+                wait_ok = wait_settled(gripper) and wait_ok
         where = "홈 포즈로 돌아오는 중"
+        start = time.monotonic()
         robot_io.move_home(robot, limits)  # 6번 뒤 관절 이동으로 홈 포즈에 돌아온다
+        timing.home_s = time.monotonic() - start
         done = True
     except robot_io.SafetyError as e:
         if not started:  # 첫 이동 전에 멈췄다. DO도 바꾸지 않았다
@@ -177,8 +255,13 @@ def main() -> None:
                     "offset_dx_mm": round(dx, 3),
                     "offset_dy_mm": round(dy, 3),
                     "place_spot": spot_name,
+                    "wait_ok": str(wait_ok).lower(),
+                    "grip_wait_s": gripper_io.GRIP_WAIT_S,
+                    **timing.columns(real, first_leg_s),
                 }
             )
+    if real:
+        timing.report(sum(seconds), do_on_s)
     print(f"완주: 경유점 6개를 모두 지났고, DO를 {GRIP_AT}번에서 켜고 {RELEASE_AT}번에서 껐습니다.")
     print(f"기록: 2번 Z {path[1][1].z_mm:.1f} mm, DO가 켜져 있을 예상 {do_on_s:.1f} s")
 
