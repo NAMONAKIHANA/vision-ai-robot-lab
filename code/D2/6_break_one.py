@@ -166,6 +166,8 @@ def main() -> None:
         raise SystemExit("python 6_break_one.py all | " + " | ".join(CASES) + " | blind [시드 숫자] | guess <고장 이름>")
     print(f"기준(고장 없음): 개수 {base['count']}개, 높이(mm) {base['heights_mm'] or '-'}  (H_MIN={fo.H_MIN} mm, MIN_AREA={fo.MIN_AREA} px)")
     if ARGS[0] == "blind":
+        if len(ARGS) > 1 and not ARGS[1].isdigit():
+            raise SystemExit("시드는 0 이상의 정수로 쓴다. 예: python 6_break_one.py blind 7")
         seed = int(ARGS[1]) if len(ARGS) > 1 else int(time.time() * 1000) % 1_000_000  # 시드를 안 주면 지금 시각으로 정한다
         rng = np.random.default_rng(seed)
         case = list(CASES)[int(rng.integers(len(CASES)))]

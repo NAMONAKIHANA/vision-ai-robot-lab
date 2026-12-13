@@ -39,7 +39,7 @@ def collect_rows() -> list[tuple[str, float, float]]:
     if PRACTICE:
         refs = list(importlib.import_module("0_make_sample").RULER_MM)
     else:
-        refs = list(RULER_HEIGHTS_MM)
+        refs = list(RULER_HEIGHTS_MM) if isinstance(RULER_HEIGHTS_MM, (list, tuple)) else []
     if len(refs) != len(objects) or not all(isinstance(r, (int, float)) for r in refs):
         raise SystemExit(f"물체 표는 {len(objects)}개인데 기준 높이는 {refs}입니다. submit.py의 RULER_HEIGHTS_MM에 물체 표 순서대로 자로 잰 높이를 모두 숫자로 넣으세요.")
     rows = [(f"#{i}", o["height_mm"], ref) for i, (o, ref) in enumerate(zip(objects, refs))]

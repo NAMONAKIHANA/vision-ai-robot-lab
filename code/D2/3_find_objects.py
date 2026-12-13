@@ -19,7 +19,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from submit import PLACED_COUNT
+from submit import PLACED_COUNT, num
 
 H_MIN = 5.0  # mm. 바닥보다 이만큼 넘게 높으면 물체로 본다
 MIN_AREA = 500  # px. 이보다 작은 덩어리는 버린다
@@ -110,7 +110,7 @@ def print_threshold_summary(log: Path) -> None:
         rows = list(csv.DictReader(f))
     last = rows[-1]
     print(f"마지막 실행(우리 조 값): H_MIN={last['h_min_mm']} mm, MIN_AREA={last['min_area_px']} px, 찾은 개수 {last['count']}개")
-    placed = PLACED_COUNT
+    placed = num(PLACED_COUNT)  # '3'처럼 따옴표를 붙여 넣어도 숫자로 읽는다
     if placed is None:
         print("submit.py의 PLACED_COUNT에 놓은 물체 수를 넣고 다시 실행하면 개수가 맞은 값의 범위를 출력한다.")
         return
@@ -118,7 +118,7 @@ def print_threshold_summary(log: Path) -> None:
     for col, name in (("h_min_mm", "H_MIN"), ("min_area_px", "MIN_AREA")):
         values = sorted(float(r[col]) for r in good)
         found = f"{values[0]:g} ~ {values[-1]:g}" if values else "아직 없음"
-        print(f"  개수가 {placed}개로 맞은 {name}: {found} ({len(rows)}번 실행 중 {len(good)}번)")
+        print(f"  개수가 {placed:g}개로 맞은 {name}: {found} ({len(rows)}번 실행 중 {len(good)}번)")
 
 
 def save_results(cap: Path, name: str, objects: list[dict]) -> None:

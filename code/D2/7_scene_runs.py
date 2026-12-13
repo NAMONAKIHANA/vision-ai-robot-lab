@@ -68,7 +68,10 @@ def main() -> None:
     ref = None
     if "--ref" in args:
         i = args.index("--ref")
-        ref = float(args[i + 1]) if i + 1 < len(args) else None
+        try:
+            ref = float(args[i + 1])
+        except (IndexError, ValueError):  # --ref 뒤에 값이 없거나 숫자가 아니면 아래에서 사용법을 출력한다
+            ref = None
         args = args[:i] + args[i + 2:]
     if len(args) != 2 or args[0] not in TASKS or not args[1].isdigit() or ("--ref" in sys.argv and ref is None):
         raise SystemExit("python 7_scene_runs.py <과제 이름> <놓은 개수> [--ref 높이mm] [sample]\n" + "\n".join(f"  {k}: {v}" for k, v in TASKS.items()))
