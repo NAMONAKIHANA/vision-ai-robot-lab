@@ -98,7 +98,7 @@ def main() -> None:
     if isinstance(noise, (int, float)) and noise > 0:
         print(f"바닥 노이즈 99% {noise:.2f} mm와 견주면: 최대 오차가 {max_abs / noise:.1f}배")
     print(f"자 눈금 {RULER_TICK_MM} mm와 견주면: 최대 오차가 눈금의 {max_abs / RULER_TICK_MM:.1f}배")
-    print("읽는 법: 눈금 1배 안쪽이면 자로 잰 값의 한계 안이다. 눈금보다 훨씬 크면 높이 맵 쪽 원인을 찾는다.")
+    print("읽는 법: 눈금 1배 안쪽이면 자로 잰 값의 한계 안이다. 눈금의 3배보다 크면 높이 맵 쪽 원인을 찾는다.")
     if side_rows:
         print("\n참고: 실물 측정 (평균·최대에 넣지 않는다)")
         print_table(side_rows)
