@@ -3,10 +3,9 @@
 실행: python 2_height_map.py   (1_capture_pair.py를 먼저 실행한다)
 연습: python 2_height_map.py sample   (카메라 없이. python 0_make_sample.py가 만든 captures/sample의 연습 영상을 쓰고, 결과도 captures/sample 폴더에 쓴다)
 조작: 왼쪽 클릭 = 그 점의 높이 출력, q 또는 Esc = 종료
-결과: captures/height_vis.png, captures/height_summary.json(바닥 노이즈 예측과 잰 값 포함), captures/clicks.csv (클릭할 때마다 한 줄씩 덧붙는다. 연습이면 captures/sample 폴더 안)
+결과: captures/height_vis.png, captures/height_summary.json(바닥 노이즈 잰 값 포함), captures/clicks.csv (클릭할 때마다 한 줄씩 덧붙는다. 연습이면 captures/sample 폴더 안)
 - 빈칸은 t03_where.py에서 채운 줄과 같다.
-- 바닥 노이즈: 네 구석 21 x 21 칸 바닥의 |높이| 99백분위(잰 값)를, captures/camera_setting.json의 D1 노이즈 σ로 예측한 값(√2 × σ × 2.576)과 비교해 출력한다.
-  연습이면 captures/sample/camera_setting.json(0_make_sample.py가 만든다)의 σ를 쓴다.
+- 바닥 노이즈: 네 구석 21 x 21 칸 바닥의 |높이| 99백분위(잰 값)를 출력한다. 이 값이 H_MIN의 아래 끝이다.
 """
 
 import csv
@@ -24,7 +23,6 @@ CAP = Path("captures/sample") if PRACTICE else Path("captures")
 FLOOR_PATH = CAP / "floor_depth.tiff"
 SCENE_PATH = CAP / "scene_depth.tiff"
 CLICKS_PATH = CAP / "clicks.csv"
-K99 = 2.576  # 평균 0인 정규분포에서 |값|의 99%가 들어오는 폭은 σ의 2.576배다 (t04와 같다)
 TOP_MIN_MM = 10.0  # 높이 맵 색 범위 위쪽 끝의 최솟값(mm). height_to_color 설명 참고
 # 바닥 높이를 읽을 다섯 곳. 이름: (한글 이름, 세로 비율, 가로 비율). 1_capture_pair.py와 같은 자리다
 FLOOR_POINTS = {"left_top": ("왼쪽 위", 0.05, 0.05), "right_top": ("오른쪽 위", 0.05, 0.95), "center": ("가운데", 0.5, 0.5),
@@ -76,14 +74,6 @@ def floor_noise(patches: dict[str, np.ndarray]) -> float | None:
     return float(np.percentile(np.abs(np.concatenate(corners)), 99)) if corners else None
 
 
-def d1_sigma() -> float | None:
-    """camera_setting.json에 옮겨 둔 D1 노이즈 σ(mm). 파일이 없거나 sigma_mm이 null(D1 값 없음)이면 None."""
-    path = CAP / "camera_setting.json"
-    if not path.exists():
-        return None
-    return json.loads(path.read_text(encoding="utf-8")).get("sigma_mm")
-
-
 def log_click(u: int, v: int, mm: float) -> None:
     """클릭한 점의 높이를 clicks.csv 끝에 덧붙인다."""
     new = not CLICKS_PATH.exists()
@@ -127,14 +117,11 @@ def main() -> None:
     print("바닥 높이 (mm, 0에 가까울수록 좋다)")
     for (name, _, _), mm in zip(FLOOR_POINTS.values(), floors.values()):
         print(f"  {name}: {'빈 픽셀' if mm is None else f'{round(mm, 1) + 0.0:.1f}'}")
-    measured, sigma = floor_noise(patches), d1_sigma()
-    predicted = K99 * np.sqrt(2) * sigma if sigma is not None else None  # 높이 = 바닥 − 지금, 두 depth의 노이즈가 무관하므로 √2 × σ (t04)
+    measured = floor_noise(patches)
     print("바닥 노이즈 (네 구석 |높이|의 99%)")
-    print(f"  잰 값: {'빈 픽셀' if measured is None else f'{measured:.2f} mm'}")
-    print(f"  D1 노이즈 σ로 예측: {'없음(D1 노이즈 없음) → 예측은 건너뛰고, 잰 값만 H_MIN의 아래 끝으로 쓴다' if predicted is None else f'{predicted:.2f} mm (σ={sigma} mm)'}")
+    print(f"  잰 값: {'빈 픽셀' if measured is None else f'{measured:.2f} mm'} → H_MIN은 이보다 크게")
     (CAP / "height_summary.json").write_text(json.dumps({"max_height_mm": float(height.max()), "floor_height_mm": floors,
-                                                         "floor_noise_p99_mm": measured, "d1_sigma_mm": sigma,
-                                                         "predicted_floor_noise_p99_mm": None if predicted is None else float(predicted)}, indent=2))
+                                                         "floor_noise_p99_mm": measured}, indent=2))
     vis = height_to_color(height, valid)
     cv2.imwrite(str(CAP / "height_vis.png"), vis)
     clicked: list[float] = []

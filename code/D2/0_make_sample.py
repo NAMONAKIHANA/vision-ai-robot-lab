@@ -1,7 +1,7 @@
 """D2 — 카메라 차례를 기다리는 동안 쓸 연습용 영상을 만든다. 실제 카메라 영상이 아니다. 실습실 카메라(Mech-Eye NANO-GL, 높이 355 mm)에서 잰 값을 따라 만들었다.
 
 실행: cd code/D2 한 뒤 python 0_make_sample.py   (다른 폴더에서 실행하면 그 폴더에 captures가 따로 생기므로 막는다)
-결과: captures/sample/floor_depth.tiff, scene_color.png, scene_depth.tiff, camera_setting.json
+결과: captures/sample/floor_depth.tiff, scene_color.png, scene_depth.tiff
       captures/sample/scenes/<과제 이름>_depth.tiff, <과제 이름>_color.png (7_scene_runs.py sample이 읽는 실물 측정용 연습 장면 11개, 바닥은 floor_depth.tiff를 같이 쓴다)
       captures/sample/scenes/center_*, edge_* (가장 높은 물체 하나만 화면 가운데·가장자리에 놓은 연습 장면 2개. 3_find_objects.py center sample, edge sample이 읽는다)
 연습: python 2_height_map.py sample, python 3_find_objects.py sample, python 4_live_find.py sample (연습 결과도 captures/sample 폴더에 쓴다)
@@ -12,7 +12,6 @@
 - RULER_MM은 연습에서 「자로 잰 높이」로 쓰는 값이다. 만든 높이와 0.5 mm 안팎으로 일부러 다르다. 자는 눈금 0.5 mm로 읽으므로 사람이 잰 값은 이만큼 틀린다.
 """
 
-import json
 from pathlib import Path
 
 import cv2
@@ -218,10 +217,6 @@ def main() -> None:
         depth, shot = render(items, 100 + i, floor, pattern, debris=8, specks=20)
         cv2.imwrite(str(SAVE_DIR / "scenes" / f"{task}_depth.tiff"), depth)
         cv2.imwrite(str(SAVE_DIR / "scenes" / f"{task}_color.png"), shot)
-    # 실제 촬영에서는 1_capture_pair.py가 D1 폴더의 jitter.json으로 만드는 파일이다. 연습에서는 위 SIGMA_MM을 D1 노이즈 자리에 넣는다
-    setting = {"source": "연습: 0_make_sample.py의 SIGMA_MM", "exposure_ms": None, "surface_smoothing": None,
-               "sigma_mm": SIGMA_MM, "d1_jitter": None}
-    (SAVE_DIR / "camera_setting.json").write_text(json.dumps(setting, indent=2, ensure_ascii=False), encoding="utf-8")
     print("연습용 영상 저장:", SAVE_DIR.resolve())
     print("실습 2 연습: python 2_height_map.py sample / 실습 3 연습: python 3_find_objects.py sample / 실습 5 연습: python 4_live_find.py sample")
 

@@ -154,9 +154,7 @@ def lab1():
         check_file(name, "python 1_capture_pair.py를 실행한다")
     setting = read_json(CAP / "camera_setting.json")
     if setting:
-        none = setting.get("source") == "D1 값 없음"
-        detail = f"D1 폴더 {setting.get('source')}: 3D 노출 {setting.get('exposure_ms')} ms, 표면 평활화 {setting.get('surface_smoothing')}, D1 노이즈 σ {setting.get('sigma_mm')} mm"
-        check("camera_setting.json에 찍은 설정", True, detail + (". D1 파일이 없어 카메라의 지금 설정으로 찍었다. D1_CHOSEN 폴더가 맞는지 강사에게 묻는다" if none else ""), passed="통과(D1 값 없음)" if none else "통과")
+        check("camera_setting.json에 찍은 설정", True, f"3D 노출 {setting.get('exposure_ms')} ms, 표면 평활화 {setting.get('surface_smoothing')}")
     points = read_json(CAP / "floor_points.json")
     how = "빈 픽셀이다. 강사에게 알려 카메라 각도를 맞추거나 무광 판을 깐 뒤 captures/floor_depth.tiff를 지우고 python 1_capture_pair.py를 다시 실행한다"
     depths = []
