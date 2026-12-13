@@ -149,7 +149,14 @@ python 3_find_objects.py sample
 
 3. `1_capture_pair.py`를 실행하고 우리 조 카메라 번호를 입력한다. 카메라에 연결하기 전에 D1 폴더의 3D 노출 시간, 표면 평활화, 노이즈를 읽어 출력한다. 연결한 뒤 카메라 값을 D1 값과 비교하고, 다르면 D1 값으로 바꾼다. 맞추지 못하면 촬영하지 않고 멈추니 강사에게 알린다.
 
-   **D1 파일이 없을 때:** `series.json`이나 `jitter.json`이 없거나 값이 빠졌으면 멈추지 않고 경고만 나온다. 카메라의 지금 설정을 그대로 쓰고 `camera_setting.json`에 출처 `D1 값 없음`, `sigma_mm` null로 남는다. 실습 2에서는 노이즈 예측을 건너뛰고 잰 값만 H_MIN의 아래 끝으로 쓴다(t04는 연습 값 0.02 mm로 푼다).
+   **D1 파일이 없을 때:** `1_capture_pair.py`를 실행하기 전에 아래 중 맞는 것을 한다. 우리 조 카메라 차례에 한다.
+
+   - `series.json`은 있고 `jitter.json`만 없다: `code/D1`에서 `python 6_jitter_map.py exp_b`를 실행한다(폴더 이름은 우리 조 것). 카메라 없이 된다.
+   - 폴더가 없거나 `series.json`이 없다(D1 결석, 노트북 바뀜): `code/D1`에서 `python 5_capture_series.py 5 exp_d2`로 5장을 새로 찍고 `python 6_jitter_map.py exp_d2`를 실행한다. 그다음 `D1_CHOSEN`을 `"../D1/captures/exp_d2"`로 바꾼다.
+
+   D1을 처음 하는 경우 `5_capture_series.py`와 `6_jitter_map.py`에 빈칸이 두 곳씩 남아 있다. D1 README 실습 4 표대로 `5_capture_series.py`는 t15·t19, `6_jitter_map.py`는 t16·t17에서 채운 줄을 옮긴다. 시간이 없으면 강사에게 D1 정답 파일을 받는다.
+
+   다시 찍을 시간이 없으면 그대로 실행해도 된다. 멈추지 않고 경고만 나온다. 카메라의 지금 설정을 그대로 쓰고 `camera_setting.json`에 출처 `D1 값 없음`, `sigma_mm` null로 남는다. 실습 2에서는 노이즈 예측을 건너뛰고 잰 값만 H_MIN의 아래 끝으로 쓴다(t04는 연습 값 0.02 mm로 푼다).
 
 ```bash
 python 1_capture_pair.py
