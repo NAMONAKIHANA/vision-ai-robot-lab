@@ -9,6 +9,8 @@
 
 오늘 찾은 덩어리는 D3에서 라벨의 마스크가 된다. D9 시연은 4단계를 이어서 실행하고, 그 1단계가 물체를 찾는 검출이다.
 
+오늘 흐름: 빈 바닥 찍기(실습 1) → 높이 맵(실습 2) → 덩어리 세기(실습 3) → 물체 표와 실물 비교(실습 4) → 조건 바꿔 보기(실습 5). D3로 가져가는 값은 H_MIN, MIN_AREA, 물체 간격 셋이다.
+
 ## 실습 진행 방식
 
 실습마다 이 순서로 한다.
@@ -124,7 +126,12 @@ python 3_find_objects.py sample
 
 > `0_make_sample.py`는 카메라 없이 연습 영상을 `captures/sample/` 폴더에만 만든다. 명령 끝에 `sample`을 붙이면 `2_height_map.py`, `3_find_objects.py`가 그 영상을 읽고, 결과(`height_vis.png`, `clicks.csv`, `objects.png`, `objects.json`, `threshold_log.csv` 등)도 `captures/sample/`에 쓴다. 실제로 찍은 `captures/` 파일은 건드리지 않는다. `submit.py`가 세는 결과는 실제 카메라 영상으로 만든 `captures/` 파일이다.
 
-> 같은 방식으로 실물 측정도 연습할 수 있다. `0_make_sample.py`는 실물 측정용 연습 장면 11쌍을 `captures/sample/scenes/`에 만든다(예: `python 7_scene_runs.py gap10 2 sample`). 가장 높은 물체 하나만 화면 가운데와 가장자리 가까이에 놓은 연습 장면 2쌍(`center`, `edge`)도 같은 폴더에 만든다(`python 3_find_objects.py center sample`, `python 3_find_objects.py edge sample`). 실습 5의 `python 4_live_find.py sample`도 카메라 없이 돈다.
+<details>
+<summary>실물 측정·실습 5도 연습 영상으로 해 보기</summary>
+
+같은 방식으로 실물 측정도 연습할 수 있다. `0_make_sample.py`는 실물 측정용 연습 장면 11쌍을 `captures/sample/scenes/`에 만든다(예: `python 7_scene_runs.py gap10 2 sample`). 가장 높은 물체 하나만 화면 가운데와 가장자리 가까이에 놓은 연습 장면 2쌍(`center`, `edge`)도 같은 폴더에 만든다(`python 3_find_objects.py center sample`, `python 3_find_objects.py edge sample`). 실습 5의 `python 4_live_find.py sample`도 카메라 없이 돈다.
+
+</details>
 
 3. 실제 영상은 연습과 상관없이 그대로 찍는다. 연습 영상이 `captures/sample/`에만 있어서 `captures` 폴더를 지우지 않아도 되고, `1_capture_pair.py`가 연습 바닥을 쓰는 일도 없다. 연습이 끝나면 `captures/sample` 폴더만 지우면 된다.
 
@@ -138,9 +145,13 @@ python 3_find_objects.py sample
 
 ## 실습 1. 빈 작업대와 물체 장면 찍기 (09:40–10:30)
 
-목표: 바닥을 빼야 하는 이유를 t파일로 보고, D1에서 고른 카메라 설정을 적용한 `1_capture_pair.py`로 바닥 depth와 물체를 놓은 장면을 저장한다.
-
-시간: 필수 30분 / 전체 35분. 09:40–10:30 중 15분은 쉬는 시간이다.
+| 항목 | 내용 |
+|---|---|
+| 왜 하나 | 작업대는 카메라와 나란하지 않아서 자리마다 바닥 depth가 다르다. 그래서 depth 문턱 하나로는 가까운 쪽 바닥도 물체로 잡힌다(t01). 빈 바닥 depth를 먼저 찍어 두고, 오늘 남은 실습은 모두 여기서 빼서 높이를 구한다 |
+| 할 일 | t01 → t02 → `1_capture_pair.py`로 바닥과 물체 장면 찍기 → 실물 측정(작업대 기울기) → `python submit.py` |
+| 채울 빈칸 | t01 `THRESH`, t02 한 줄. `1_capture_pair.py`는 빈칸 없음 |
+| 넣을 값 | `1_capture_pair.py`의 `D1_CHOSEN`(D1에서 고른 폴더), `submit.py`의 `TAPE_CENTER_MM`(줄자로 잰 거리) |
+| 시간 | 필수 30분 / 전체 35분. 09:40–10:30 중 15분은 쉬는 시간이다 |
 
 | 순서 | 파일 | 난이도 | 빈칸 | 진행 체크포인트 | 분 |
 |---|---|---|---|---|---|
@@ -174,14 +185,7 @@ python 3_find_objects.py sample
 
 3. `1_capture_pair.py`를 실행한다. 카메라는 노트북에 유선으로 한 대만 연결돼 목록에 하나만 나온다. 「Enter the index …」가 뜨면 0을 입력한다. 카메라에 연결하기 전에 D1 폴더의 3D 노출 시간, 표면 평활화, 노이즈를 읽어 출력한다. 연결한 뒤 카메라 값을 D1 값과 비교하고, 다르면 D1 값으로 바꾼다. 맞추지 못하면 촬영하지 않고 멈추니 강사에게 알린다.
 
-   **D1 파일이 없을 때:** `1_capture_pair.py`를 실행하기 전에 아래 중 맞는 것을 한다. 우리 조 카메라 차례에 한다.
-
-   - `series.json`은 있고 `jitter.json`만 없다: `code/D1`에서 `python 6_jitter_map.py exp_b`를 실행한다(폴더 이름은 우리 조 것). 카메라 없이 된다.
-   - 폴더가 없거나 `series.json`이 없다: `code/D1`에서 `python 5_capture_series.py 5 exp_d2`로 5장을 새로 찍고 `python 6_jitter_map.py exp_d2`를 실행한다. 그다음 `D1_CHOSEN`을 `"../D1/captures/exp_d2"`로 바꾼다. 이렇게 찍으면 D1 실습 4\~5에서 고른 설정이 아니라 카메라에 지금 설정된 3D 노출·표면 평활화가 그대로 기록된다. D2 실습은 이 값으로 진행해도 된다.
-
-   D1을 처음 하는 경우 `5_capture_series.py`와 `6_jitter_map.py`에 빈칸이 두 곳씩 남아 있다. D1 README 실습 4 표대로 `5_capture_series.py`는 t15·t19, `6_jitter_map.py`는 t16·t17에서 채운 줄을 옮긴다. 시간이 없으면 강사에게 D1 정답 파일을 받는다.
-
-   다시 찍을 시간이 없으면 그대로 실행해도 된다. 멈추지 않고 경고만 나온다. 카메라의 지금 설정을 그대로 쓰고 `camera_setting.json`에 출처 `D1 값 없음`, `sigma_mm` null로 남는다. 실습 2에서는 노이즈 예측을 건너뛰고 잰 값만 H_MIN의 아래 끝으로 쓴다(t04는 연습 값 0.02 mm로 푼다).
+   D1 폴더에 파일이 없으면 아래 「D1 파일이 없을 때」를 먼저 한다.
 
 ```bash
 python 1_capture_pair.py
@@ -200,6 +204,20 @@ python 1_capture_pair.py
 > 카메라 설정은 노트북이 아니라 카메라에 남는다. 조원이 차례로 연결하다 보면 앞사람이 바꾼 설정이 남아 있을 수 있어서, 이 파일이 실행할 때마다 D1 값으로 다시 맞춘다. `camera_setting.json`에는 이 사진을 어떤 설정으로 찍었는지 남는다.
 
 카메라나 작업대가 조금이라도 움직였으면 바닥을 다시 찍어야 한다. captures/floor_depth.tiff를 지우고 다시 실행한다.
+
+<details>
+<summary>D1 파일이 없을 때</summary>
+
+`1_capture_pair.py`를 실행하기 전에 아래 중 맞는 것을 한다. 우리 조 카메라 차례에 한다.
+
+- `series.json`은 있고 `jitter.json`만 없다: `code/D1`에서 `python 6_jitter_map.py exp_b`를 실행한다(폴더 이름은 우리 조 것). 카메라 없이 된다.
+- 폴더가 없거나 `series.json`이 없다: `code/D1`에서 `python 5_capture_series.py 5 exp_d2`로 5장을 새로 찍고 `python 6_jitter_map.py exp_d2`를 실행한다. 그다음 `D1_CHOSEN`을 `"../D1/captures/exp_d2"`로 바꾼다. 이렇게 찍으면 D1 실습 4\~5에서 고른 설정이 아니라 카메라에 지금 설정된 3D 노출·표면 평활화가 그대로 기록된다. D2 실습은 이 값으로 진행해도 된다.
+
+D1을 처음 하는 경우 `5_capture_series.py`와 `6_jitter_map.py`에 빈칸이 두 곳씩 남아 있다. D1 README 실습 4 표대로 `5_capture_series.py`는 t15·t19, `6_jitter_map.py`는 t16·t17에서 채운 줄을 옮긴다. 시간이 없으면 강사에게 D1 정답 파일을 받는다.
+
+다시 찍을 시간이 없으면 그대로 실행해도 된다. 멈추지 않고 경고만 나온다. 카메라의 지금 설정을 그대로 쓰고 `camera_setting.json`에 출처 `D1 값 없음`, `sigma_mm` null로 남는다. 실습 2에서는 노이즈 예측을 건너뛰고 잰 값만 H_MIN의 아래 끝으로 쓴다(t04는 연습 값 0.02 mm로 푼다).
+
+</details>
 
 ### 실행 결과
 
@@ -227,8 +245,6 @@ t01처럼 depth 문턱 하나로 물체를 고르면, 우리 작업대에서는 
 
 > depth 값은 카메라 앞면이 아니라 카메라 안의 기준점에서 잰다. 그래서 줄자 값과 수십 mm 차이가 나도 이상하지 않다. 기준점의 위치는 강사가 알려 준다.
 
-다섯 곳의 바닥 depth가 서로 다르면 작업대가 카메라와 나란하지 않다. 그러면 depth 문턱 하나로는 바닥과 물체를 가를 수 없다. 그래서 빈 바닥의 depth를 먼저 찍어 두고 빼서 높이를 구하고, 실습 3에서 이 높이로 물체를 찾는다.
-
 끝나면 `python submit.py`로 「실습 1」 항목이 모두 「통과」인지 본다.
 
 ### 도전 (5분)
@@ -237,9 +253,13 @@ t01처럼 depth 문턱 하나로 물체를 고르면, 우리 작업대에서는 
 
 ## 실습 2. 높이 맵 만들기 (10:30–11:25)
 
-목표: `2_height_map.py`의 빈칸 한 줄을 채워 높이 맵을 만들고, 놓은 물체 전부의 높이를 자로 잰 값과 비교하고, 오차를 mm로 세는 법을 t파일로 익힌다.
-
-시간: 필수 41분 / 전체 47분. 10:30–11:25 중 15분은 쉬는 시간이다.
+| 항목 | 내용 |
+|---|---|
+| 왜 하나 | 바닥 depth − 지금 depth가 높이다. 빈 바닥 자리의 높이가 0에서 벗어난 폭(바닥 노이즈)이 H_MIN의 아래 한계가 된다. 자로 잰 높이와 견줘 오늘 측정이 몇 mm 맞는지 본다 |
+| 할 일 | t03 → t04 → `2_height_map.py`로 물체 윗면 클릭 → 자로 높이 재기 → 실물 측정(바닥 다섯 곳 높이) → t13 → `python submit.py` |
+| 채울 빈칸 | t03 한 줄(`2_height_map.py` 빈칸과 같다), t04 `predicted` 줄, t13 오차 줄 |
+| 넣을 값 | `submit.py`의 `RULER_HEIGHTS_MM`(자로 잰 물체 높이, 물체 표 순서) |
+| 시간 | 필수 41분 / 전체 47분. 10:30–11:25 중 15분은 쉬는 시간이다 |
 
 | 순서 | 파일 | 난이도 | 빈칸 | 진행 체크포인트 | 분 |
 |---|---|---|---|---|---|
@@ -289,9 +309,14 @@ python 2_height_map.py
 
 8. 터미널에 `바닥 노이즈`도 나온다. 네 구석 바닥 칸의 |높이| 99번째 백분위수(잰 값)와, `camera_setting.json`의 D1 노이즈 σ로 예측한 값(√2 × σ × 2.576, t04와 같다)이다. `sigma_mm`이 null이면 예측은 건너뛰고 잰 값만 나온다. 예측이 있고 두 값이 비슷하면 D1 노이즈로 H_MIN의 아래 끝을 정해도 된다. 잰 값이 예측보다 크면 잰 값을 쓴다. 같은 값이 captures/height_summary.json에도 저장된다.
 
+<details>
+<summary>연습 영상 값과 D1 노이즈가 작게 나오는 이유</summary>
+
 연습 영상(`sample`)은 잰 값 0.07 mm, 예측 0.07 mm(σ=0.02 mm)가 나온다.
 
-> D1 노이즈는 찍은 장 수가 적으면 조금 작게 나온다. 5장으로 장 사이 표준편차(`np.nanstd`)를 구하면 실제 σ의 0.8배쯤이 나온다(정규분포 난수 5장으로 계산한 값). 그래서 예측이 잰 값보다 조금 작아도 이상하지 않고, 잰 값도 같이 본다.
+D1 노이즈는 찍은 장 수가 적으면 조금 작게 나온다. 5장으로 장 사이 표준편차(`np.nanstd`)를 구하면 실제 σ의 0.8배쯤이 나온다(정규분포 난수 5장으로 계산한 값). 그래서 예측이 잰 값보다 조금 작아도 이상하지 않고, 잰 값도 같이 본다.
+
+</details>
 
 ### 저장되는 파일
 
@@ -311,8 +336,6 @@ python 2_height_map.py
 
 `2_height_map.py`가 바닥 높이 다섯 곳을 출력한다. 0에서 가장 먼 곳을 `height_summary.json`에서 찾아 적어 둔다. 연습 영상은 다섯 곳이 모두 0.0이다. 실제 영상에서 0에서 벗어난 곳이 있으면 그 자리에 화면 끝, 반사, 테이프, 물체 그림자가 있는지 작업대에서 눈으로 본다.
 
-바닥 높이가 0에서 벗어난 폭이 바닥 노이즈다. 이 폭은 D1에서 잰 depth 노이즈 σ로 미리 예측할 수 있다(√2 × σ × 2.576). 실습 3에서 H_MIN을 이 폭보다 크게 잡아야 바닥이 물체로 잡히지 않는다.
-
 끝나면 `python submit.py`로 「실습 2」 항목이 모두 「통과」인지 본다. 바닥 높이 다섯 곳과 클릭한 높이의 오차도 같이 나온다.
 
 ### 도전 (6분)
@@ -321,9 +344,13 @@ python 2_height_map.py
 
 ## 실습 3. 물체 개수 맞추기 (13:00–14:20)
 
-목표: `3_find_objects.py`의 빈칸 두 줄을 채우고, H_MIN과 MIN_AREA를 맞춰 찾은 개수를 놓은 개수와 같게 만든다. 이어서 높이 mm 오차 표를 만들고, 찍어 둔 영상을 일부러 망가뜨려 어느 단계가 먼저 멈추는지 본다.
-
-시간: 필수 84분 / 전체 96분. 13:00–14:20 중 15분은 쉬는 시간이다.
+| 항목 | 내용 |
+|---|---|
+| 왜 하나 | 높이가 H_MIN보다 크고 면적이 MIN_AREA보다 큰 덩어리를 물체로 센다. 개수가 맞는 값은 범위라서 양 끝을 찾고 가운데를 우리 조 값으로 정한다. 이 값은 D3로 넘어간다. 이어서 높이 오차 표를 만들고(D5\~D9도 같은 형식), 고장 실험으로 개수·높이가 틀릴 때 어느 단계부터 어긋나는지 찾는 순서를 익힌다. 개수가 맞아도 높이는 틀릴 수 있다 |
+| 할 일 | t05 → t09 → `3_find_objects.py` → 실물 측정(H_MIN, MIN_AREA 범위) → `5_mm_error.py` → `6_break_one.py all` → 실물 측정(고장 맞히기 두 번) → `python submit.py` |
+| 채울 빈칸 | t05\~t09 한 줄씩, `3_find_objects.py` 2곳(t05, t09와 같다), `5_mm_error.py` 2곳(t13과 같다), `6_break_one.py` 2곳 |
+| 넣을 값 | `submit.py`의 `PLACED_COUNT`(강사가 칠판에 적은 개수), `3_find_objects.py` 맨 위 `H_MIN`·`MIN_AREA`(우리 조 값), `failure_notes.txt`에 고장 이름 2줄 |
+| 시간 | 필수 84분 / 전체 96분. 13:00–14:20 중 15분은 쉬는 시간이다 |
 
 | 순서 | 파일 | 난이도 | 빈칸 | 진행 체크포인트 | 분 |
 |---|---|---|---|---|---|
@@ -339,7 +366,12 @@ python 2_height_map.py
 | 10 | 실물 측정 | — | 아래 「실물 측정: 고장 맞히기」 | `blind` 실행 뒤 시드·개수·높이·유효 픽셀·바닥 노이즈 줄과 `break_blind_mask.png`가 있고, `guess` 뒤 `blind_guess.txt`가 있다 | 8 |
 | 11 | 체크포인트 확인 | — | 강사가 조를 돌며 본다 | `python submit.py`의 「실습 3」 항목이 모두 「통과」다. 위 6\~10행 | 3 |
 
-> 참고: 피규어처럼 울퉁불퉁하거나 반투명한 물체는 실제 카메라에서 한 물체가 여러 덩어리로 나뉘고, 끈처럼 가는 부분이 따로 잡히기도 한다. 실습실에서 줄자와 피규어 두 개를 놓고 시험했을 때 이 파일은 덩어리 7개를 찾았다. 같은 장면을 D3의 `find_objects.py`는 조각 묶기와 구멍 메우기를 더해 2개로 센다. 이런 물체는 H_MIN과 MIN_AREA만 바꿔서는 개수가 맞지 않는다. objects.png에서 어느 물체가 몇 조각으로 나뉘었는지 적고, 강사에게 알려 물체를 바꾼다.
+<details>
+<summary>물체 하나가 여러 조각으로 나뉠 때</summary>
+
+피규어처럼 울퉁불퉁하거나 반투명한 물체는 실제 카메라에서 한 물체가 여러 덩어리로 나뉘고, 끈처럼 가는 부분이 따로 잡히기도 한다. 실습실에서 줄자와 피규어 두 개를 놓고 시험했을 때 이 파일은 덩어리 7개를 찾았다. 같은 장면을 D3의 `find_objects.py`는 조각 묶기와 구멍 메우기를 더해 2개로 센다. 이런 물체는 H_MIN과 MIN_AREA만 바꿔서는 개수가 맞지 않는다. objects.png에서 어느 물체가 몇 조각으로 나뉘었는지 적고, 강사에게 알려 물체를 바꾼다.
+
+</details>
 
 **예제 코드:** `3_find_objects.py`
 
@@ -418,7 +450,8 @@ python 3_find_objects.py
 
 실행할 때마다 H_MIN, MIN_AREA, 찾은 개수가 captures/threshold_log.csv 끝에 한 줄씩 덧붙는다. 놓은 물체 수는 `submit.py`의 `PLACED_COUNT`에 넣는다. `3_find_objects.py`가 실행 끝에 마지막 줄(우리 조 값)과, 개수가 맞은 값의 가장 작은 값과 가장 큰 값을 출력한다.
 
-**연습 영상 결과** (`python 3_find_objects.py sample`을 값만 바꿔 돌린 결과, MIN_AREA 500)
+<details>
+<summary>연습 영상 결과 (<code>python 3_find_objects.py sample</code>을 값만 바꿔 돌린 결과, MIN_AREA 500)</summary>
 
 | H_MIN (mm) | 찾은 개수 | 찾은 높이(mm) |
 |---|---|---|
@@ -443,6 +476,8 @@ python 3_find_objects.py
 
 - 개수 3개가 되는 MIN_AREA는 400 px부터 가장 작은 물체의 면적(26902 px) 미만까지다. 100 px 이하에서는 높이 5 mm 이상인 부스러기 8개가 같이 잡힌다.
 - H_MIN을 1.0 mm로 두면 판 3.2 mm가 같이 잡혀 개수가 하나씩 더 나온다(10 \~ 100 px → 15, 150 → 14, 200 → 13, 300 → 9, 400 \~ 1000 → 4).
+
+</details>
 
 **진행 체크포인트**
 
@@ -482,11 +517,15 @@ python 5_mm_error.py
 
 > 위는 `python 5_mm_error.py sample`(연습 영상)의 출력이다. 연습의 「자로 잰 값」은 `0_make_sample.py`가 정한 값(25.5 / 39.0 / 15.0 mm)이다. 최대 오차 0.60 mm는 눈금의 1.2배로, 눈금과 비슷한 크기다. 실제 영상에서는 우리 조가 잰 `RULER_HEIGHTS_MM`을 쓴다.
 
-저장 파일은 captures/mm_error.json이다.
+<details>
+<summary>저장 파일 captures/mm_error.json의 칸</summary>
+
 
 - 칸: `day`, `what`, `unit`(mm), `practice`, `n`, `mean_abs_mm`, `max_abs_mm`, `rows`(`name`, `measured_mm`, `reference_mm`, `error_mm`), `scene_rows`(`rows`와 같은 모양, 쌓기·세우기 장면)
 - `n`, `mean_abs_mm`, `max_abs_mm`은 물체 표의 행(`#0`, `#1` …)만으로 낸다. 실습 4에서 `rows`에 더하는 가운데·가장자리 행(`center`, `edge`)과 `scene_rows`는 평균·최대에 넣지 않는다.
 - 실습 4에서 이 행들을 더해 다시 실행하면 평균·최대 줄 아래에 「참고: 실물 측정 (평균·최대에 넣지 않는다)」 구역이 붙고 center, edge, stack, stand 행이 들어간다. 위쪽 표와 평균·최대 줄은 바뀌지 않는다.
+
+</details>
 
 ### 고장 실험 (`6_break_one.py`)
 
@@ -523,8 +562,6 @@ python 6_break_one.py all
 
 한 가지만 다시 돌리려면 `python 6_break_one.py sheet`처럼 이름을 준다. 값은 파일 맨 위 `SHEET_MM`, `TILT_MM`, `NOISE_SIGMA_MM`, `HOLE_RATE`다.
 
-개수가 맞아도 높이는 틀릴 수 있다. 바닥을 찍은 뒤 작업대나 카메라가 움직였을 때 어느 단계에서 먼저 드러나는지 알아 두면, D5부터 개수가 틀릴 때 원인을 순서대로 찾을 수 있다.
-
 ### 실물 측정: 고장 맞히기
 
 혼자 두 번 한다.
@@ -546,7 +583,8 @@ python 6_break_one.py all
 
 4. `python 6_break_one.py blind`를 다시 실행해 새 문제로 한 번 더 한다. 마지막 추측이 남는다.
 
-연습 영상에서 시드를 준 예다(`python 6_break_one.py blind 11 sample`).
+<details>
+<summary>연습 영상에서 시드를 준 예 (<code>python 6_break_one.py blind 11 sample</code>)</summary>
 
 | 시드 | 고장 · 크기 | 찾은 개수 · 높이(mm) | 유효 픽셀 % | 바닥 노이즈 99% (mm) |
 |---|---|---|---|---|
@@ -557,6 +595,8 @@ python 6_break_one.py all
 | 3 | `floor_object` | 2개 · 39.6 15.5 | 96.9 | 0.07 |
 | 0 | `flat_floor` | 3개 · 9.0 34.6 15.8 | 97.1 | 14.8 |
 
+</details>
+
 끝나면 `python submit.py`로 「실습 3」 항목이 모두 「통과」인지 본다. 개수가 맞은 H_MIN·MIN_AREA의 범위와 고장 실험 결과도 같이 나온다.
 
 ### 도전 (12분)
@@ -565,9 +605,13 @@ python 6_break_one.py all
 
 ## 실습 4. 물체 표와 실제 비교 (14:35–15:35)
 
-목표: 각도와 높이를 어떻게 구하는지 t파일로 보고, 터미널 물체 표의 높이와 각도가 실제 물체와 맞는지 확인한다. 틈·쌓기·그림자·세우기 장면에서 개수와 높이가 어떻게 나오는지 재 보고, mm 오차 표를 완성한다.
-
-시간: 필수 64분 / 전체 67분. 14:35–15:35 중 15분은 쉬는 시간이다.
+| 항목 | 내용 |
+|---|---|
+| 왜 하나 | 물체 표의 높이·각도가 실물과 맞는지 보고, 놓는 자리·틈·쌓기·그림자·세우기에 따라 값이 어떻게 달라지는지 잰다. 가장자리에서 값이 달라지면 D3 사진은 물체를 가장자리에 걸치지 않게 놓는다. 틈 측정으로 D3에서 물체를 놓는 간격을 정한다 |
+| 할 일 | t10 → t12 → 물체 표 → 자·각도기 비교 → 실물 측정(가운데·가장자리, 틈, 쌓기·그림자·세우기) → `5_mm_error.py` 다시 → `python submit.py` |
+| 채울 빈칸 | t10\~t12 한 줄씩. 번호 파일은 새 빈칸 없음 |
+| 넣을 값 | `submit.py`의 `CENTER_EDGE_OBJECT`, stack·stand의 `--ref`(자로 잰 높이), 우리 조 D3 물체 간격(메모) |
+| 시간 | 필수 64분 / 전체 67분. 14:35–15:35 중 15분은 쉬는 시간이다 |
 
 | 순서 | 파일 | 난이도 | 빈칸 | 진행 체크포인트 | 분 |
 |---|---|---|---|---|---|
@@ -607,11 +651,14 @@ python 6_break_one.py all
 
 `3_find_objects.py center`와 `edge`는 가운데와 가장자리의 높이·각도·면적을 물체 표로 출력한다. `objects_center.json`과 `objects_edge.json`을 나란히 열어 얼마나 달라졌는지 본다. 가장자리에서는 depth가 비기 쉽고 옆면이 비스듬히 보여 값이 달라질 수 있다(강사가 설명한다).
 
-카메라 차례 전에는 연습 장면으로 해 본다: `python 3_find_objects.py center sample`, `python 3_find_objects.py edge sample`. 연습 장면은 가장 높은 물체(#1) 하나를 같은 방향으로 가운데와 오른쪽 아래 가장자리 가까이에 놓은 것이고, 결과는 captures/sample/objects_center.json, objects_edge.json에 저장된다. 연습 영상은 둘 다 높이 39.6 mm, 각도 0.0°이고 면적도 32102 px와 32061 px로 거의 같다. 만든 영상이라 가장자리 효과가 없어서다. 실제 카메라에서는 달라질 수 있다.
+<details>
+<summary>카메라 차례 전에 연습 장면으로 해 보기</summary>
+
+`python 3_find_objects.py center sample`, `python 3_find_objects.py edge sample`로 실행한다. 연습 장면은 가장 높은 물체(#1) 하나를 같은 방향으로 가운데와 오른쪽 아래 가장자리 가까이에 놓은 것이고, 결과는 captures/sample/objects_center.json, objects_edge.json에 저장된다. 연습 영상은 둘 다 높이 39.6 mm, 각도 0.0°이고 면적도 32102 px와 32061 px로 거의 같다. 만든 영상이라 가장자리 효과가 없어서다. 실제 카메라에서는 달라질 수 있다.
+
+</details>
 
 > 다 하고 나면 물체를 원래 배치로 돌려놓고 `1_capture_pair.py`를 다시 실행한다. D3가 captures/scene_color.png로 카메라가 보는 범위를 확인한다. `center`, `edge` 실행은 제출물 `objects.png`, `mask.png`, `objects.json`을 덮어쓰지 않는다. 그 그림은 `objects_center.png`, `objects_edge.png`로 따로 저장된다. 제출용 `objects.png`는 물체를 모두 놓고 `python 3_find_objects.py`(인자 없이)로 실행한 마지막 결과다.
-
-같은 물체인데 가장자리에서 높이·각도·면적이 달라졌다면, 표의 값이 물체가 놓인 자리에 따라 달라진다는 뜻이다. 그래서 D3 사진에서는 물체를 화면 가장자리에 걸치지 않게 놓는다.
 
 ### 실물 측정: 틈
 
@@ -687,9 +734,13 @@ python 7_scene_runs.py stand 1 --ref 51.5    # 51.5는 연습 영상 값이다. 
 
 ## 실습 5. 확인 실험 (15:35–17:20)
 
-목표: 조건을 하나씩 바꿔 가며 `4_live_find.py` 화면에서 결과가 어떻게 바뀌는지 captures/live_log.csv에 남긴다. 한 번에 한 가지만 바꾼다. 이어서 바닥은 그대로 두고 작업대나 빛이 바뀐 장면, 물체가 많은 장면을 직접 찍어 본다.
-
-시간: 필수 81분 / 전체 92분. 15:35–17:20 중 30분은 쉬는 시간이다(15분씩 두 번).
+| 항목 | 내용 |
+|---|---|
+| 왜 하나 | 조건을 한 번에 하나만 바꿔 결과가 어떻게 바뀌는지 카메라 화면으로 직접 본다. 실험 c(붙은 물체)는 내일 라벨 기준서에 쓴다. 판·반짝임 장면은 실습 3 고장 실험을 실제 카메라로 확인한다 |
+| 할 일 | `4_live_find.py sample`로 빈칸 확인 → 카메라로 실험 a\~h → 실물 측정(바닥과 빛이 바뀐 장면, 물체 많이 놓기) → 잘못 찾은 화면 `s`로 저장 → `python submit.py` |
+| 채울 빈칸 | `4_live_find.py` 2곳 |
+| 넣을 값 | `many`의 놓은 개수 = `PLACED_COUNT`+2 |
+| 시간 | 필수 81분 / 전체 92분. 15:35–17:20 중 30분은 쉬는 시간이다(15분씩 두 번) |
 
 | 순서 | 파일 | 난이도 | 빈칸 | 진행 체크포인트 | 분 |
 |---|---|---|---|---|---|
