@@ -183,7 +183,7 @@ def lab2():
     if empty:
         detail += f". 빈 픽셀인 곳 {', '.join(FLOOR_NAMES.get(k, k) for k in empty)}. 화면 끝·반사 때문이다. 강사에게 알린다"
     elif far and far[0] > 50:
-        detail += ". 바닥 높이가 0에서 50 mm 넘게 벗어났다. 바닥을 다시 찍는다(floor_depth.tiff를 지우고 python 1_capture_pair.py)"
+        detail += ". 바닥 높이가 0에서 50 mm 넘게 벗어났다. 그 자리에 물체가 놓여 있으면 물체를 옮기고 장면을 다시 찍는다. 물체가 없으면 바닥을 다시 찍는다(floor_depth.tiff를 지우고 python 1_capture_pair.py)"
     check("바닥 높이 다섯 곳 (0에서 ±50 mm 안)", ok, detail)
     rulers = list(RULER_HEIGHTS_MM) if isinstance(RULER_HEIGHTS_MM, (list, tuple)) else []
     clicks = [h for h in (num(r.get("height_mm")) for r in read_csv(CAP / "clicks.csv")) if h is not None and h >= 5]

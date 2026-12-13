@@ -5,7 +5,7 @@
 - captures/floor_depth.tiff가 없으면 빈 작업대를 먼저 찍고, 이어서 물체 장면을 찍는다
 - 있으면 물체 장면만 찍는다 (찍어 둔 바닥을 계속 쓴다)
 - 실행할 때마다 바닥 depth를 네 구석과 가운데에서 출력하고 captures/floor_points.json에 저장한다.
-  다섯 곳의 최대 − 최소도 출력한다.
+  다섯 곳의 최대 - 최소도 출력한다.
 카메라나 작업대가 움직였으면 captures/floor_depth.tiff를 지우고 다시 실행한다.
 결과: captures/camera_setting.json(찍은 설정), captures/floor_depth.tiff, captures/scene_color.png, captures/scene_depth.tiff, captures/floor_points.json
 """
@@ -86,7 +86,7 @@ def print_floor(floor) -> None:
     (SAVE_DIR / "floor_points.json").write_text(json.dumps(saved, indent=2))
     depths = [v for v in saved.values() if v is not None]
     if depths:
-        print(f"다섯 곳의 최대 − 최소: {max(depths) - min(depths):.1f} mm (작업대가 카메라와 나란하지 않으면 커진다)")
+        print(f"다섯 곳의 최대 - 최소: {max(depths) - min(depths):.1f} mm (작업대가 카메라와 나란하지 않으면 커진다)")
 
 
 def main() -> None:
@@ -99,7 +99,7 @@ def main() -> None:
     SAVE_DIR.mkdir(exist_ok=True)
     try:
         exposure, smoothing = read_setting(camera)
-        print("카메라 지금 설정 — 3D 노출 (ms):", exposure, "/ 표면 평활화:", smoothing)
+        print("카메라 지금 설정: 3D 노출 (ms):", exposure, "/ 표면 평활화:", smoothing)
         setting = {"exposure_ms": exposure, "surface_smoothing": smoothing}
         (SAVE_DIR / "camera_setting.json").write_text(json.dumps(setting, indent=2, ensure_ascii=False), encoding="utf-8")
         print("저장:", SAVE_DIR / "camera_setting.json")

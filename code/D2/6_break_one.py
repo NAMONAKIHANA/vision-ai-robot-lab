@@ -183,6 +183,8 @@ def main() -> None:
         path = CAP / "blind_case.txt"
         if not path.exists() or len(ARGS) < 2:
             raise SystemExit("python 6_break_one.py blind를 먼저 실행하고, python 6_break_one.py guess <고장 이름>으로 답을 쓴다.")
+        if ARGS[1] not in CASES:
+            raise SystemExit(f"{ARGS[1]}은(는) 고장 이름이 아니다. 다음 중 하나를 쓴다: " + ", ".join(CASES))
         answer = json.loads(path.read_text(encoding="utf-8"))
         verdict = "맞음" if ARGS[1] == answer["case"] else "틀림"
         sizes = ", ".join(f"{k} = {v:g}" for k, v in answer["size"].items()) or "크기 없음"
