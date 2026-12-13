@@ -63,6 +63,7 @@ def pair_rows(points: list[dict], k: dict) -> list[dict]:
         xa, ya = to_mm(a["u"], a["v"], a["z_mm"], k)
         xb, yb = to_mm(b["u"], b["v"], b["z_mm"], k)
         # TODO(빈칸 1): 사진에서 구한 두 점 사이 거리(mm)를 쓴다. t09와 같은 줄이다.
+        # 사용법: math.hypot(a, b)는 √(a² + b²)를 돌려준다. 예: math.hypot(3, 4)는 5.0
         measured = ____
         reference = math.hypot(a["x_mm"] - b["x_mm"], a["y_mm"] - b["y_mm"])  # 줄자로 잰 거리
         # TODO(빈칸 2): 오차(mm)를 쓴다. 사진에서 구한 거리에서 줄자 거리를 뺀다.

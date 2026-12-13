@@ -78,6 +78,7 @@ def camera_to_base(t_base_cam: np.ndarray, p_cam: np.ndarray) -> np.ndarray:
     """카메라 좌표 → 로봇 베이스 좌표. 4×4 행렬에 곱하려고 끝에 1을 붙인다."""
     p = np.append(p_cam, 1.0)  # (X, Y, Z, 1)
     # TODO(빈칸 2): t05와 같은 줄이다(변수 이름만 T에서 t_base_cam으로 다르다). 4×4 행렬 t_base_cam과 p를 곱한 결과(@)에서 앞 3개만 남긴다.
+    # M @ v는 4×4 행렬 M과 길이 4 배열 v의 곱이고 길이 4 배열을 돌려준다. 배열 a의 앞 n개는 a[:n]이다. 예: (M @ v)[:2].
     p_base = ____
     return p_base
 

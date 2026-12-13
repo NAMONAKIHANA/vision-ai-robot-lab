@@ -85,6 +85,7 @@ def radial_mm(xy: list[tuple[float, float]], cam: tuple[float, float]) -> np.nda
 def slope_per_100mm(r: np.ndarray, dist: np.ndarray) -> float:
     """카메라에서 100 mm 멀어질 때 거리가 얼마나 커지는지(mm)."""
     # TODO(빈칸): r(가로)와 dist(세로)에 직선을 맞춰 기울기를 구한다. np.polyfit(r, dist, 1)[0]에 100을 곱한다.
+    # np.polyfit(x, y, 1)은 직선 y = a·x + b를 맞춰 [a, b] 배열을 돌려준다. [0]이 기울기 a다. 예: np.polyfit(xs, ys, 1)[0].
     return ____
 
 

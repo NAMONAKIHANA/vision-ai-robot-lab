@@ -12,6 +12,7 @@ cv2.rectangle(mask, (60, 50), (89, 89), 255, -1)  # 30 × 40 px
 cv2.rectangle(mask, (10, 80), (14, 84), 255, -1)  # 5 × 5 px
 
 # TODO(빈칸): 바깥 윤곽만(RETR_EXTERNAL), 꼭짓점만 남겨(CHAIN_APPROX_SIMPLE) 찾는다.
+# 사용법: cv2.findContours(마스크, 검색 방식, 근사 방식) → (윤곽 목록, 계층 정보). 예: cv2.findContours(img, cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
 contours, _ = ____
 print("덩어리 수:", len(contours))
 for c in contours:

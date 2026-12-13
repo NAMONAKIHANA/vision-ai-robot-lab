@@ -16,6 +16,7 @@ def stage(found, target):  # found: 찾은 물체 수, target: 목표 물체 {u,
     if target is None:
         return "목표 고르기에서 멈춤"
     # TODO(빈칸): 목표 물체가 기준에서 MOVE_PX보다 멀리 갔거나(math.hypot(u 차이, v 차이)) Z가 Z_LIMIT보다 많이 다르면 True인 식을 쓴다. or로 잇는다.
+    # 사용법: math.hypot(a, b)는 √(a² + b²)를 돌려준다. 예: math.hypot(3, 4)는 5.0. 조건 둘을 `A or B`로 이으면 하나라도 True일 때 True다.
     moved = ____
     return "값이 어긋남" if moved else "통과"
 

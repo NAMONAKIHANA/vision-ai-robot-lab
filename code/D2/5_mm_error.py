@@ -83,6 +83,7 @@ def main() -> None:
             errors.append(error)
         rows.append({"name": name, "measured_mm": round(measured, 2), "reference_mm": round(float(ref), 2), "error_mm": round(error, 2)})
     # TODO(빈칸 2): 평균 절대 오차(mm) = 오차 절댓값의 평균. t13과 같다.
+    # 사용법: np.abs(배열) → 절댓값 배열, np.mean(배열) → 평균. 예: float(np.mean(np.abs(x - y)))
     mean_abs = ____
     max_abs = float(np.max(np.abs(errors)))
     scene_rows = [{"name": name, "measured_mm": round(measured, 2), "reference_mm": round(float(ref), 2), "error_mm": round(measured - ref, 2)}

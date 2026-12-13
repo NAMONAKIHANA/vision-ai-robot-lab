@@ -35,6 +35,7 @@ def make_height(floor: np.ndarray, depth: np.ndarray) -> tuple[np.ndarray, np.nd
     """높이 맵(mm)과, 바닥·장면 둘 다 측정된 픽셀 표시(valid)를 돌려준다."""
     valid = np.isfinite(floor) & np.isfinite(depth) & (floor > 0) & (depth > 0)
     # TODO(빈칸): valid인 칸은 floor - depth(바닥보다 가까운 만큼), 아닌 칸은 0. t03과 같다. np.where(조건, 참일 때 값, 거짓일 때 값)를 쓴다.
+    # 사용법: np.where(조건, 참일 때 값, 거짓일 때 값) → 칸마다 골라 담은 배열. 예: np.where(x > 0, x * 2, -1)
     height = ____.astype(np.float32)
     return height, valid
 

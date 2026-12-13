@@ -8,6 +8,7 @@ by_class = {"상자": (680.0, 260.0), "원통": (650.0, -250.0)}  # place.json�
 
 for name in ("상자", "원통", "원판", "원"):  # 원판은 클래스 목록에 없는 이름, 원은 「원통」을 잘못 적은 이름
     # TODO(빈칸): by_class에 name이 들어 있으면 True인 조건
+    # 참고: 키 in 딕셔너리는 그 키가 있으면 True다. 예: "a" in {"a": 1} → True, "b" in {"a": 1} → False
     if ____:
         spot, kind = by_class[name], "전용"
     else:

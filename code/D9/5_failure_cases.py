@@ -54,6 +54,7 @@ def d6_limit() -> float | None:
 
 def suspects_of(stage: int) -> list[int]:
     # TODO(빈칸 1): 멈춘 단계 stage의 원인은 그 단계이거나 앞 단계일 수 있다. 1단계부터 stage단계까지 번호 목록
+    # 도움말: range(시작, 끝)은 시작부터 끝 바로 앞까지 정수를 만든다. list(range(2, 5))는 [2, 3, 4]. 끝 값은 포함하지 않는다
     return ____
 
 

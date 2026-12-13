@@ -55,6 +55,7 @@ def main() -> None:
     second_y = ____
     second = spot_of(place, place["x_mm"], second_y)
     # TODO(빈칸 2): 두 자리의 X, Y 사이 거리(mm). math.dist는 점 두 개를 받는다.
+    # 사용법: math.dist((x1, y1), (x2, y2))는 두 점 사이 직선 거리를 돌려준다. 예: math.dist((0, 0), (3, 4))는 5.0이다.
     gap = ____
     if gap < MIN_GAP_MM:
         raise SystemExit(f"두 자리 사이가 {gap:.0f} mm입니다. {MIN_GAP_MM:.0f} mm 이상이어야 합니다. 파일을 바꾸지 않았습니다.")

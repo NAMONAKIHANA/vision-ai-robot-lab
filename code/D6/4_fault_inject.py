@@ -71,6 +71,7 @@ FAULTS = [
 def shift_mm(p_bad: np.ndarray, p_good: np.ndarray) -> float:
     """틀린 값으로 구한 베이스 X, Y와 맞는 값의 거리 (mm)."""
     # TODO(빈칸): 두 점의 앞 두 값(X, Y) 차이의 길이. np.linalg.norm에 (p_bad − p_good)[:2]를 넣는다.
+    # np.linalg.norm(a)는 배열 a의 길이 √(a₀² + a₁² + …)를 돌려준다. 예: np.linalg.norm(np.array([3.0, 4.0]))는 5.0이다. 배열 a의 앞 n개는 a[:n]이다.
     return ____
 
 

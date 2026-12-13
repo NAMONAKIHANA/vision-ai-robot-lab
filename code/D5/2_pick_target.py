@@ -53,6 +53,7 @@ def measure(mask: np.ndarray, depth: np.ndarray) -> dict | None:
     cv2.drawContours(region, [contour], -1, 1, cv2.FILLED)
     valid = np.isfinite(depth) & (depth > 0)  # 빈 픽셀(NaN, 0)은 False
     # TODO(빈칸 1): 조각 안이면서 depth 값이 있는 픽셀만 True인 식을 쓴다. region과 valid를 둘 다 쓴다.
+    # 사용법: `&`는 bool 배열 두 개를 칸마다 AND 한다. 예: (a > 3) & (b < 5). region은 0/1 숫자 배열이므로 먼저 `region > 0`처럼 bool로 바꾼다.
     inside = ____
     if not inside.any():
         return None

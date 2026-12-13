@@ -15,5 +15,6 @@ depth[2, 3] = 0.0  # 마스크 안의 빈 픽셀 (0)
 valid = np.isfinite(depth) & (depth > 0)  # 빈 픽셀(NaN, 0)은 False
 print("depth가 있는 칸:", int(valid.sum()), "/ 24")
 # TODO(빈칸): 마스크 안이면서 depth가 있는 칸만 True인 식을 쓴다. region과 valid를 둘 다 쓴다.
+# 사용법: `&`는 bool 배열 두 개를 칸마다 AND 한다. 예: (a > 3) & (b < 5). region은 0/1 숫자 배열이므로 먼저 `region > 0`처럼 bool로 바꾼다.
 inside = ____
 print("마스크 안에 depth가 있는 칸:", int(inside.sum()), "/ 12")

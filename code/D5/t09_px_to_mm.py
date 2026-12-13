@@ -24,5 +24,6 @@ for name, du, dv, z in cases:
     xa, ya = to_mm(400, 300, z)
     xb, yb = to_mm(400 + du, 300 + dv, z)
     # TODO(빈칸): 두 점 사이의 거리(mm)를 쓴다. X 차이와 Y 차이를 math.hypot(가로 차이, 세로 차이)에 넣는다.
+    # 사용법: math.hypot(a, b)는 √(a² + b²)를 돌려준다. 예: math.hypot(3, 4)는 5.0
     dist = ____
     print(f"{name}: {dist:.1f} mm")
