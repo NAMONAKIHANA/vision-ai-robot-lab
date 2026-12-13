@@ -58,31 +58,17 @@ code/D2/
 
 ### 오늘 확인받을 것
 
-오늘 18시 전에 아래 9가지를 조별로 낸다. 오늘 제출물은 `captures/` 폴더의 파일과 `submit.py`다.
+오늘 산출물은 `python submit.py`가 알려 준다. 파일 목록을 따로 외우지 않는다.
 
-| 제출물 | 해당 실습 |
-|---|---|
-| `camera_setting.json`, `floor_depth.tiff`, `scene_color.png`, `scene_depth.tiff`, `floor_points.json`: 찍은 카메라 설정과 D1 노이즈, 빈 작업대와 물체 장면 사진, 바닥 depth 다섯 곳. `submit.py`의 `TAPE_CENTER_MM`(줄자로 잰 가운데 거리) | 실습 1 |
-| `objects.png`, `objects.json`, `mask.png`, `mask_raw.png`: 작업대에 놓은 물체를 모두 찾은 화면과 물체 표, 물체로 본 영역(`mask_raw.png`는 열기 전) | 실습 3, 4 |
-| `objects_center.json`, `objects_edge.json`: 물체 하나를 작업대 가운데와 가장자리에 놓고 찾은 표 | 실습 4 |
-| `height_vis.png`, `clicks.csv`, `height_summary.json`: 높이 맵으로 잰 물체 높이(자로 잰 값과 비교)와 바닥 높이 다섯 곳 | 실습 2 |
-| `threshold_log.csv`: H_MIN(물체로 볼 최소 높이)과 MIN_AREA(물체로 볼 최소 면적)를 바꿔 본 값과 찾은 개수 | 실습 3 |
-| `live_log.csv`, `live_a.png`~`live_h.png`: 확인 실험 8칸. 그리고 s로 저장한 `live_000.png` 이상 1장(활동 A1) | 실습 5 |
-| `mm_error.json`: 높이 맵으로 잰 물체 높이와 자로 잰 높이의 mm 오차 표. 물체 표의 물체 행과 가운데·가장자리 행(`rows`), 쌓기·세우기 행(`scene_rows`)이 들어 있다. 평균·최대는 물체 표의 행(#0, #1 …)만으로 낸다 | 실습 3, 4 |
-| `failure_log.csv`, `break_*_mask.png`, `blind_guess.txt`: 고장 실험 6가지와 고장 맞히기 1번 | 실습 3 |
-| `scene_runs.csv`, `scene_*.png`: 틈 4개(gap0, gap10, gap15, gap20), 쌓기, 그림자, 세우기, 얇은 판, 두꺼운 판, 반짝임, 물체 많이 놓기, 장면 과제 열한 가지 | 실습 4, 5 |
+1. 실습이 끝날 때마다 `python submit.py`를 실행한다.
+2. 「없음」·「범위 밖」으로 나온 항목은 그 줄에 적힌 파일을 만들거나 값을 고친다.
+3. 마지막 줄이 「모두 통과」면 오늘 제출이 끝난다. 「남은 항목 N개」면 2로 돌아간다.
 
-오늘 모든 실습을 끝내면 위 9가지가 captures 폴더에 있어야 한다. `python submit.py`의 마지막 줄이 「모두 통과」면 끝이다. 자로 잰 값(`RULER_HEIGHTS_MM`), 놓은 물체 수(`PLACED_COUNT`), 가운데·가장자리 물체의 번호(`CENTER_EDGE_OBJECT`)는 `submit.py` 맨 위 변수에 넣는다.
+파일은 스크립트가 `captures/`에 저장한다. 손으로 넣는 값(`TAPE_CENTER_MM`, `RULER_HEIGHTS_MM`, `PLACED_COUNT`, `CENTER_EDGE_OBJECT`)만 `submit.py` 맨 위 변수에 숫자로 넣는다.
 
 > 놓을 물체의 개수와 종류는 강사가 칠판에 알려 준다. 그 개수를 `submit.py`의 `PLACED_COUNT`에 넣는다.
 
-**`submit.py`가 보는 것과 안 보는 것**
-
-| 보는 것 | 안 보는 것 |
-|---|---|
-| 위 9가지 파일이 captures에 있는지. 손으로 넣은 값(`TAPE_CENTER_MM`, `RULER_HEIGHTS_MM`, `PLACED_COUNT`, `CENTER_EDGE_OBJECT`)이 숫자이고 범위 안인지. 마지막 실행의 찾은 개수가 놓은 개수와 같은지. H_MIN, MIN_AREA를 2가지 이상 바꿔 봤는지. 장면 과제 열한 가지를 놓은 개수와 함께 실행했는지 | 마스크와 `objects.png`가 실물과 맞는지, H_MIN과 MIN_AREA를 잘 골랐는지, 각도가 실물 방향과 맞는지. 이것은 강사가 조를 돌며 본다 |
-| 높이 오차가 5 mm보다 크면 「통과(오차 큼)」로 알려 준다. 클릭한 높이와 `RULER_HEIGHTS_MM`, 가운데·가장자리 물체의 높이와 `RULER_HEIGHTS_MM[CENTER_EDGE_OBJECT]`를 견준다 | 오차가 큰 까닭. 「통과(오차 큼)」여도 통과로 센다. 까닭은 직접 찾는다 |
-| `many` 장면에서 찾은 개수가 놓은 개수와 다르면 「통과(개수 다름)」로 알려 준다 | `many`의 개수가 맞는지는 막지 않는다. 관찰하는 장면이라서 어느 물체가 합쳐졌거나 사라졌는지만 적어 둔다 |
+`submit.py`는 파일이 있는지, 넣은 값이 범위 안인지, 찾은 개수가 놓은 개수와 같은지를 본다. 마스크와 `objects.png`가 실물과 맞는지, H_MIN과 MIN_AREA를 잘 골랐는지는 보지 않는다. 그건 강사가 조를 돌며 본다. 「통과(오차 큼)」, 「통과(개수 다름)」도 통과로 센다. 까닭은 직접 찾는다.
 
 ### 0-1. 코드 받기
 
