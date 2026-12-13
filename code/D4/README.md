@@ -80,24 +80,15 @@ python 3_evaluate.py sample
 
 ### 오늘 확인받을 것
 
-오늘 18시 전에 아래 파일을 낸다. 파일은 모두 code/D4 폴더에 있다.
+오늘 산출물은 `python submit.py`가 알려 준다. 파일 목록을 따로 외우지 않는다.
 
-| 제출물 | 해당 실습 |
-|---|---|
-| `gpu_check.txt`: `nvidia-smi` 출력과 torch 확인 명령 출력 | 실습 1 |
-| `dataset/export_report.json`: 뺀 사진(학습에서 제외한 사진)과 이유, 클래스별 학습·검증용 개수, 나누기 방식(`split`) | 실습 2 |
-| `hmin_sweep.csv`: H_MIN마다 라벨과 덩어리 수가 맞는 사진 수 | 실습 2 |
-| `model.pt`: 우리 조 라벨로 학습한 모델 파일, `train_log.csv`: 바퀴마다 손실과 걸린 초 | 실습 3 |
-| `exp/half`, `exp/rgb`: 학습 사진을 절반만 쓴 실험, 색 채널 순서를 바꿔 학습한 실험(각 폴더의 `result.json`) | 실습 3 |
-| `results/summary.txt`, `results/cases.csv`: 검증용 사진 결과 (실습 5에서 `results_0.5`로 이름이 바뀐다), `error_cases.csv`: 초록이 아닌 검출 목록 | 실습 4 |
-| `exp/leak`, `exp/tv`: 옛 방식으로 나눈 실험, 검증용까지 학습에 넣은 실험 | 실습 4 |
-| `results_0.3`, `results_0.5`, `results_0.9` 폴더의 `summary.txt` | 실습 5 |
-| `score_curve.csv`, `score_pick.txt`, `detect_time.txt`: 문턱별 표, 고른 SCORE_MIN, 사진 한 장 추론 시간 | 실습 5 |
-| `exp/mis`, `exp/drop`: 라벨을 일부러 틀리게 한 실험, 클래스 하나의 정답을 지운 실험, `compare.txt`: 실험 비교 표 | 실습 5 |
-| `scene_notes.txt`: 장면 과제 답 한 줄씩 | 실습 1~5 |
-| `d4_summary.txt`: 활동 A1에서 적는 세 줄 | 활동 A1 |
+1. 실습이 끝날 때마다 `python submit.py`를 실행한다.
+2. 「없음」·「범위 밖」으로 나온 항목은 그 줄에 적힌 파일을 만들거나 값을 고친다.
+3. 마지막 줄이 「모두 통과」면 오늘 제출이 끝난다. 「남은 항목 N개」면 2로 돌아간다.
 
-`python submit.py`의 마지막 줄이 「모두 통과」면 끝이다. 위 파일이 `code/D4`에 있는지, 실습 4·5의 네 수가 서로 맞는지(`score_curve.csv`의 0.3·0.5·0.9 줄이 `results_0.x`와 같은지)를 `submit.py`가 읽는다. 장면 과제 줄은 `줄 이름: 답`처럼 콜론 뒤에 답이 있어야 하고, 줄마다 필요한 내용(메모리 숫자, 사진 이름, 클래스 두 개, SCORE_MIN 값 등)이 들어 있는지도 읽는다. 연습(`sample`)의 결과는 세지 않는다.
+파일은 스크립트가 `code/D4` 폴더에 저장한다. 직접 쓰는 것은 `scene_notes.txt`(장면 과제 답)와 `d4_summary.txt`(활동 A1의 세 줄)뿐이고, 오늘은 `submit.py` 맨 위에 넣을 값이 없다. 장면 과제는 `줄 이름: 답`처럼 콜론 뒤에 답을 적는다.
+
+`submit.py`는 파일이 있는지, 장면 과제 줄에 필요한 내용(메모리 숫자, 사진 이름, 클래스 두 개, SCORE_MIN 값 등)이 있는지, 실습 4·5의 네 수가 서로 맞는지(`score_curve.csv`의 0.3·0.5·0.9 줄이 `results_0.x`와 같은지)를 본다. 학습이 잘 됐는지, 장면 과제의 답이 옳은지는 보지 않는다. 그건 강사가 조를 돌며 본다. 연습(`sample`)의 결과는 세지 않는다.
 
 ## 실습 1. PyTorch 설치와 GPU 확인 (09:30–10:25)
 

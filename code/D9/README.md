@@ -72,21 +72,15 @@
 
 ### 오늘 확인받을 것
 
-오늘 18시 전에 아래 파일을 조별로 확인받는다.
+오늘 산출물은 `python submit.py`가 알려 준다. 파일 목록을 따로 외우지 않는다.
 
-| 제출물 | 해당 실습 |
-|---|---|
-| `captures/sample/mm_error.json`, `captures/sample/failure_cases.json`, `demo_log.csv`의 연습 정렬 변형 줄 | 실습 1 |
-| `captures/summary_run_log.json` (D8 `run_log.csv` 정리) | 실습 2 |
-| `demo_log.csv` (실습실 연속 5회가 들어 있다) | 실습 3 |
-| `roles_log.csv` (회마다 누가 어느 역할을 했는지, 시연 중 적는다) | 실습 3 |
-| `captures/final_ruler.csv` (줄자로 잰 물체 중심 X, Y, 완주한 회마다 한 줄. 같은 물체를 한 번 더 잰 `줄자2_X_mm`, `줄자2_Y_mm`도 적는다) | 실습 3 |
-| `demo_log.csv`의 실습실 정렬 변형 줄 (`1_demo.py real sort`) | 실습 3 |
-| `captures/summary_demo_log.json` (완주 k/N, 멈춘 단계별 횟수, 처음 멈춘 회 또는 가장 오래 걸린 회 `failure_case`) | 실습 4 |
-| `captures/mm_error.json` (줄자로 잰 최종 위치 오차), `captures/mm_chain.json` (오차 사슬 표), `captures/failure_cases.json` (실패 사례 2건) | 실습 4 |
-| `결과보고서.pptx` 또는 `결과보고서.pdf` (5~7쪽) | 실습 3, 5 |
+1. 실습이 끝날 때마다 `python submit.py`를 실행한다.
+2. 「없음」으로 나온 항목은 그 줄에 적힌 파일을 만들거나 내용을 고친다.
+3. 마지막 줄이 「모두 통과」면 오늘 제출이 끝난다. 「남은 항목 N개」면 2로 돌아간다.
 
-`python submit.py`의 마지막 줄이 「모두 통과」면 끝이다. `submit.py`는 위 파일이 `code/D9`에 있는지, 연습 결과(`captures/sample`)와 실습실 결과(`captures`)를 구분해 맞는지 본다. 연습 결과는 실습 1 항목에만 세고, 실습 3·4 항목에는 세지 않는다. `roles_log.csv`의 역할이 서로 겹치지 않았는지와 결과보고서의 내용은 `submit.py`가 보지 않고 강사가 본다. 실습 3에서 `1_demo.py real`을 실행한 노트북의 `code/D9`에서 한다. 실습 1 연습 시연도 이 노트북에서 하고, 결과보고서를 다른 노트북에서 썼으면 파일을 이 폴더로 복사한다. 평가는 100점이다(산출물 50, 발표 20, 팀원 기여도 15, 상호평가 15). 발표평가는 오늘 17:00에 한다(활동 A1).
+파일은 스크립트가 `code/D9`의 `demo_log.csv`와 `captures/`에 저장한다. 손으로 적는 파일은 `roles_log.csv`, `captures/final_ruler.csv`(줄자로 잰 값, 같은 물체를 한 번 더 잰 값까지), `결과보고서.pptx`(또는 `.pdf`)뿐이다. D9의 `submit.py`에는 손으로 넣는 변수가 없다.
+
+`submit.py`는 실습 3에서 `1_demo.py real`을 실행한 노트북의 `code/D9`에서 실행한다. 연습 시연도 이 노트북에서 하고, 결과보고서를 다른 노트북에서 썼으면 파일을 이 폴더로 복사한다. `submit.py`는 파일이 있는지, 연습 결과(`captures/sample`)와 실습실 결과(`captures`)가 구분되어 맞는지를 본다. 연습 결과는 실습 1 항목에만 세고 실습 3·4 항목에는 세지 않는다. 실습실 시연이 5회보다 적으면 「통과(N/5회)」로 알려 주고 통과로 센다. `roles_log.csv`의 역할이 서로 겹치지 않았는지와 결과보고서의 내용은 보지 않는다. 그건 강사가 본다. 평가는 100점이다(산출물 50, 발표 20, 팀원 기여도 15, 상호평가 15). 발표평가는 오늘 17:00에 한다(활동 A1).
 
 완주 = `2_run_all.py` 결과가 「완주」인 회, 곧 4단계를 끝까지 간 회다. 코드는 2번 경유점에서 DO를 켜고 5번에서 끄며, 이 순서는 D8에서 펜던트로 확인했다. 그리퍼가 없어 물체는 옮기지 않는다.
 

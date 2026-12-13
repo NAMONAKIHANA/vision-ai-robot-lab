@@ -63,17 +63,15 @@ code/
 
 ### 오늘 확인받을 것
 
-오늘 18시 전에 아래 파일과 값을 조별로 확인받는다. 파일은 스크립트가 `code/D7`의 `captures/`와 `place.json`에 만든다. 눈으로 보거나 자로 잰 값은 `submit.py` 맨 위 변수에 넣는다. 실습이 끝날 때마다 `python submit.py`를 실행해 그 실습 항목이 모두 「통과」인지 본다.
+오늘 산출물은 `python submit.py`가 알려 준다. 파일 목록을 따로 외우지 않는다.
 
-| 제출물 | 해당 실습 |
-|---|---|
-| `place.json` (실습실 장비로 만든 놓을 곳 좌표. 공통 자리와 `by_class` 클래스 2개) | 실습 1 |
-| `2_move_path.py` 빈칸 4곳, `captures/path_log.csv`의 연습 로봇 완주 3회(기본 1회 + `as` 분류 2회), `captures/fault_log.csv` | 실습 2 |
-| `captures/place_photo.jpg` (끝단이 놓을 곳 위에 멈춘 사진), `captures/path_log.csv`의 실습실 완주 2회(D6 보정 켠 1회 + `nooffset` 1회), `submit.py`의 `L3_DX_MM`, `L3_DY_MM`, `NOOFFSET_DX_MM`, `NOOFFSET_DY_MM` | 실습 3 |
-| `captures/path_log.csv`의 보정 켠 5회 완주와 분류 2회 완주, `captures/mm_error.json`(실습실 5회), `submit.py`의 `AT_PICK_OK`, `AT_PLACE_OK`, `ARRIVE_DX_MM`, `ARRIVE_DY_MM`, `SORT_AT_PLACE_OK` | 실습 4 |
-| `captures/path_log.csv`의 조 설정 1회, `2_move_path.py` 맨 위 조 설정 4개, `submit.py`의 `OBJECT_HEIGHT_MM`, `HIGHEST_ITEM_MM`, `SPEED_PLAN_S` | 실습 5 |
+1. 실습이 끝날 때마다 `python submit.py`를 실행한다.
+2. 「없음」·「범위 밖」으로 나온 항목은 그 줄에 적힌 파일을 만들거나 값을 고친다.
+3. 마지막 줄이 「모두 통과」면 오늘 제출이 끝난다. 「남은 항목 N개」면 2로 돌아간다.
 
-`python submit.py`의 마지막 줄이 「모두 통과」면 끝이다. 연습 로봇이나 연습 파일(`practice`가 true)로 만든 결과는 실습실 항목으로 세지 않고, 그 줄에 진짜 명령이 적힌다.
+파일은 스크립트가 `captures/`와 `place.json`에 저장한다. 눈으로 보거나 자로 잰 값(`L3_DX_MM`, `L3_DY_MM`, `NOOFFSET_DX_MM`, `NOOFFSET_DY_MM`, `ARRIVE_DX_MM`, `ARRIVE_DY_MM`, `AT_PICK_OK`, `AT_PLACE_OK`, `SORT_AT_PLACE_OK`, `SPEED_PLAN_S`, `OBJECT_HEIGHT_MM`, `HIGHEST_ITEM_MM`)만 `submit.py` 맨 위 변수에 넣는다. 조 설정 4개는 `2_move_path.py` 맨 위 값이다. 연습 로봇이나 연습 파일(`practice`가 true)로 만든 결과는 실습실 항목으로 세지 않고, 그 줄에 진짜 명령이 적힌다.
+
+`submit.py`는 파일이 있는지, 넣은 값이 범위 안인지, 완주 횟수가 맞는지를 본다. 끝단이 놓을 곳 위에 멈춘 사진이 실물과 맞는지, 조 설정을 잘 골랐는지는 보지 않는다. 그건 강사가 조를 돌며 본다.
 
 ## 실습 1. 놓을 곳 저장하고 경로 표 채우기 (10:00–10:25)
 

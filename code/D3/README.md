@@ -58,21 +58,17 @@ code/D3/
 
 ### 오늘 확인받을 것
 
-오늘 18시 전에 아래 7가지를 조별로 확인받는다. 오늘 제출물은 아래 파일과 `submit.py`다.
+오늘 산출물은 `python submit.py`가 알려 준다. 파일 목록을 따로 외우지 않는다.
 
-| 제출물 | 해당 실습 |
-|---|---|
-| `3_label_blobs.py`의 CLASSES: 라벨 기준서의 클래스 표. 라벨링하면 `labels/번호_이름` 폴더가 생기고, 제외 규칙에 맞는 덩어리는 `excluded/` 폴더로 간다 | 실습 1, 4 |
-| `submit.py`의 `CLASS_HEIGHT_MM`(클래스마다 자로 잰 물체 높이)와 `CLASS_CUE`(높이 말고 구별할 단서) | 실습 1 |
-| `captures/floor_depth.tiff`와 color·depth 사진 쌍(필요한 장수 + 종류별 추가 17장 이상), `shot_tags.csv`(추가 사진의 종류), `submit.py`의 `OBJECTS_PER_SHOT`, `WORKSPACE_WIDTH_MM`·`WORKSPACE_HEIGHT_MM`(물체를 놓을 범위) | 실습 2 |
-| `hmin_decision.json`: `2a_decide_hmin.py`로 H_MIN을 다시 정한 결과. `find_objects.py` 맨 위 H_MIN과 같고 가장 낮은 클래스 높이보다 낮다. `fail_cases.csv`: 일부러 찍은 실패 사진 2장이 처음 어느 단계에서 드러났나 | 실습 3, 4 |
-| `labels/` 폴더: 클래스마다 덩어리 목표 개수 이상 (조원 각자 노트북). 제외한 덩어리가 든 사진의 덩어리는 D4에서 안 쓰므로 세지 않는다 | 실습 5 |
-| `review/` 폴더: 클래스마다 덩어리를 모아 그린 점검 그림 한 장, 다른 물체가 섞이지 않았다 | 실습 5 |
-| `review/label_diff.json`: 조원 노트북의 labels와 견준 결과. 라벨이 다른 덩어리를 모두 기준서대로 정해 고쳤다 (`5_compare_labels.py`) | 실습 5 |
+1. 실습이 끝날 때마다 `python submit.py`를 실행한다.
+2. 「없음」·「범위 밖」으로 나온 항목은 그 줄에 적힌 파일을 만들거나 값을 고친다.
+3. 마지막 줄이 「모두 통과」면 오늘 제출이 끝난다. 「남은 항목 N개」면 2로 돌아간다.
 
-`python submit.py`의 마지막 줄이 「모두 통과」면 끝이다. `submit.py`는 파일이 있는지, 값이 범위 안인지, 개수가 목표에 닿았는지를 본다. review 그림에 다른 물체가 섞였는지와 실습마다 적는 메모는 `submit.py`가 볼 수 없으므로 강사가 본다.
+파일은 스크립트가 `captures/`, `blobs/`, `labels/`, `excluded/`, `review/`에 저장한다. 손으로 적는 값(`CLASS_HEIGHT_MM`, `CLASS_CUE`, `EXTRA_RULES`, `OBJECTS_PER_SHOT`, `PLACED_EXCEPTIONS`, `WORKSPACE_WIDTH_MM`, `WORKSPACE_HEIGHT_MM`)은 `submit.py` 맨 위 변수에 넣고, `shot_tags.csv`와 `fail_cases.csv`는 손으로 줄을 적는다.
 
-강사가 칠판에 알려 주는 값(대상 물체 세트, 클래스 수, 클래스마다 모을 목표 개수)은 `submit.py`의 `CLASS_COUNT`, `TARGET_PER_CLASS`에 넣는다.
+> 대상 물체 세트, 클래스 수, 클래스마다 모을 목표 개수는 강사가 칠판에 알려 준다. 그 값을 `submit.py`의 `CLASS_COUNT`, `TARGET_PER_CLASS`에 넣는다.
+
+`submit.py`는 파일이 있는지, 값이 범위 안인지, 개수가 목표에 닿았는지를 본다. review 그림에 다른 물체가 섞였는지와 실습마다 적는 메모는 보지 않는다. 그건 강사가 조를 돌며 본다.
 
 ### 설치 확인
 

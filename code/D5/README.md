@@ -68,21 +68,15 @@ python -m pip install torch torchvision --index-url https://download.pytorch.org
 
 ### 오늘 확인받을 것
 
-오늘 18시 전에 아래 파일을 조별로 확인받는다. `python submit.py`의 마지막 줄이 「모두 통과」면 끝이다.
+오늘 산출물은 `python submit.py`가 알려 준다. 파일 목록을 따로 외우지 않는다.
 
-| 제출물 (파일) | 해당 실습 |
-|---|---|
-| `captures/floor_depth.tiff`, `captures/scene_color.png`, `captures/scene_depth.tiff`, `model.pt` | 실습 1 |
-| `scenes/기준`, `scenes/닿음`, `scenes/가장자리` (보관한 장면 3개) | 실습 1 |
-| `objects.csv` (물체 표), `depth_check.csv` (depth 방식과 비교), `scenes/summary.csv` (세 장면 비교 표) | 실습 2 |
-| `target.json`, `captures/target.png`, `target_before.json`, `target_rot90.json` (물체를 섞어 놓은 장면의 목표 물체 하나) | 실습 3 |
-| `pick_order.json` (클래스 우선순위로 줄 세운 집을 순서 목록) | 실습 3 |
-| `runs.csv` (물체 자리를 바꿔 10회 시험한 결과) | 실습 4 |
-| `captures/mm_error.json` (줄자와 비교한 mm 오차), `repeat.csv` (같은 자리 10회) | 실습 4 |
-| `runs.csv`의 SCORE_MIN 4개 줄, 조 설정(`model.pt`, `2_pick_target.py`의 TARGET, `detector.py`의 SCORE_MIN) | 실습 5 |
-| `inject.csv` (장면을 일부러 망가뜨린 6줄) | 실습 5 |
+1. 실습이 끝날 때마다 `python submit.py`를 실행한다.
+2. 「없음」·「범위 밖」으로 나온 항목은 그 줄에 적힌 파일을 만들거나 값을 고친다.
+3. 마지막 줄이 「모두 통과」면 오늘 제출이 끝난다. 「남은 항목 N개」면 2로 돌아간다.
 
-`python submit.py`는 위 파일이 있는지와 값이 가능한 범위인지를 실습마다 본다. 빈 픽셀 비율, ΔZ가 가장 큰 물체, 90° 돌린 뒤 바뀐 양, Z가 가장 먼 회, 줄자와 비교한 mm 오차, 같은 자리 10회의 표준편차, SCORE_MIN별 찾은 물체 수, 조 설정(TARGET, SCORE_MIN)은 파일에서 읽어 화면에 보여 준다. 결과가 맞는지(주황 사각형이 목표 물체 위에 있는지 등)는 `submit.py`가 보지 않으니 `captures/target.png`를 직접 본다.
+파일은 스크립트가 `captures/`, `scenes/`와 code/D5에 저장한다. 손으로 넣는 값은 없다. 조 설정(`model.pt`, `2_pick_target.py`의 TARGET, `detector.py`의 SCORE_MIN)은 파일에서 읽어 화면에 보여 준다.
+
+`submit.py`는 파일이 있는지와 값이 가능한 범위인지를 본다. 결과가 맞는지(주황 사각형이 목표 물체 위에 있는지 등)는 보지 않으니 `captures/target.png`를 직접 보고, 강사가 조를 돌며 확인한다.
 
 ## 실습 1. 역할 정하고 조 모델 고른 뒤 장면 찍기 (10:00–10:30)
 

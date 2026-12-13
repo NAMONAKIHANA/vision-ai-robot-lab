@@ -73,17 +73,17 @@ code/
 
 ### 오늘 확인받을 것
 
-오늘 18시 전에 아래 파일을 조별로 확인받는다. 로봇은 물체 위 띄우는 높이까지만 가고 내려가지 않는다.
+오늘 산출물은 `python submit.py`가 알려 준다. 파일 목록을 따로 외우지 않는다. 스크립트는 반드시 `cd code/D6`로 이동한 폴더에서 실행한다.
 
-| 제출물 | 해당 실습 |
-|---|---|
-| practice가 false인 조 파일 4개(`intrinsics.json`, `T_tool_cam.json`, `T_base_cam.json`, `robot.json`)와 `robot.json`의 홈 포즈 | 실습 1 |
-| `base_target.json`(실습실 intrinsics.json, T_base_cam.json으로 계산한 것), `captures/base_log.csv` | 실습 2 |
-| `captures/first_move.jpg`(실습실 로봇 첫 이동 사진. 끝단이 물체 위에 선 모습), `captures/move_log.csv` | 실습 3 |
-| `captures/move_log.csv`의 5회 이동·반복 3회·높이 50 mm 2회, `captures/error_map.csv`, `submit.py`의 `ERROR_DX_MM`, `ERROR_DY_MM`, `HEIGHT_RULER_MM`, `PASS_LIMIT_MM`, `REPEAT_DX_MM`, `REPEAT_DY_MM`, `LOW_DX_MM`, `LOW_DY_MM` | 실습 4 |
-| `captures/mm_error.json`, `offset.json`(practice false), `captures/move_log.csv`의 보정 이동 3회, `submit.py`의 `OFFSET_DX_MM`, `OFFSET_DY_MM`. 오차 사슬 표(조 노트)는 `submit.py`가 세지 않으므로 강사가 본다 | 실습 5 |
+1. 실습이 끝날 때마다 `python submit.py`를 실행한다.
+2. 「없음」·「범위 밖」으로 나온 항목은 그 줄에 적힌 파일을 만들거나 값을 고친다.
+3. 마지막 줄이 「모두 통과」면 오늘 제출이 끝난다. 「남은 항목 N개」면 2로 돌아간다.
 
-`python submit.py`의 마지막 줄이 「모두 통과」면 끝이다. 스크립트는 반드시 `cd code/D6`로 이동한 폴더에서 실행한다.
+파일은 스크립트가 `captures/`와 `code/D6`에 저장한다. 손으로 넣는 값(`ERROR_DX_MM`, `ERROR_DY_MM`, `PASS_LIMIT_MM`, `HEIGHT_RULER_MM`, `REPEAT_DX_MM`, `REPEAT_DY_MM`, `LOW_DX_MM`, `LOW_DY_MM`, `OFFSET_DX_MM`, `OFFSET_DY_MM`)만 `submit.py` 맨 위 변수에 숫자로 넣는다. 오늘 로봇은 물체 위 띄우는 높이까지만 가고 내려가지 않는다.
+
+> 통과 기준(`PASS_LIMIT_MM`)은 강사가 칠판에 적는다.
+
+`submit.py`는 파일이 있는지, 넣은 값이 범위 안인지를 본다. 오차 사슬 표(조 노트), 장면 과제의 손계산, 첫 이동 사진에서 끝단이 물체 위에 서 있는지는 보지 않는다. 그건 강사가 조를 돌며 본다. 「통과(기준 초과 있음)」, 「통과(높이 차 큼)」, 「통과(방향 확인)」도 통과로 센다. 까닭은 직접 찾는다.
 
 ## 실습 1. 내부 파라미터 저장하고 빈칸 1 채우기 (10:00–10:30)
 
