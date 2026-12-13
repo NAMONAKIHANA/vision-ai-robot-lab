@@ -152,7 +152,7 @@ python 3_find_objects.py sample
    **D1 파일이 없을 때:** `1_capture_pair.py`를 실행하기 전에 아래 중 맞는 것을 한다. 우리 조 카메라 차례에 한다.
 
    - `series.json`은 있고 `jitter.json`만 없다: `code/D1`에서 `python 6_jitter_map.py exp_b`를 실행한다(폴더 이름은 우리 조 것). 카메라 없이 된다.
-   - 폴더가 없거나 `series.json`이 없다(D1 결석, 노트북 바뀜): `code/D1`에서 `python 5_capture_series.py 5 exp_d2`로 5장을 새로 찍고 `python 6_jitter_map.py exp_d2`를 실행한다. 그다음 `D1_CHOSEN`을 `"../D1/captures/exp_d2"`로 바꾼다.
+   - 폴더가 없거나 `series.json`이 없다: `code/D1`에서 `python 5_capture_series.py 5 exp_d2`로 5장을 새로 찍고 `python 6_jitter_map.py exp_d2`를 실행한다. 그다음 `D1_CHOSEN`을 `"../D1/captures/exp_d2"`로 바꾼다. 이렇게 찍으면 D1 실습 4\~5에서 고른 설정이 아니라 카메라에 지금 설정된 3D 노출·표면 평활화가 그대로 기록된다. D2 실습은 이 값으로 진행해도 된다.
 
    D1을 처음 하는 경우 `5_capture_series.py`와 `6_jitter_map.py`에 빈칸이 두 곳씩 남아 있다. D1 README 실습 4 표대로 `5_capture_series.py`는 t15·t19, `6_jitter_map.py`는 t16·t17에서 채운 줄을 옮긴다. 시간이 없으면 강사에게 D1 정답 파일을 받는다.
 
