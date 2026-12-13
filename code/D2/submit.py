@@ -1,7 +1,7 @@
 """D2 제출 확인 — 오늘 낼 파일이 있는지 보고, 줄자와 자로 잰 값을 넣는다.
 
 실행: python submit.py
-- 아래 네 변수에 직접 잰 값이나 칠판에서 옮긴 값을 숫자로 넣는다. 나머지 값은 스크립트가 captures 폴더에 저장한 파일에서 읽는다.
+- 아래 두 변수(놓은 물체 수, 자로 잰 높이)를 직접 세고 재서 숫자로 넣는다. 나머지 값은 스크립트가 captures 폴더에 저장한 파일에서 읽는다.
 - 실습마다 항목이 「통과」인지 본다. 마지막 줄이 「모두 통과」면 강사에게 보여 준다.
 - captures/sample 폴더의 연습 영상 결과는 세지 않는다. 카메라로 찍은 결과만 센다.
 - 보는 것: 파일이 있는지, 손으로 넣은 값이 숫자이고 범위 안인지, 찾은 개수가 놓은 개수와 맞는지, 실물 측정을 7_scene_runs.py로 실행했는지.
@@ -14,15 +14,11 @@ import json
 import math
 from pathlib import Path
 
-# 실습 3, 5: 강사가 칠판에 적은, 작업대에 놓은 물체 수 (개). 얇은 판·카드·부스러기는 세지 않는다. 예: 4
+# 실습 3, 5: 우리 조가 작업대에 놓은 물체 수 (개). 직접 센다. 얇은 판·카드·부스러기는 세지 않는다. 예: 4
 PLACED_COUNT = None
-# 실습 1: 줄자로 잰 카메라 앞면에서 작업대 가운데까지 거리 (mm). 예: 412
-TAPE_CENTER_MM = None
 # 실습 2, 3, 4: 자(캘리퍼)로 잰 물체 높이 (mm), 0.5 mm 단위. 물체 표(3_find_objects.py)의 #0, #1, #2 순서, 위에서 아래.
 # 물체가 3개가 아니면 목록 길이를 물체 수에 맞춘다. 예(물체 4개): [18.5, 32.0, 47.5, 12.0]
 RULER_HEIGHTS_MM = [None, None, None]
-# 실습 4: 가운데·가장자리에 놓은 물체가 RULER_HEIGHTS_MM의 몇 번째인지 (0부터). 예: 2
-CENTER_EDGE_OBJECT = 0
 
 CAP = Path("captures")
 FLOOR_KEYS = [("left_top", "왼쪽 위"), ("right_top", "오른쪽 위"), ("center", "가운데"), ("left_bottom", "왼쪽 아래"), ("right_bottom", "오른쪽 아래")]
@@ -119,9 +115,10 @@ def scene_rows():
 
 
 def center_edge_ruler():
-    """가운데·가장자리에 놓은 물체의 자로 잰 높이(mm). RULER_HEIGHTS_MM이나 CENTER_EDGE_OBJECT가 아직 맞지 않으면 None."""
-    ok = isinstance(RULER_HEIGHTS_MM, (list, tuple)) and isinstance(CENTER_EDGE_OBJECT, int) and not isinstance(CENTER_EDGE_OBJECT, bool) and 0 <= CENTER_EDGE_OBJECT < len(RULER_HEIGHTS_MM)
-    return num(RULER_HEIGHTS_MM[CENTER_EDGE_OBJECT]) if ok else None
+    """가운데·가장자리 장면에 놓는 물체(RULER_HEIGHTS_MM 중 가장 높은 물체)의 자로 잰 높이(mm). 아직 숫자가 없으면 None."""
+    heights = [num(h) for h in RULER_HEIGHTS_MM] if isinstance(RULER_HEIGHTS_MM, (list, tuple)) else []
+    heights = [h for h in heights if h is not None]
+    return max(heights) if heights else None
 
 
 def check_scene(task, need, ref_needed, how_shoot, observe=False):
@@ -166,13 +163,6 @@ def lab1():
         else:
             check(label, in_range(value, 100, 5000), f"{value:.1f} mm", fail="범위 밖")
             depths.append(float(value))
-    center = num(points.get("center_mm"))
-    detail = ""
-    if center is not None and num(TAPE_CENTER_MM) is not None:
-        detail = f"가운데 depth − 줄자 {center - TAPE_CENTER_MM:+.1f} mm"
-    check_ruler("TAPE_CENTER_MM", TAPE_CENTER_MM, 100, 5000, "mm", "submit.py 맨 위 TAPE_CENTER_MM에 줄자로 잰 카메라 앞면~작업대 가운데 거리를 넣는다")
-    if detail:
-        print(f"        {detail}")
     if len(depths) >= 2:
         print(f"        다섯 곳 중 가까운 곳과 먼 곳의 차이 {max(depths) - min(depths):.1f} mm (작업대가 카메라와 나란하지 않으면 커진다)")
 
@@ -221,7 +211,7 @@ def lab3():
     print("실습 3. 물체 개수 맞추기")
     for name in ["mask.png", "mask_raw.png", "objects.png", "objects.json", "threshold_log.csv"]:
         check_file(name, "python 3_find_objects.py를 실행한다")
-    check_ruler("PLACED_COUNT", PLACED_COUNT, 1, 50, "개", "submit.py 맨 위 PLACED_COUNT에 칠판에 적힌 놓은 물체 수를 넣는다")
+    check_ruler("PLACED_COUNT", PLACED_COUNT, 1, 50, "개", "submit.py 맨 위 PLACED_COUNT에 우리 조가 작업대에 놓은 물체 수를 넣는다")
     placed = num(PLACED_COUNT)
     objects = read_json(CAP / "objects.json").get("objects")
     found = len(objects) if isinstance(objects, list) else None
@@ -269,7 +259,7 @@ def lab4():
     for name in ("center", "edge"):
         path = CAP / f"objects_{name}.json"
         found = read_json(path).get("objects")
-        how = f"물체 하나만 {'가운데' if name == 'center' else '가장자리'}에 놓고 python 1_capture_pair.py로 장면을 찍은 뒤 python 3_find_objects.py {name}을 실행한다"
+        how = f"가장 높은 물체 하나만 {'가운데' if name == 'center' else '가장자리'}에 놓고 python 1_capture_pair.py로 장면을 찍은 뒤 python 3_find_objects.py {name}을 실행한다"
         if not path.exists():
             check(f"captures/objects_{name}.json", False, practice_note(path.name, how))
         elif isinstance(found, list) and len(found) == 1 and isinstance(found[0], dict):
@@ -278,12 +268,12 @@ def lab4():
             ruler, height = center_edge_ruler(), num(o.get("height_mm"))
             big = False
             if ruler is None or height is None:
-                detail += ". 자로 잰 값(RULER_HEIGHTS_MM[CENTER_EDGE_OBJECT])이 없어 오차는 못 낸다"
+                detail += ". 자로 잰 값(RULER_HEIGHTS_MM)이 없어 오차는 못 낸다"
             else:
                 big = abs(height - ruler) > HEIGHT_WARN_MM
                 detail += f", 자 {ruler:g} mm, 오차 {height - ruler:+.1f} mm"
                 if big:
-                    detail += f". 오차가 {HEIGHT_WARN_MM} mm보다 크다. CENTER_EDGE_OBJECT({CENTER_EDGE_OBJECT})가 놓은 물체의 번호가 맞는지, 자로 잰 값이 맞는지, 가장자리에서 depth가 비지 않았는지 본다"
+                    detail += f". 오차가 {HEIGHT_WARN_MM} mm보다 크다. 가장 높은 물체를 놓았는지, 자로 잰 값이 맞는지, 가장자리에서 depth가 비지 않았는지 본다"
             check(f"captures/objects_{name}.json (물체 1개)", True, detail, passed="통과(오차 큼)" if big else "통과")
         else:
             check(f"captures/objects_{name}.json (물체 1개)", False, f"물체가 {len(found) if isinstance(found, list) else '?'}개다. {how}", "범위 밖")
@@ -295,11 +285,8 @@ def lab4():
     rows = {r.get("name") for r in err.get("rows", []) if isinstance(r, dict)} if isinstance(err.get("rows"), list) else set()
     scene = {r.get("name") for r in err.get("scene_rows", []) if isinstance(r, dict)} if isinstance(err.get("scene_rows"), list) else set()
     lack = [n for n in ("center", "edge") if n not in rows] + [n for n in ("stack", "stand") if n not in scene]
-    index_ok = isinstance(CENTER_EDGE_OBJECT, int) and not isinstance(CENTER_EDGE_OBJECT, bool) and 0 <= CENTER_EDGE_OBJECT < len(RULER_HEIGHTS_MM)
     detail = "center, edge, stack, stand 행이 들어 있다" if not lack else f"{', '.join(lack)} 행이 없다. 위 항목을 먼저 통과한 뒤 python 5_mm_error.py를 다시 실행한다"
-    if not index_ok:
-        detail = f"CENTER_EDGE_OBJECT가 {CENTER_EDGE_OBJECT}다. submit.py 맨 위 CENTER_EDGE_OBJECT에 가운데·가장자리에 놓은 물체가 RULER_HEIGHTS_MM의 몇 번째인지(0부터)를 넣는다"
-    check("mm_error.json에 center, edge, stack, stand 행", not lack and index_ok, detail, fail="범위 밖" if lack == [] and not index_ok else "없음")
+    check("mm_error.json에 center, edge, stack, stand 행", not lack, detail)
 
 
 def lab5():

@@ -57,7 +57,7 @@ code/D2/
 ├── 5_mm_error.py       높이 맵과 자로 잰 높이의 mm 오차 표, 빈칸 2곳 (실습 3, 4)
 ├── 6_break_one.py      바닥·장면 depth를 일부러 망가뜨려 보기, 빈칸 2곳 (실습 3, 5)
 ├── 7_scene_runs.py     실물 측정 한 줄 기록, 빈칸 없음 (실습 4, 5)
-├── submit.py           제출 확인. 줄자·자로 잰 값, 놓은 물체 수를 넣는 곳
+├── submit.py           제출 확인. 자로 잰 높이, 놓은 물체 수를 넣는 곳
 └── README.md           이 안내
 ```
 
@@ -73,9 +73,9 @@ code/D2/
 
 > 제출은 조에서 카메라로 찍은 노트북 한 대만 한다. 찍지 않은 조원의 노트북은 `captures/`가 비어 있어 `submit.py`가 「없음」을 내는데, 정상이니 고치지 않는다. 찍지 않은 조원은 연습 영상(`sample`)으로 같은 순서를 따라 하고, 찍는 노트북 화면을 같이 본다.
 
-파일은 스크립트가 `captures/`에 저장한다. 손으로 넣는 값(`TAPE_CENTER_MM`, `RULER_HEIGHTS_MM`, `PLACED_COUNT`, `CENTER_EDGE_OBJECT`)만 `submit.py` 맨 위 변수에 숫자로 넣는다.
+파일은 스크립트가 `captures/`에 저장한다. 손으로 넣는 값 두 개(`PLACED_COUNT`, `RULER_HEIGHTS_MM`)만 `submit.py` 맨 위 변수에 숫자로 넣는다.
 
-> 놓을 물체의 개수와 종류는 강사가 칠판에 알려 준다. 그 개수를 `submit.py`의 `PLACED_COUNT`에 넣는다.
+> 물체는 조마다 근처에 있는 것을 자유롭게 고른다. 작업대에 놓은 개수를 직접 세서 `submit.py`의 `PLACED_COUNT`에 넣는다. 얇은 판·카드·부스러기는 세지 않는다.
 
 `submit.py`는 파일이 있는지, 넣은 값이 범위 안인지, 찾은 개수가 놓은 개수와 같은지를 본다. 마스크와 `objects.png`가 실물과 맞는지, H_MIN과 MIN_AREA를 잘 골랐는지는 보지 않고, 강사가 조를 돌며 본다. 「통과(오차 큼)」, 「통과(개수 다름)」도 통과로 센다. 오차가 크거나 개수가 다른 이유는 조에서 직접 찾는다.
 
@@ -104,14 +104,14 @@ python -m pip install MechEyeAPI opencv-python numpy
 | 왜 하나 | 작업대는 카메라와 나란하지 않아서 자리마다 바닥 depth가 다르다. 그래서 depth 문턱 하나로는 가까운 쪽 바닥도 물체로 잡힌다(t01). 빈 바닥 depth를 먼저 찍어 두고, 오늘 남은 실습은 모두 여기서 빼서 높이를 구한다 |
 | 할 일 | t01 → t02 → `1_capture_pair.py`로 바닥과 물체 장면 찍기 → 실물 측정(작업대 기울기) → `python submit.py` |
 | 채울 빈칸 | t01 `THRESH`, t02 한 줄. `1_capture_pair.py`는 빈칸 없음 |
-| 넣을 값 | `submit.py`의 `TAPE_CENTER_MM`(줄자로 잰 거리) |
+| 넣을 값 | 없음 |
 
 | 순서 | 파일 | 난이도 | 빈칸 | 진행 체크포인트 |
 |---|---|---|---|---|
 | 1 | `t01_floor_tilt.py` | 1 | 기준값(문턱) THRESH (349를 넣고, 값을 바꿔 가며 마지막 줄이 「없다」인 것을 확인한다) | 349를 넣으면 「물체 칸: 1 / 2」, 「바닥을 물체로 본 칸: 3」, 「물체만 고르는 THRESH: 없다」가 나온다. THRESH를 바꿔도 마지막 줄은 항상 「없다」이고 위 두 줄의 수만 바뀐다. 바닥이 달라지는 폭(30 mm)이 물체 높이(20 mm)보다 크기 때문이다 |
 | 2 | `t02_subtract.py` | 2 | 바닥 depth − 지금 depth | 높이 출력의 가운데 두 칸이 20.0이고 「5 mm보다 높은 칸: 2」가 나온다 |
 | 3 | `1_capture_pair.py` | — | 없음 | 「작업대 위를 모두 치우고 Enter」, 「물체를 서로 떨어뜨려 놓고 Enter」가 차례로 나오고 captures에 파일이 생긴다 |
-| 4 | 실물 측정 | — | 아래 「실물 측정: 우리 작업대 기울기」 | 터미널에 바닥 depth 다섯 곳이 나오고 `floor_points.json`에 같은 값이 있다. `submit.py`의 `TAPE_CENTER_MM`에 숫자가 들어 있다 |
+| 4 | 실물 측정 | — | 아래 「실물 측정: 우리 작업대 기울기」 | 터미널에 바닥 depth 다섯 곳이 나오고 `floor_points.json`에 같은 값이 있다 |
 | 5 | 제출 파일 | — | 아래 「실행 결과」 파일 확인 | captures에 파일 5개가 있다 |
 | 6 | 체크포인트 확인 | — | 강사가 조를 돌며 본다 | `python submit.py`의 「실습 1」 항목이 모두 「통과」다. 위 1\~5행 |
 
@@ -169,20 +169,15 @@ floor_points.json  바닥 depth 다섯 곳 (mm)
 
 1. 터미널의 바닥 depth 다섯 곳을 본다. 같은 값이 captures/floor_points.json에 있다.
 
-2. 줄자로 카메라 앞면에서 작업대 가운데까지 거리를 재서 `submit.py`의 `TAPE_CENTER_MM`에 넣는다. D1 실습 1에서 `RULER_FLOOR_MM`으로 잰 것과 같은 측정이다. 카메라와 작업대를 옮기지 않았고 작업대에 판을 새로 깔지도 않았으면 D1 `submit.py`의 그 값을 그대로 넣어도 된다. `1_capture_pair.py`를 다시 실행하면(바닥은 찍어 둔 것을 쓰고 장면만 다시 찍는다) 가운데 depth와의 차이를 출력한다.
+2. 다섯 곳 중 가장 가까운 곳(값이 가장 작은 곳)과 가장 먼 곳(값이 가장 큰 곳)을 찾는다. 작업대가 카메라와 나란하지 않으면 두 값이 다르다. `1_capture_pair.py`가 두 값의 차이도 출력한다.
 
-3. 다섯 곳 중 가장 가까운 곳(값이 가장 작은 곳)과 가장 먼 곳(값이 가장 큰 곳)을 찾는다. 작업대가 카메라와 나란하지 않으면 두 값이 다르다. `1_capture_pair.py`가 두 값의 차이도 출력한다.
-
-4. 우리 작업대에서 1 mm가 화면에서 몇 px인지 계산해 적어 둔다. 실습 3에서 MIN_AREA(px)가 실제로 몇 mm²인지 볼 때 쓴다.
+3. 우리 작업대에서 1 mm가 화면에서 몇 px인지 계산해 적어 둔다. 실습 3에서 MIN_AREA(px)가 실제로 몇 mm²인지 볼 때 쓴다.
 
    - captures/floor_points.json을 열어 `center_mm` 값을 읽는다. 가운데 바닥 depth이고, 카메라에서 작업대까지 거리(mm)다.
-   - 줄자 값(`TAPE_CENTER_MM`)은 쓰지 않는다. 줄자는 카메라 앞면부터, depth는 카메라 안의 기준점부터 재서 수십 mm 다르다.
    - 1 mm = 1811.6 ÷ `center_mm` px다. 1811.6은 카메라 초점거리(px)다(발표자료 14쪽).
    - 예: `center_mm`가 355면 1811.6 ÷ 355 = 5.103 px다. 면적은 제곱이라 1 mm² = 5.103 × 5.103 = 26.04 px²이고, MIN_AREA 500 px는 500 ÷ 26.04 ≈ 19.2 mm²다.
 
 t01처럼 depth 문턱 하나로 물체를 고르면, 우리 작업대에서는 카메라에 가장 가까운 쪽 바닥부터 물체로 잡힌다. 위 발표자료 9쪽 그림이 이 경우다.
-
-> depth 값은 카메라 앞면이 아니라 카메라 안의 기준점에서 잰다. 그래서 줄자 값과 수십 mm 차이가 나도 이상하지 않다. 기준점의 위치는 강사가 알려 준다.
 
 끝나면 `python submit.py`로 「실습 1」 항목이 모두 「통과」인지 본다.
 
@@ -278,7 +273,7 @@ python 2_height_map.py
 | 왜 하나 | 높이가 H_MIN보다 크고 면적이 MIN_AREA보다 큰 덩어리를 물체로 센다. 개수가 맞는 값은 범위라서 양 끝을 찾고 가운데를 우리 조 값으로 정한다. 이 값은 D3로 넘어간다. 이어서 높이 오차 표를 만들고(D5\~D9도 같은 형식), 고장 실험으로 개수·높이가 틀릴 때 어느 단계부터 어긋나는지 찾는 순서를 익힌다. 개수가 맞아도 높이는 틀릴 수 있다 |
 | 할 일 | t05 → t09 → `3_find_objects.py` → 실물 측정(H_MIN, MIN_AREA 범위) → `5_mm_error.py` → `6_break_one.py all` → 실물 측정(고장 맞히기 두 번) → `python submit.py` |
 | 채울 빈칸 | t05\~t09 한 줄씩, `3_find_objects.py` 2곳(t05, t09와 같다), `5_mm_error.py` 2곳(t13과 같다), `6_break_one.py` 2곳 |
-| 넣을 값 | `submit.py`의 `PLACED_COUNT`(강사가 칠판에 적은 개수), `3_find_objects.py` 맨 위 `H_MIN`·`MIN_AREA`(우리 조 값), `failure_notes.txt`에 고장 이름 2줄 |
+| 넣을 값 | `submit.py`의 `PLACED_COUNT`(우리 조가 놓은 물체 수), `3_find_objects.py` 맨 위 `H_MIN`·`MIN_AREA`(우리 조 값), `failure_notes.txt`에 고장 이름 2줄 |
 
 | 순서 | 파일 | 난이도 | 빈칸 | 진행 체크포인트 |
 |---|---|---|---|---|
@@ -538,7 +533,7 @@ python 6_break_one.py all
 | 왜 하나 | 물체 표의 높이·각도가 실물과 맞는지 보고, 놓는 자리·틈·쌓기·그림자·세우기에 따라 값이 어떻게 달라지는지 잰다. 가장자리에서 값이 달라지면 D3 사진은 물체를 가장자리에 걸치지 않게 놓는다. 틈 측정으로 D3에서 물체를 놓는 간격을 정한다 |
 | 할 일 | t10 → t12 → 물체 표 → 자·각도기 비교 → 실물 측정(가운데·가장자리, 틈, 쌓기·그림자·세우기) → `5_mm_error.py` 다시 → `python submit.py` |
 | 채울 빈칸 | t10\~t12 한 줄씩. 번호 파일은 새 빈칸 없음 |
-| 넣을 값 | `submit.py`의 `CENTER_EDGE_OBJECT`, stack·stand의 `--ref`(자로 잰 높이), 우리 조 D3 물체 간격(메모) |
+| 넣을 값 | stack·stand의 `--ref`(자로 잰 높이), 우리 조 D3 물체 간격(메모) |
 
 | 순서 | 파일 | 난이도 | 빈칸 | 진행 체크포인트 |
 |---|---|---|---|---|
@@ -572,7 +567,7 @@ python 6_break_one.py all
 
 같은 물체를 화면 가운데와 가장자리에 놓고 표의 값이 얼마나 달라지는지 잰다.
 
-1. 물체 하나만 화면 가운데에 놓고 `1_capture_pair.py`(바닥은 다시 찍지 않는다)를 실행한 뒤 `python 3_find_objects.py center`를 실행한다. 물체 표가 captures/objects_center.json에 저장된다. 이름은 `center`와 `edge`만 쓴다.
+1. 가장 높은 물체 하나만 화면 가운데에 놓고 `1_capture_pair.py`(바닥은 다시 찍지 않는다)를 실행한 뒤 `python 3_find_objects.py center`를 실행한다. 물체 표가 captures/objects_center.json에 저장된다. 이름은 `center`와 `edge`만 쓴다.
 
 2. 같은 물체를 같은 방향으로 화면 구석 가까이에 놓고 다시 한다. 이번에는 `python 3_find_objects.py edge`로 실행한다. captures/objects_edge.json에 저장된다.
 
@@ -651,7 +646,7 @@ python 7_scene_runs.py stand 1 --ref 51.5    # 51.5는 연습 영상 값이다. 
 
 연습 영상으로 해 보려면 명령 끝에 `sample`을 붙인다. 연습 장면에는 stack `--ref 41.0`, stand `--ref 51.5`를 쓰고, 오차는 각각 -0.5, +0.5 mm다.
 
-가운데·가장자리에 놓은 물체(`objects_center.json`, `objects_edge.json`)는 `submit.py`의 `CENTER_EDGE_OBJECT`가 가리키는 자로 잰 높이와 견준다. `CENTER_EDGE_OBJECT`는 그 물체가 `RULER_HEIGHTS_MM`의 몇 번째인지(0부터)다. 우리 조 값으로 바꿔 둔다.
+가운데·가장자리 장면에는 `RULER_HEIGHTS_MM` 중 가장 높은 물체를 놓는다. `5_mm_error.py`와 `submit.py`가 그 물체의 자로 잰 높이와 견준다.
 
 끝나면 `python submit.py`로 「실습 4」 항목이 모두 「통과」인지 본다.
 

@@ -19,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
-from submit import CENTER_EDGE_OBJECT, RULER_HEIGHTS_MM
+from submit import RULER_HEIGHTS_MM
 
 PRACTICE = "sample" in sys.argv[1:]  # 카메라 없이 연습: 실제로 찍은 captures 파일은 건드리지 않는다
 CAP = Path("captures/sample") if PRACTICE else Path("captures")
@@ -43,7 +43,7 @@ def collect_rows() -> list[tuple[str, float, float]]:
     if len(refs) != len(objects) or not all(isinstance(r, (int, float)) for r in refs):
         raise SystemExit(f"물체 표는 {len(objects)}개인데 기준 높이는 {refs}입니다. submit.py의 RULER_HEIGHTS_MM에 물체 표 순서대로 자로 잰 높이를 모두 숫자로 넣으세요.")
     rows = [(f"#{i}", o["height_mm"], ref) for i, (o, ref) in enumerate(zip(objects, refs))]
-    one = max(refs) if PRACTICE else refs[CENTER_EDGE_OBJECT]  # 연습 center, edge 장면은 가장 높은 물체 하나다
+    one = max(refs)  # center, edge 장면에는 가장 높은 물체 하나만 놓는다
     for name in ("center", "edge"):
         found = read_json(f"objects_{name}.json").get("objects", [])
         if len(found) == 1:
