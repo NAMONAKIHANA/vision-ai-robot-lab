@@ -312,7 +312,7 @@ python 2_height_map.py
 | 왜 하나 | 높이가 H_MIN보다 크고 면적이 MIN_AREA보다 큰 덩어리를 물체로 센다. 개수가 맞는 값은 범위라서 양 끝을 찾고 가운데를 우리 조 값으로 정한다. 이 값은 D3로 넘어간다. 이어서 높이 오차 표를 만들고(D5\~D9도 같은 형식), 고장 실험으로 개수·높이가 틀릴 때 어느 단계부터 어긋나는지 찾는 순서를 익힌다. 개수가 맞아도 높이는 틀릴 수 있다 |
 | 할 일 | t05 → t09 → `3_find_objects.py` → 실물 측정(H_MIN, MIN_AREA 범위) → `5_mm_error.py` → `6_break_one.py all` → 실물 측정(고장 맞히기 두 번) → `python submit.py` |
 | 채울 빈칸 | t05\~t09 한 줄씩, `3_find_objects.py` 2곳(t05, t09와 같다), `5_mm_error.py` 2곳(t13과 같은 계산, 변수 이름은 `measured`, `ref`), `6_break_one.py` 2곳 |
-| 넣을 값 | `submit.py`의 `PLACED_COUNT`(우리 조가 놓은 물체 수), `3_find_objects.py` 맨 위 `H_MIN`·`MIN_AREA`(우리 조 값), `failure_notes.txt`에 고장 이름 2줄 |
+| 넣을 값 | `submit.py`의 `PLACED_COUNT`(우리 조가 놓은 물체 수), `3_find_objects.py` 맨 위 `H_MIN`·`MIN_AREA`(우리 조 값), captures/failure_notes.txt에 고장 이름 2줄 |
 
 | 순서 | 파일 | 난이도 | 빈칸 | 진행 체크포인트 |
 |---|---|---|---|---|
@@ -519,7 +519,9 @@ python 5_mm_error.py
 python 6_break_one.py all
 ```
 
-3. 고장마다 「먼저 달라진 단계」와 「찾은 개수」를 읽는다. 결과는 captures/failure_log.csv에 한 줄씩 남고, 마스크 그림은 captures/break_<이름>_mask.png로, 고장 없는 기준 마스크는 captures/break_base_mask.png로 저장된다. 두 그림을 나란히 열어 보면 어디가 달라졌는지 보인다. 아래 두 경우가 어느 고장인지 failure_log.csv의 `case` 열에서 찾아, 새 텍스트 파일 captures/failure_notes.txt(노트에 적어도 된다)에 이름을 한 줄씩 적는다. 이 메모는 `submit.py`가 보지 않고 강사가 조를 돌며 본다. 강사가 연습 영상 결과로 설명한다.
+3. 고장마다 「먼저 달라진 단계」와 「찾은 개수」를 읽는다. 결과는 captures/failure_log.csv에 한 줄씩 남고, 마스크 그림은 captures/break_<이름>_mask.png로, 고장 없는 기준 마스크는 captures/break_base_mask.png로 저장된다. 두 그림을 나란히 열어 보면 어디가 달라졌는지 보인다.
+
+4. 아래 두 경우가 어느 고장인지 failure_log.csv의 `case` 열에서 찾아, 메모장으로 새 텍스트 파일 captures/failure_notes.txt 를 만들어 고장 이름을 한 줄씩(모두 2줄) 적는다. 이 메모는 `submit.py`가 보지 않고 강사가 조를 돌며 본다. 강사가 연습 영상 결과로 설명한다.
 
 - 개수는 그대로인데 높이(mm)가 틀린 고장 (연습 영상: `flat_floor`, 3개인데 높이 9.0 34.6 15.8)
 - 바닥 노이즈가 거의 안 변했는데 개수가 틀린 고장 (연습 영상: `floor_object`, 바닥 노이즈 0.07 mm 그대로, 2개)
