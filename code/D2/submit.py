@@ -259,7 +259,7 @@ def lab4():
     for name in ("center", "edge"):
         path = CAP / f"objects_{name}.json"
         found = read_json(path).get("objects")
-        how = f"가장 높은 물체 하나만 {'가운데' if name == 'center' else '가장자리'}에 놓고 python 1_capture_pair.py로 장면을 찍은 뒤 python 3_find_objects.py {name}을 실행한다"
+        how = f"가장 높은 물체 하나만 {'가운데' if name == 'center' else '가장자리'}에 놓고 python 1_capture_pair.py로 장면을 찍은 뒤 python 3_find_objects.py {name}를 실행한다"
         if not path.exists():
             check(f"captures/objects_{name}.json", False, practice_note(path.name, how))
         elif isinstance(found, list) and len(found) == 1 and isinstance(found[0], dict):
