@@ -8,7 +8,7 @@
 - 터미널에는 위쪽 표(#0, #1 …)와 평균·최대 줄 뒤에 「참고: 실물 측정」으로 center, edge, 실물 측정 행을 따로 적는다. 이 행들은 평균·최대에 넣지 않는다.
 - 자 눈금(RULER_TICK_MM = 0.5 mm)과 견주어, 최대 오차가 눈금의 몇 배인지 출력한다. 1배 안쪽이면 자로 잰 값의 한계 안이다.
 - D5 이후의 mm 오차 연결(D5 위치, D6 로봇 끝, D7 도착, D9 최종)이 이 형식으로 이어진다. 연습 파일은 practice가 true다.
-- 빈칸 두 줄은 t13_error_stats.py에서 채운 줄과 같다.
+- 빈칸 두 줄은 t13_error_stats.py에서 채운 줄과 같은 계산이다. 변수 이름만 다르다(m, r → measured, ref).
 """
 
 import csv
@@ -77,7 +77,7 @@ def print_table(rows: list[dict]) -> None:
 def main() -> None:
     rows, errors = [], []
     for name, measured, ref in collect_rows():
-        # TODO(빈칸 1): 오차 = 높이 맵으로 잰 값 − 자로 잰 값 (mm). 부호를 남긴다. t13과 같다.
+        # TODO(빈칸 1): 오차 = 높이 맵으로 잰 값 − 자로 잰 값 (mm). 부호를 남긴다. t13과 같은 계산이고, 변수 이름은 바로 위 for 줄의 measured, ref다.
         error = ____
         if name.startswith("#"):  # center, edge 행은 평균·최대에 넣지 않는다
             errors.append(error)

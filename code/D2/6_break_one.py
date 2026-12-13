@@ -2,7 +2,7 @@
 
 실행: python 6_break_one.py all   (3_find_objects.py 빈칸을 먼저 채운다. 카메라는 쓰지 않는다)
       python 6_break_one.py sheet   (한 가지만. 이름은 아래 CASES)
-      python 6_break_one.py blind   (조원이 실행한다. 고장 하나를 시간으로 뽑은 시드로 정하고, 크기도 범위 안에서 그때그때 뽑는다. 어느 고장인지 숨기고 마스크와 개수만 보여 준다)
+      python 6_break_one.py blind   (고장 하나를 시간으로 뽑은 시드로 정하고, 크기도 범위 안에서 그때그때 뽑는다. 어느 고장인지 숨기고 마스크와 개수만 보여 준다)
       python 6_break_one.py guess tilt   (blind로 본 고장을 맞혀 본다. 맞든 틀리든 정답 고장과 크기, 시드를 알려 준다)
       python 6_break_one.py blind 7   (시드를 직접 주면 같은 고장·크기가 다시 나온다)
 연습: 위 명령 끝에 sample을 붙인다(captures/sample의 연습 영상을 쓰고 결과도 거기에 쓴다)

@@ -111,10 +111,12 @@ def main() -> None:
                 return
             cv2.imwrite(str(FLOOR), shot[1])  # float32 그대로 저장 (mm 값 보존)
             print("저장:", FLOOR)
+            scene_prompt = "물체를 서로 떨어뜨려 놓고 Enter > "
         else:
             print("찍어 둔 바닥을 쓴다:", FLOOR)
+            scene_prompt = "찍을 장면대로 물체를 놓고 Enter > "  # 틈 0, 쌓기처럼 붙여 놓는 장면도 있다
         print_floor(cv2.imread(str(FLOOR), cv2.IMREAD_UNCHANGED))
-        input("물체를 서로 떨어뜨려 놓고 Enter > ")
+        input(scene_prompt)
         shot = capture(camera)
         if shot is None:
             return
