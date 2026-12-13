@@ -64,7 +64,7 @@ def log_experiment(letter: str, view, objects: list[dict]) -> None:
         if new:
             writer.writerow(["experiment", "count", "h_min_mm", "angles_deg"])
         writer.writerow([letter, len(objects), fo.H_MIN, " ".join(f"{o['angle']:.1f}" for o in objects)])
-    print(f"저장: {CAP.as_posix()}/live_{letter}.png  실험 {letter}, 물체 {len(objects)}개, H_MIN={fo.H_MIN:.0f} mm")
+    print(f"저장: {CAP.as_posix()}/live_{letter}.png  실험 {letter}, 물체 {len(objects)}개, H_MIN={fo.H_MIN:g} mm")
 
 
 def main() -> None:
@@ -95,7 +95,7 @@ def main() -> None:
             # 사용법: 모듈이름.함수이름(인자…)로 다른 파일의 함수를 부른다. find_objects(floor, depth)가 (물체 목록, 마스크)를 돌려주니 두 값을 받는다. 예: a, b = mod.func(x, y)
             objects, mask = ____
             view = fo.draw(color, objects)
-            cv2.putText(view, f"{len(objects)} objects  H_MIN={fo.H_MIN:.0f}mm", (20, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (0, 0, 255), 3)
+            cv2.putText(view, f"{len(objects)} objects  H_MIN={fo.H_MIN:g}mm", (20, 50), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (0, 0, 255), 3)
             cv2.imshow("live", view)
             key = cv2.waitKey(1)
             if key in (ord("q"), 27):
@@ -111,7 +111,7 @@ def main() -> None:
             if key == ord("s"):
                 path = CAP / f"live_{saved:03d}.png"
                 cv2.imwrite(str(path), view)
-                print(f"저장: {path.as_posix()}  물체 {len(objects)}개, H_MIN={fo.H_MIN:.0f} mm")
+                print(f"저장: {path.as_posix()}  물체 {len(objects)}개, H_MIN={fo.H_MIN:g} mm")
                 saved += 1
     finally:
         disconnect()

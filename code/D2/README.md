@@ -548,7 +548,7 @@ python 6_break_one.py all
 | 3 | `t12_region_median.py` | 4 | (u, v) 칸이 덩어리 안일 때 True인 조건 | 「중심 한 점: 0.0」, 「덩어리 안 중앙값: 25.0」이 나온다 |
 | 4 | 물체 표 | — | `3_find_objects.py`를 실행해 captures/objects.json 만들기 | 터미널 표의 물체 수가 놓은 개수와 같고 `objects.json`이 생겼다 |
 | 5 | 자, 각도기 | — | 높이를 자로 재서 `submit.py`에 넣고 각도는 실물과 비교 | `RULER_HEIGHTS_MM`이 표 순서대로 숫자이고, objects.png의 각도 글자가 실물 방향과 맞는다 |
-| 6 | 실물 측정 | — | 아래 「실물 측정: 가운데와 가장자리」 (카메라 차례 전 연습: `python 3_find_objects.py center sample`, `edge sample`) | `objects_center.json`, `objects_edge.json`이 생겼고 `objects.png`는 덮어쓰이지 않았다. 각각 물체 1개이고 높이를 `RULER_HEIGHTS_MM`의 그 물체와 견줘 오차 5 mm 이내다 |
+| 6 | 실물 측정 | — | 아래 「실물 측정: 가운데와 가장자리」 (카메라 차례 전 연습: `python 3_find_objects.py center sample`, `edge sample`) | `objects_center.json`, `objects_edge.json`이 생겼고 `objects.png`는 덮어쓰이지 않았다. 각각 물체 1개이고 높이를 `RULER_HEIGHTS_MM`의 그 물체와 견줘 본다. 오차 5 mm 이내가 기대값이다. 5 mm를 넘어도 `submit.py`는 「통과(오차 큼)」로 통과시키니, 넘으면 이유를 조에서 찾아 본다 |
 | 7 | 실물 측정 | — | 아래 「실물 측정: 틈」(`7_scene_runs.py` gap0, gap10, gap15, gap20) | `scene_runs.csv`에 gap 네 줄이 있고 줄마다 D2 찾은 개수와 D3 방식 개수(`d3_count`)가 있다 |
 | 8 | 실물 측정 | — | 아래 「실물 측정: 쌓기, 그림자, 세우기」(stack, shadow, stand) | `scene_runs.csv`에 세 줄이 있고 stack, stand는 「가장 높은 물체 … 자 … 오차」 줄이 나왔다 |
 | 9 | `5_mm_error.py` | — | 다시 실행해 center, edge, stack, stand 행을 더한다 | 표 아래에 「참고: 실물 측정」 구역과 center, edge, stack, stand 행이 나온다. 위쪽 표(#0, #1 …)와 평균·최대 줄은 그대로다(연습 영상은 평균 절대 오차 0.53 mm, 최대 0.60 mm) |
