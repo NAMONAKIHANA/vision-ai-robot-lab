@@ -231,9 +231,9 @@ def lab4():
     else:
         detail = f"평균 {error.get('mean_abs_mm')} mm, 최대 {error.get('max_abs_mm')} mm"
     check("captures/mm_error.json (실습실 5회)", error is not None and error.get("practice") is False and error.get("n") == 5, detail)
-    sort = on[6:8]
+    sort = [r for r in on[6:] if r.get("place") != "공통"][:2]  # 앞 6회 뒤의 완주 중 클래스 놓을 곳으로 간 줄. 재시도로 줄 수가 달라져도 센다
     places = [r.get("place") for r in sort]
-    ok = len(sort) == 2 and "공통" not in places and places[0] != places[1]
+    ok = len(sort) == 2 and places[0] != places[1]
     if len(sort) < 2:
         detail = f"지금 분류 {len(sort)}회, 필요 2회. 물체 종류가 다른 2회를 python 2_move_path.py real로 실행한다"
     elif ok:
@@ -287,7 +287,7 @@ def lab5():
     on = with_offset(complete_runs("real"), True)
     check_runs("path_log.csv에 조 설정으로 실습실 완주 1회 (위 8회 + 1회)", on, 9, "2_move_path.py 맨 위 조 설정을 정한 뒤 강사와 함께 python 2_move_path.py real을 실행한다")
     if len(on) >= 9:
-        print(f"        조 설정으로 돈 1회: 예상 {on[8].get('expected_total_s')} s, 실제 {on[8].get('actual_total_s')} s")
+        print(f"        조 설정으로 돈 1회(가장 나중 완주): 예상 {on[-1].get('expected_total_s')} s, 실제 {on[-1].get('actual_total_s')} s")
 
 
 if __name__ == "__main__":

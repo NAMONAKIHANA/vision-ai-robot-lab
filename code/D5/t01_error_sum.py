@@ -21,3 +21,4 @@ for m in models:
     print(m[0], "오류 합", errors(m))
 best = min(models, key=errors)
 print("오류 합이 가장 작은 모델:", best[0])
+print("(동점이면 앞의 것: t02에서 가른다)")

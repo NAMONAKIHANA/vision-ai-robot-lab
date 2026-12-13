@@ -42,7 +42,9 @@ def summarize(name: str, rows: list[dict[str, str]]) -> dict:
 
     reasons = Counter((r["결과"], r["멈춘 이유"]) for r in rows if r["결과"] != "완주")
     for (stage, reason), n in reasons.most_common():
-        print(f"  {n}회  {stage}: {reason}")
+        nums = [r["회"] for r in rows if (r["결과"], r["멈춘 이유"]) == (stage, reason) and r.get("회")]  # demo_log.csv는 회 번호가 있고 run_log.csv는 없다
+        where = f": {', '.join(nums)}회째" if nums else ""
+        print(f"  {stage}: {reason}  ({n}건{where})")
 
     result = {
         "runs": len(rows),

@@ -22,6 +22,7 @@ REPEAT_PATH = Path("repeat.csv")
 TARGET_PATH = Path("target.json")
 FIELDS = ["u", "v", "z_mm"]
 ERROR_PATH = Path("captures/mm_error.json")
+PRACTICE_ERROR_PATH = Path("captures/sample/mm_error.json")
 
 
 def read_rows() -> list[dict]:
@@ -66,9 +67,13 @@ def main() -> None:
     print(f"u 표준편차 {s['u']:.2f} px  v 표준편차 {s['v']:.2f} px  Z 표준편차 {s['z_mm']:.3f} mm")
     shake_mm = max(s["u"] * z / k["fx"], s["v"] * z / k["fy"])
     print(f"mm로 바꾸면  X 방향 {s['u'] * z / k['fx']:.3f} mm  Y 방향 {s['v'] * z / k['fy']:.3f} mm  (Z 평균 {z:.1f} mm에서 1 px = {z / k['fx']:.3f} mm)")
-    if ERROR_PATH.exists() and shake_mm > 0:
-        e = json.loads(ERROR_PATH.read_text(encoding="utf-8"))
-        print(f"4_mm_error.py의 평균 |차이| {e['mean_abs_mm']} mm는 이 흔들림(큰 쪽 {shake_mm:.3f} mm)의 {e['mean_abs_mm'] / shake_mm:.0f}배")
+    error_path = PRACTICE_ERROR_PATH if practice else ERROR_PATH
+    if error_path.exists():
+        e = json.loads(error_path.read_text(encoding="utf-8"))
+        if shake_mm > 0:
+            print(f"4_mm_error.py의 평균 |차이| {e['mean_abs_mm']} mm는 이 흔들림(큰 쪽 {shake_mm:.3f} mm)의 {e['mean_abs_mm'] / shake_mm:.0f}배")
+        else:
+            print("흔들림이 0이라 배수를 못 구함 (같은 자리에서 u, v가 매번 같았다)")
 
 
 if __name__ == "__main__":

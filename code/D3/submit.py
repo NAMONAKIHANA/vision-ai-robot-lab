@@ -128,7 +128,7 @@ def classes_problems(table, named):
     if len(set(named.values())) < len(named):
         problems.append("이름이 서로 같은 클래스가 있다. 조원 모두 같은 이름을 쓰되 클래스끼리는 달라야 한다")
     if not isinstance(CLASS_COUNT, int):
-        problems.append("맨 위 CLASS_COUNT에 칠판의 클래스 수를 넣어야 줄 수와 견줄 수 있다")
+        problems.append("CLASSES 줄 수를 칠판과 견주려면 맨 위 CLASS_COUNT에 칠판의 클래스 수가 먼저 있어야 한다")
     elif len(table) != CLASS_COUNT:
         problems.append(f"CLASSES는 {len(table)}줄인데 칠판의 클래스 수는 {CLASS_COUNT}개다. 줄을 늘리거나 줄인다")
     return problems
@@ -149,7 +149,14 @@ def lab1():
     heights, cues = as_dict(CLASS_HEIGHT_MM), as_dict(CLASS_CUE)
     low = max(find_const("H_MIN") or 1, find_const("OBJ_MIN_H") or 0)  # D3는 H_MIN과 OBJ_MIN_H보다 낮은 물체를 찾지 않는다
     for n in class_numbers():
-        check_ruler(f"CLASS_HEIGHT_MM[{n}] 클래스 {n} 높이", heights.get(n), low, 500, detail="" if heights.get(n) is not None else f"맨 위 CLASS_HEIGHT_MM에 {n}: 높이를 넣는다. 자로 잰 mm 값이고 {low:g} mm보다 높아야 한다")
+        h = heights.get(n)
+        if h is None:
+            hint = f"맨 위 CLASS_HEIGHT_MM에 {n}: 높이를 넣는다. 자로 잰 mm 값이고 {low:g} mm보다 높아야 한다"
+        elif isinstance(h, (int, float)) and not isinstance(h, bool) and h < low:
+            hint = f"{h} ({low}~500 mm). {low:g} mm보다 낮은 물체는 D3 사진에서 빠진다. 자로 다시 재 보고 맞으면 손을 들어 강사에게 알린다"
+        else:
+            hint = ""
+        check_ruler(f"CLASS_HEIGHT_MM[{n}] 클래스 {n} 높이", h, low, 500, detail=hint)
         cue = cues.get(n)
         check(f"CLASS_CUE[{n}] 클래스 {n} 구별 단서", isinstance(cue, str) and bool(cue.strip()), "" if cue else f"맨 위 CLASS_CUE에 {n}: \"색, 모양\"을 넣는다")
     used = [str(c).strip() for c in cues.values() if isinstance(c, str) and c.strip()]
@@ -218,7 +225,7 @@ def lab3():
     if isinstance(OBJECTS_PER_SHOT, int):
         placed = as_dict(PLACED_EXCEPTIONS)
         diff = [s for s in shots if total[f"s{s}"] != placed.get(int(s), OBJECTS_PER_SHOT)]
-        print(f"       덩어리 수가 놓은 물체 수와 다른 사진 {len(diff)}장 / 전체 {len(shots)}장 {diff[:3]} (원인을 메모에 적는다. 통과 여부와 상관없다)")
+        print(f"       덩어리 수가 놓은 물체 수와 다른 사진 {len(diff)}장 / 전체 {len(shots)}장 {diff[:3]} (원인을 메모에 적는다. 통과 여부와 상관없다)" + (" 많으면 PLACED_EXCEPTIONS가 실제로 놓은 수와 같은지도 본다" if diff else ""))
     files = [f for d in BLOB_DIRS for f in Path(d).rglob("*.npz")]
     bad = [f.name for f in files if _size_mismatch(f)]
     detail = f"다른 파일 {len(bad)}개 {bad[:3]}. 2_crop_blobs.py 빈칸을 [행(y), 열(x)] 순서로 고치고 blobs 폴더를 지운 뒤 다시 실행" if bad else "덩어리 파일이 없다. python 2_crop_blobs.py를 실행한다"

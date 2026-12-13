@@ -97,7 +97,7 @@ def show_compare(summary: dict, dx: list[float], dy: list[float]) -> None:
         print("D6 오차 파일(../D6/captures/mm_error.json)이 없어 비교하지 않는다.")
         return
     d6 = json.loads(D6_ERROR_PATH.read_text(encoding="utf-8"))
-    print(f"D6 보정 전 오차: 평균 {d6.get('mean_abs_mm')} mm, 최대 {d6.get('max_abs_mm')} mm (연습 값이면 {d6.get('practice')})")
+    print(f"D6 보정 전 오차: 평균 {d6.get('mean_abs_mm')} mm, 최대 {d6.get('max_abs_mm')} mm ({'연습 값' if d6.get('practice') else '실습실 값'})")
     print(f"D7 보정 후 오차: 평균 {summary['mean_abs_mm']} mm, 최대 {summary['max_abs_mm']} mm")
     if d6.get("practice") is not summary["practice"]:
         print("참고: 한쪽만 연습 값이라 두 값을 견주지 못한다.")
@@ -126,6 +126,9 @@ def main() -> None:
         raise SystemExit("인자는 없거나 sample 하나다. python 3_arrival_error.py 또는 python 3_arrival_error.py sample")
     sample = sys.argv[1:] == ["sample"]
     if sample:
+        old = json.loads(MM_ERROR_PATH.read_text(encoding="utf-8")) if MM_ERROR_PATH.exists() else {}
+        if old.get("practice") is False:
+            print("주의: captures/mm_error.json의 실습실 값을 연습 값으로 덮어쓴다. 실습실 결과는 sample 없이 python 3_arrival_error.py를 다시 실행해 만든다.")
         runs = []
         names, dx, dy = [f"연습 {i}번 (X {x:.0f}, Y {y:.0f})" for i, (x, y) in enumerate(SAMPLE_XY)], SAMPLE_DX, SAMPLE_DY
     else:

@@ -117,7 +117,7 @@ def lab1(practice):
     print("실습 1. 연습 그리퍼로 실행하고 DO 줄 자리 찾기")
     check("captures/pick_place_log.csv의 연습 완주 줄", bool(practice), "" if practice else "python 1_pick_place.py (인자 없이 연습)를 실행한다. 실습실(real) 줄은 세지 않는다")
     base = [r for r in practice if at(r, "do_on_waypoint") == 2 and at(r, "do_off_waypoint") == 5 and r.get("wait_ok") == "true"]
-    detail = f"2번 Z {at(base[-1], 'grip_z_mm')} mm, DO 켜져 있을 예상 {at(base[-1], 'expected_do_on_s')} s" if base else "DO 켬 2번·끔 5번, wait_ok true인 연습 줄이 없다. GRIP_AT = 2, RELEASE_AT = 5, GRIP_WAIT_S = 0.5 그대로 python 1_pick_place.py를 실행한다"
+    detail = f"2번 Z {at(base[0], 'grip_z_mm')} mm, DO 켜져 있을 예상 {at(base[0], 'expected_do_on_s')} s" if base else "DO 켬 2번·끔 5번, wait_ok true인 연습 줄이 없다. GRIP_AT = 2, RELEASE_AT = 5, GRIP_WAIT_S = 0.5 그대로 python 1_pick_place.py를 실행한다"
     check("DO를 2번에서 켜고 5번에서 끈 연습 줄", bool(base), detail)
     lab1_offset(practice)
     check("GRIP_AT = 1로 실행한 줄 (do_on_waypoint 1)", any(at(r, "do_on_waypoint") == 1 for r in practice), how="1_pick_place.py 맨 위 GRIP_AT를 1로 바꿔 python 1_pick_place.py를 실행한다. 끝나면 2로 되돌린다")
@@ -208,9 +208,9 @@ def lab3_timing():
 def lab3_sort(real, place):
     spots = spots_of(place)
     check("../D7/place.json에 by_class 두 자리 (실습실 값)", len(spots) >= 2, f"by_class: {', '.join(spots)}" if len(spots) >= 2 else "실습실 노트북에서 python 3_sort_spots.py를 실행한다. 강사가 두 번째 자리가 비어 있는지 본다")
-    named = [r for r in real if r.get("place_spot") not in (None, "", "single")]
-    detail = f"place_spot {named[-1].get('place_spot')}" if named else "D5 TARGET을 원통 번호로 바꿔 python 2_run_all.py real을 실행한다. 연습 줄은 세지 않는다. 끝나면 TARGET을 되돌린다"
-    check("분류 미션: 클래스 자리로 간 실습실 완주 줄", bool(named), detail)
+    named = [r for r in real if r.get("place_spot") == CLASS_B]
+    detail = f"place_spot {named[-1].get('place_spot')}" if named else f"D5 TARGET을 {CLASS_B} 번호로 바꿔 python 2_run_all.py real을 실행한다. 연습 줄은 세지 않는다. 끝나면 TARGET을 되돌린다"
+    check(f"분류 미션: {CLASS_B} 자리로 간 실습실 완주 줄", bool(named), detail)
 
 
 def stage_stops(log, mode, stage):

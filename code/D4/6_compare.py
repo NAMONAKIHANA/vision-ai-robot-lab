@@ -12,7 +12,7 @@ import json
 import re
 from pathlib import Path
 
-from photo_dataset import WORK_DIR
+from photo_dataset import WORK_DIR, load_split
 
 
 def read_summary(folder: Path) -> dict | None:
@@ -47,7 +47,7 @@ def main() -> None:
     base = read_summary(WORK_DIR / "results") or read_summary(WORK_DIR / "results_0.5")
     if base is None:
         raise SystemExit("기준 결과(results/summary.txt)가 없습니다. 3_evaluate.py를 먼저 실행하세요.")
-    entries = [("기준", "results", base, None)]
+    entries = [("기준", "results", base, len(load_split()["train"]))]
     for path in sorted((WORK_DIR / "exp").glob("*/result.json")):
         info = json.loads(path.read_text(encoding="utf-8"))
         summary = read_summary(path.parent) or {k: info[k] for k in ("correct", "confused", "missed", "false", "val_photos")}

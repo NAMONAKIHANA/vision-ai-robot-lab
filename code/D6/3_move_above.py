@@ -43,7 +43,7 @@ def parse_args(args: list[str]) -> tuple[bool, str]:
     """(실습실 로봇인가, 이동 종류). 이동 종류는 trial(5회 측정) 또는 KINDS 중 하나다."""
     rest = [a for a in args if a != "real"]
     if len(args) - len(rest) > 1 or len(rest) > 1 or any(a not in KINDS for a in rest):
-        raise SystemExit(f"모드는 소문자 real만 쓴다. real 뒤에는 {', '.join(KINDS)} 중 하나만 붙일 수 있다. '{' '.join(args)}'는 쓸 수 없다. 연습은 인자 없이 python 3_move_above.py, 실습실은 python 3_move_above.py real")
+        raise SystemExit(f"모드는 소문자 real만 쓴다. real 뒤에는 {', '.join(KINDS)} 중 하나만 붙일 수 있다. 입력한 인자: '{' '.join(args)}'. 연습은 인자 없이 python 3_move_above.py, 실습실은 python 3_move_above.py real")
     return "real" in args, rest[0] if rest else "trial"
 
 

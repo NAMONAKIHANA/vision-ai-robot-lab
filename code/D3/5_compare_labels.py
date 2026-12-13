@@ -1,10 +1,10 @@
-"""D3 실습 5 — 조원과 내가 같은 덩어리에 붙인 라벨을 견주어 다른 덩어리를 찾고, 조원과 합의한 클래스로 내 라벨을 고친다.
+"""D3 실습 5 — 조원과 내가 같은 덩어리에 붙인 라벨을 견주어 다른 덩어리를 찾고, 라벨 기준서대로 정한 클래스로 내 라벨을 고친다.
 실행: python 5_compare_labels.py <조원 폴더>   (조원 폴더 = 조원 노트북의 code/D3를 복사해 온 폴더. 그 안의 labels, excluded 폴더를 읽는다)
-합의 뒤: review/label_diff.csv의 합의 칸에 클래스 폴더 이름(1_상자)이나 x를 적고 python 5_compare_labels.py <조원 폴더> apply
+정한 뒤: review/label_diff.csv의 합의 칸(기준서대로 정한 클래스)에 클래스 폴더 이름(1_상자)이나 x를 적고 python 5_compare_labels.py <조원 폴더> apply
 연습: python 5_compare_labels.py sample [apply]   (조원 라벨은 연습 라벨을 captures/sample/mate에 복사해 몇 개를 일부러 바꾼 것이다)
 결과: review/label_diff.csv (다른 덩어리 목록), review/label_diff.json (개수, 일치율, 아직 합의하지 않은 수)
 - 조원과 사진 번호와 덩어리 번호가 같아야 비교된다. captures 폴더를 복사해 같은 사진을 쓰고 2_crop_blobs.py를 같은 H_MIN으로 실행했는지 본다.
-- 어느 쪽이 맞는지 조원과 말로 정한 뒤 합의 칸에 적고 apply를 실행하면 내 npz 파일이 합의한 폴더로 옮겨진다. 조원도 같은 합의대로 자기 라벨을 고친다.
+- 어느 쪽이 맞는지는 조원과 말로 정하지 않고 라벨 기준서(클래스 표, 제외 규칙, CLASS_CUE)대로 혼자 정해 합의 칸에 적는다. apply를 실행하면 내 npz 파일이 그 폴더로 옮겨진다. 조원도 같은 기준서로 자기 라벨을 고친다.
 """
 
 import csv
@@ -101,9 +101,9 @@ def main() -> None:
     for n in differ[:30]:
         print(f"  {n}: 나 {mine[n]} / 조원 {mate[n]}" + (f" / 합의 {agreed[n]}" if agreed.get(n) else ""))
     if unresolved:
-        print(f"아직 합의하지 않았거나 내 라벨이 합의와 다른 덩어리 {len(unresolved)}개. {csv_path.as_posix()}의 합의 칸에 {', '.join(classes + ['x'])} 중 하나를 적고 apply로 다시 실행하세요.")
+        print(f"합의 칸이 비었거나 내 라벨이 합의 칸과 다른 덩어리 {len(unresolved)}개. {csv_path.as_posix()}의 합의 칸에 {', '.join(classes + ['x'])} 중 하나를 적고 apply로 다시 실행하세요.")
     else:
-        print("다른 덩어리가 없거나 모두 합의대로 고쳤습니다. 4_review_labels.py를 다시 실행해 개수를 보세요.")
+        print("다른 덩어리가 없거나 모두 합의 칸대로 고쳤습니다. 4_review_labels.py를 다시 실행해 개수를 보세요.")
 
 
 if __name__ == "__main__":

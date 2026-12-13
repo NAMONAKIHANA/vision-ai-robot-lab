@@ -187,7 +187,8 @@ def check_target(label, path, how):
 def rotation_detail(before, after):
     """돌리기 전과 후의 바뀐 양, 그리고 각도가 거의 안 바뀌었는지."""
     da = (after["angle_deg"] - before["angle_deg"] + 90) % 180 - 90
-    detail = f"바뀐 양 u {after['u'] - before['u']:+.1f} px  v {after['v'] - before['v']:+.1f} px  angle_deg {da:+.1f}°"
+    raw = after["angle_deg"] - before["angle_deg"]
+    detail = f"바뀐 양 u {after['u'] - before['u']:+.1f} px  v {after['v'] - before['v']:+.1f} px  angle_deg {da:+.1f}° (돌린 뒤 − 돌리기 전 {raw:+.1f}°를 ±90° 안으로 접은 값)"
     if abs(da) < 30:
         return detail + ". 약 90° 돌렸는데 각도가 거의 안 바뀌었다. 물체를 정말 돌렸는지 본다. 원통(TARGET = 2)이면 정상이다", True
     return detail, False
@@ -325,7 +326,7 @@ def check_inject():
         check(f"inject.csv 「{name}」 줄", ok, f"{r['stage']}, 찾은 물체 {r.get('found')}개, 빈 픽셀 {r['nan_pct']}%" if ok else how)
     retry = [c for c in rows if c and "@" in c]
     check("inject.csv에 이름@설명 줄 (SCORE_MIN을 낮춰 다시)", bool(retry), ", ".join(retry) if retry else
-          "가장 일찍 멈춘 이름을 SCORE_MIN 한 단계 낮춰 python 6_inject.py 이름@SCORE_MIN0.3처럼 다시 실행한다")
+          "멈춘 단계가 가장 앞선 이름(README 실습 5의 5번 규칙)을 SCORE_MIN 한 단계 낮춰 python 6_inject.py 이름@SCORE_MIN0.3처럼 다시 실행한다")
 
 
 def lab5():

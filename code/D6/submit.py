@@ -216,7 +216,7 @@ def lab2():
 def lab3():
     print("실습 3. 연습 로봇으로 거부를 확인하고 첫 이동")
     photos = [p for p in CAP.glob("first_move.*") if p.suffix.lower() in (".jpg", ".jpeg", ".png")]
-    check("captures/first_move.jpg (끝단이 물체 위에 선 사진)", bool(photos), "" if photos else "첫 이동에서 끝단이 물체 위에 서면 사진을 찍어 이 이름으로 저장한다")
+    check("captures/first_move.jpg (끝단이 물체 위에 선 사진)", bool(photos), "" if photos else "첫 이동에서 끝단이 물체 위에 서면 휴대폰으로 사진을 찍어 captures/first_move.jpg로 넣는다")
     real = [r for r in read_csv(CAP / "move_log.csv") if r.get("mode") == "real"]
     detail = f"실습실 이동 {len(real)}회" if real else "python 3_move_above.py real로 실습실 로봇을 한 번 움직이면 생긴다. 연습 로봇(real 없이) 이동은 세지 않는다"
     check("captures/move_log.csv에 실습실 이동 1회 이상", bool(real), detail)

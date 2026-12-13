@@ -179,7 +179,7 @@ def lab3(demo, n):
 
 
 def lab4():
-    print("실습 4. 시연 기록 정리하고 실패 사례 1건")
+    print("실습 4. 시연 기록 정리하고 실패 사례 2건")
     summary = read_json(CAP / "summary_demo_log.json")
     real = {name: g for name, g in summary.items() if "실습실" in name and not name.endswith("정렬") and isinstance(g, dict)}
     detail = "python 2_summarize_log.py를 실행한다" if not summary else "실습실 기본 시연 묶음이 없다. python 1_demo.py real을 한 뒤 다시 정리한다"
@@ -190,18 +190,18 @@ def lab4():
         stops = " · ".join(f"{k} {v}" for k, v in sub(g, "results").items() if k != "완주")
         detail = f"완주 {g.get('done')}/{g.get('runs')}  멈춘 단계: {stops or '없음'}  가장 오래 걸린 단계: {g.get('slowest_stage') or '없음'}"
     check("captures/summary_demo_log.json의 실습실 시연 묶음", bool(real), detail)
-    check("failure_case (실패 사례 1건의 시각·결과·멈춘 이유)", bool(case.get("result")), f"{case.get('time')}  {case.get('result')}  {case.get('reason')}" if case else "2_summarize_log.py가 만든다. 위 항목을 먼저 통과시킨다")
+    check("failure_case (처음 멈춘 회, 모두 완주면 가장 오래 걸린 회의 시각·결과·멈춘 이유)", bool(case.get("result")), f"{case.get('time')}  {case.get('result')}  {case.get('reason')}" if case else "2_summarize_log.py가 만든다. 위 항목을 먼저 통과시킨다")
     err = read_json(CAP / "mm_error.json")
     ok = err.get("practice") is False and bool(items(err, "runs"))
     detail = f"{len(items(err, 'runs'))}회, 축별 평균 절대 오차 {err.get('mean_abs_mm')} mm, 최대 {err.get('max_abs_mm')} mm" if ok else "python 3_mm_error.py를 실행한다(실습 3의 final_ruler.csv가 먼저 필요). captures/sample은 연습이라 세지 않는다"
     if err.get("practice") is True:
         detail = "이 파일은 연습 값이다. python 3_mm_error.py(sample 없이)를 실행해 실습실 값으로 다시 만든다"
-    check("captures/mm_error.json (실습실 줄자 오차)", ok, detail, fail="없음" if not err else "범위 밖")
+    check("captures/mm_error.json (실습실 줄자 오차)", ok, detail)
     chain = read_json(CAP / "mm_chain.json")
     d9 = next((s for s in items(chain, "stages") if s.get("day") == "D9"), {})
     others = [f"{s.get('day')} {s.get('source')}" for s in items(chain, "stages") if s.get("day") != "D9" and s.get("source") != "실습실"] + [f"{d} 없음" for d in names(chain, "missing")]
     detail = "python 4_mm_chain.py를 실행한다. 3_mm_error.py를 먼저 해야 D9 줄이 실습실로 나온다" if d9.get("source") != "실습실" else ""
-    check("captures/mm_chain.json의 D9 줄 자료가 「실습실」", d9.get("source") == "실습실", detail, fail="없음" if not d9 else "범위 밖")
+    check("captures/mm_chain.json의 D9 줄 자료가 「실습실」", d9.get("source") == "실습실", detail)
     if others:
         print(f"    참고 보고서에 값을 쓰지 않는 단계: {', '.join(others)}")
     fail = read_json(CAP / "failure_cases.json")

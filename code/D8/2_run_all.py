@@ -70,7 +70,9 @@ def run_stage(folder: Path, args: list[str], outputs: list[Path]) -> str:
     last = max((i for i, line in enumerate(lines) if line.strip()), default=None)
     if proc.returncode != 0 and last is not None:
         reason = lines[last]
-        if "No module named" in reason:
+        if "No module named 'mecheye'" in reason:
+            reason += " (카메라 SDK가 없다. 연습 노트북에서 real을 돌렸다면 정상이다)"
+        elif "No module named" in reason:
             reason += " (torch 같은 패키지가 없다. README 0. 준비 4번의 설치 명령을 실행하세요)"
     elif proc.returncode != 0:
         reason = f"종료 코드 {proc.returncode}"

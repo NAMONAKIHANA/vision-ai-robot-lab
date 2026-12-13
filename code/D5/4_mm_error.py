@@ -5,7 +5,7 @@
 실행: python 4_mm_error.py add 이름 x_mm y_mm   (2_pick_target.py를 실행해 target.json이 만들어진 직후. mm_points.csv에 한 줄 쌓는다)
       python 4_mm_error.py                       (점 3개 이상. 모든 점 쌍의 거리 차이를 계산해 captures/mm_error.json을 만든다)
       python 4_mm_error.py reset                 (mm_points.csv를 지운다)
-연습: python 4_mm_error.py sample                (카메라 없이 연습 점 5개로 계산한다. captures/mm_error.json에 practice: true로 저장한다)
+연습: python 4_mm_error.py sample                (카메라 없이 연습 점 5개로 계산한다. captures/sample/mm_error.json에 practice: true로 저장한다)
 필요: intrinsics.json (code/D6 python 1_save_intrinsics.py가 만든다. 연습은 필요 없다)
 결과: 화면에 점 쌍마다 사진 거리, 줄자 거리, 차이(mm), captures/mm_error.json, mm_points.csv
 """
@@ -22,6 +22,7 @@ from mm_tools import load_k, to_mm
 POINTS_PATH = Path("mm_points.csv")
 TARGET_PATH = Path("target.json")
 OUT_PATH = Path("captures/mm_error.json")
+PRACTICE_OUT_PATH = Path("captures/sample/mm_error.json")
 FIELDS = ["name", "x_mm", "y_mm", "u", "v", "z_mm"]
 # 연습 점: 줄자 눈금 5곳. 카메라 높이 355 mm에서 사진에 담기는 범위가 가로 251 mm × 세로 201 mm라 p2를 사진 가운데에 두고 가로 80 mm 간격 3개(p1 p2 p3), 세로 60 mm 간격 3개(p4 p2 p5)로 잡는다.
 # 상자(높이 30 mm)를 눈금에 ±1 mm쯤 어긋나게 놓았고, 마스크가 옆면까지 덮은 경우를 계산한 값이다 [추정: 실측 아님]. 가운데에서 먼 점일수록 마스크 중심이 가운데 쪽으로 밀려 u가 줄어 보인다.
@@ -108,10 +109,11 @@ def main() -> None:
         "rows": rows,
         "points": off_axis,
     }
-    OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
-    OUT_PATH.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    out_path = PRACTICE_OUT_PATH if practice else OUT_PATH
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"점 {len(points)}개, 쌍 {len(rows)}개: 평균 |차이| {result['mean_abs_mm']} mm, 최대 {result['max_abs_mm']} mm{'  (연습 값)' if practice else ''}")
-    print("저장:", OUT_PATH.as_posix())
+    print("저장:", out_path.as_posix())
 
 
 if __name__ == "__main__":

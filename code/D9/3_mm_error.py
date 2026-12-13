@@ -5,9 +5,9 @@
 - 파이프라인 값 = 1_demo.py가 회마다 demo_log.csv에 남긴 물체_X_mm, 물체_Y_mm (로봇이 가려던 물체 자리. 3단계 좌표변환이 만든 베이스 좌표에 D6 오프셋을 더한 값. D8 pick_place_log.csv의 object_x_mm)
 - 줄자 값 = captures/final_ruler.csv. 열: 회, 줄자_X_mm, 줄자_Y_mm. 로봇 베이스 기준 물체 중심 X, Y를 줄자로 잰다 (D6 실습 4와 같은 +X, +Y 방향). 같은 물체를 한 번 더 재서 줄자2_X_mm, 줄자2_Y_mm 열에 적으면 줄자 값은 두 값의 평균이 되고, 두 값의 차이로 줄자 읽기 오차를 낸다
 - 완주하지 못한 회(물체_X_mm가 빈 회)는 파이프라인 값이 없어 빼고, 줄자 값이 없는 회도 뺀다
-결과: captures/mm_error.json = {"day", "what", "unit", "practice", "n", "mean_abs_mm", "max_abs_mm", "rows": [{"name", "measured_mm", "reference_mm", "error_mm"}], "runs": [{"run", "radial_mm", "read_mm"(두 번 잰 회만)}], "ruler_read_mean_mm", "ruler_read_max_mm"(두 번 잰 회가 있을 때만)}
+결과: captures/mm_error.json = {"day", "what", "unit", "practice", "n"(회 수), "mean_abs_mm"(X, Y 축별 평균 절대 오차), "max_abs_mm", "mean_radial_mm"(평면 오차 평균), "max_radial_mm", "rows": [{"name", "measured_mm", "reference_mm", "error_mm"}], "runs": [{"run", "radial_mm", "read_mm"(두 번 잰 회만)}], "ruler_read_mean_mm", "ruler_read_max_mm"(두 번 잰 회가 있을 때만)}
 - 행: 회마다 X, Y 두 행. measured_mm은 파이프라인 값, reference_mm은 줄자 값이다
-- 4_mm_chain.py가 D2, D5, D6, D7의 같은 모양 파일과 이어서 오차 사슬 표를 만든다. 연습 파일은 practice가 true다.
+- 4_mm_chain.py가 D2, D5, D6, D7의 같은 모양 파일과 이어서 오차 사슬 표를 만든다. D5~D7은 평면 거리 평균이라 D9는 mean_radial_mm으로 견준다(축별 평균 mean_abs_mm은 X, Y를 따로 센 값이라 평면 평균보다 작다). 연습 파일은 practice가 true다.
 - 빈칸 두 줄은 한 축의 오차와 평면 오차를 구하는 함수다.
 """
 
@@ -80,7 +80,7 @@ def ruler_positions(found: list[tuple[int, str, float, float]]) -> tuple[dict[in
         return positions, reads
     path = CAP / "final_ruler.csv"
     if not path.exists():
-        raise SystemExit(f"{path.as_posix()}가 없습니다. 열 3개(회, 줄자_X_mm, 줄자_Y_mm)를 메모장이나 엑셀로 만드세요.")
+        raise SystemExit(f"{path.as_posix()}가 없습니다. 열 5개(회, 줄자_X_mm, 줄자_Y_mm, 줄자2_X_mm, 줄자2_Y_mm)를 메모장이나 엑셀로 만드세요.")
     for r in read_csv(path):
         if not r.get("줄자_X_mm"):
             continue
@@ -130,16 +130,20 @@ def main() -> None:
     mean_abs = sum(abs(e) for e in errors) / len(errors)
     max_abs = max(abs(e) for e in errors)
     worst = max(runs, key=lambda r: r["radial_mm"])
-    print(f"축별 평균 절대 오차 {mean_abs:.2f} mm, 최대 {max_abs:.2f} mm · 평면 오차가 가장 큰 회: {worst['run']}회 {worst['radial_mm']:.1f} mm")
+    radial = [r["radial_mm"] for r in runs]
+    mean_radial = sum(radial) / len(radial)
+    print(f"축별 평균 절대 오차 {mean_abs:.2f} mm, 최대 {max_abs:.2f} mm · 평면 오차 평균 {mean_radial:.2f} mm, 가장 큰 회: {worst['run']}회 {worst['radial_mm']:.1f} mm")
     note = reading_note(runs, reads)
     out = {
         "day": "D9",
-        "what": "파이프라인이 로봇에 보낸 물체 위치와 줄자로 잰 물체 위치의 차이 (X, Y 따로)",
+        "what": "파이프라인이 로봇에 보낸 물체 위치와 줄자로 잰 물체 위치의 평면 거리 (회마다. 행은 X, Y 따로)",
         "unit": "mm",
         "practice": PRACTICE,
-        "n": len(rows),
+        "n": len(runs),
         "mean_abs_mm": round(mean_abs, 3),
         "max_abs_mm": round(max_abs, 3),
+        "mean_radial_mm": round(mean_radial, 3),
+        "max_radial_mm": round(worst["radial_mm"], 3),
         "rows": rows,
         "runs": runs,
         **note,

@@ -83,7 +83,7 @@ D9 시연에서는 `1_demo.py`가 오늘 완성한 `2_run_all.py`를 회마다 �
 
 5. 실습 3(13:20) 시작 전에 강사에게 DO 번호를 받아 `code/D8/gripper_io.py` 맨 위 `DO_NUMBER`에 넣는다(`DO_NUMBER = 3`처럼 정수 하나. 3은 예시다). 실습 1, 2, 4의 연습 실행에는 필요 없다. 안 넣고 `real`을 실행하면 브리지에 접속한 뒤 「gripper_io.py의 DO_NUMBER가 비어 있습니다」로 멈춘다. `GRIP_WAIT_S`는 강사가 바꾸라고 하지 않으면 그대로 둔다.
 
-6. D6에서 만든 `../D6/offset.json`(물체 X, Y에 더할 보정 mm)과 D2~D7의 `captures/mm_error.json`이 있는지 본다. 연습 파일은 위 D7 `0_make_sample.py`가 만든다. `offset.json`이 없으면 `1_pick_place.py`는 보정 없이 실행한다. `5_error_chain.py`는 mm_error.json이 두 날 이상 있어야 표를 만든다. D7 `2_move_path.py`에 `apply_offset`, `choose_place`가 있어야 한다.
+6. D6에서 만든 `../D6/offset.json`(물체 X, Y에 더할 보정 mm)과 D2~D7의 `captures/mm_error.json`이 있는지 본다. D7 `0_make_sample.py`는 `place.json`과 `offset.json`만 만들고 `mm_error.json`은 만들지 않는다. 앞 날 `mm_error.json`이 없으면 D6 `5_make_offset.py`의 빈칸 1곳(`return ____`, 평균에 마이너스를 붙인다)을 먼저 채운 뒤 D6 폴더에서 `python 5_make_offset.py sample`, D7 폴더에서 `python 3_arrival_error.py sample`을 돌린다. 두 날이면 충분하다. `offset.json`이 없으면 `1_pick_place.py`는 보정 없이 실행한다. `5_error_chain.py`는 mm_error.json이 두 날 이상 있어야 표를 만든다. D7 `2_move_path.py`에 `apply_offset`, `choose_place`가 있어야 한다.
 
 ### 오늘 확인받을 것
 
@@ -424,10 +424,10 @@ D6에서 만든 `../D6/offset.json`(물체 X, Y에 더할 보정 mm)이 있으�
 
 1. `python 3_sort_spots.py`를 실행해 `by_class`를 만든다.
 2. `TARGET`을 원통 번호로 바꾸고 `python 2_run_all.py 0`을 실행한다. 경로 표의 4번 줄 Y가 140.0이어야 한다.
-3. `TARGET`을 판 번호로 바꿔 한 번 더 실행한다. 경고 줄과 단일 자리를 확인한다.
+3. `TARGET`을 판 번호로 바꿔 한 번 더 실행한다. 경고 줄과 단일 자리를 확인한다. 장면 0의 판 #4와 #5는 점수가 소수 둘째 자리까지 같아(0.90) 어느 쪽이 뽑힐지는 `model.pt`에 따라 다르다. #4(u 966.7)가 뽑히면 4단계가 「경유점 2 집는 높이: Z … mm가 최저 허용 높이 30 mm보다 낮습니다」로 멈춘다. 안전 검사가 제대로 동작한 것이고 코드 문제가 아니다. 이때는 강사에게 알리고, 장면 번호를 1, 2, 3, 4 순서로 바꿔 `python 2_run_all.py <장면>`을 실행한다. 4단계까지 완주해 경로 표와 「분류 자리」 줄이 나오는 첫 장면에서 멈추고, 그 장면으로 이 과제를 마친다. 멈춘 장면의 메시지는 위와 같은 높이 검사이므로 다시 고치지 않는다. 장면마다 어느 판이 뽑히는지는 `model.pt`에 따라 달라 이 문서에 번호를 적지 않는다.
 4. `TARGET`을 원래 번호로 되돌리고 `python 2_run_all.py 0`을 한 번 더 실행한다. 상자 자리로 돌아오고 `분류:` 줄이 상자 자리다.
 
-`python submit.py`의 「실습 2」 마지막 두 항목이 `captures/pick_place_log.csv`에서 `place_spot`이 서로 다른 클래스 자리 줄 2개 이상, `by_class`에 없는 클래스가 단일 자리(`single`)로 간 줄이 있는지 확인한다. 장면은 0번만 쓴다. 장면 1~4에서 원통이 검출되는지는 정해져 있지 않다.
+`python submit.py`의 「실습 2」 마지막 두 항목이 `captures/pick_place_log.csv`에서 `place_spot`이 서로 다른 클래스 자리 줄 2개 이상, `by_class`에 없는 클래스가 단일 자리(`single`)로 간 줄이 있는지 확인한다. 원통 과제는 장면 0번을 쓰고, 판 과제만 위 3번처럼 완주하는 장면을 쓴다. 장면 1~4에서 원통이 검출되는지는 정해져 있지 않다.
 
 > 참고: 원통 Y 140.0은 단일 자리 Y 260.0에서 `GAP_MM` 120 mm를 뺀 값이다. 두 자리가 `MIN_GAP_MM` 50 mm보다 가까우면 같은 자리로 보므로 `3_sort_spots.py`는 파일을 바꾸지 않고 멈춘다. 위 숫자는 연습 `place.json`(X 680.0, Y 260.0)일 때의 값이고, 실습실 파일이면 단일 자리 기준으로 다르다. D7이 처음 만든 원통 자리(650, −250)는 이 실행으로 140으로 바뀐다.
 
@@ -685,7 +685,7 @@ D6에서 만든 `../D6/offset.json`(물체 X, Y에 더할 보정 mm)이 있으�
 1. `python 2_run_all.py n`을 완주시키고, `captures/pick_place_log.csv` 맨 아래 줄의 `object_x_mm`, `object_y_mm`를 읽는다. 오프셋을 적용한 뒤의 값이다(`../D6/base_target.json`의 X, Y는 적용 전이라 오프셋만큼 다르다).
 2. `../D7/place.json`의 `x_mm`를 물체 X − 거리로, `y_mm`를 물체 Y로 바꾼다. `by_class`는 1번 순서에서 지웠으므로 단일 자리만 바꾼다. 거리는 30 mm, 60 mm 두 가지다. 기준은 `SAME_SPOT_MM`(50 mm)이다. 30 mm는 이보다 가까워 멈추고, 60 mm는 멀어서 완주한다.
 3. 각각 `python 2_run_all.py n`으로 실행한다. 멈추면 멈춘 단계와 메시지 첫 부분을 `run_log.csv`에서 읽는다.
-4. 끝나면 D7 폴더에서 `python 0_make_sample.py`로 `place.json`을 되돌린다. 내 `place.json`이 연습 파일(`"practice": true`)이면 X 680.0, Y 260.0으로 돌아온다(D7의 `by_class`와 `../D6/offset.json`의 연습 값도 같이 만들어진다). 실습실 값 파일(`practice`가 false)은 `0_make_sample.py`가 덮어쓰지 않으니 실행 노트북에서는 이 과제를 하지 않는다. 이 과제와 실습 4 전체는 연습 노트북에서 한다. `place.json`이 X 680.0, Y 260.0으로 돌아왔는지 본다. `by_class`는 표 8번에서 다시 만든다.
+4. 끝나면 D7 폴더에서 `python 0_make_sample.py`로 `place.json`을 되돌린다. 내 `place.json`이 연습 파일(`"practice": true`)이면 X 680.0, Y 260.0으로 돌아온다(D7의 `by_class`와 `../D6/offset.json`의 연습 값도 같이 만들어진다). 실습실 값 파일(`practice`가 false)은 `0_make_sample.py`가 덮어쓰지 않으니 실행 노트북에서는 이 과제를 하지 않는다. 이 과제와 실습 4 전체는 연습 노트북에서 한다. `place.json`이 X 680.0, Y 260.0으로 돌아왔는지 본다. 이 직후의 `by_class`는 D7 값(상자 680/260, 원통 650/−250)이다. 표 8번 `3_sort_spots.py`가 원통 자리를 덮어쓴다.
 
 `python submit.py`의 「실습 4」가 거리 60 mm로 완주한 줄이 `captures/pick_place_log.csv`에 있는지, 거리 30 mm로 「같은 자리」에서 멈춘 줄이 `run_log.csv`에 있는지 확인한다.
 
@@ -717,7 +717,7 @@ D6에서 만든 `../D6/offset.json`(물체 X, Y에 더할 보정 mm)이 있으�
 | 6 | `run_log.csv` 멈춘 실행 | — | 멈춘 실행마다 원인과 고친 것을 `captures/a1_note.txt`에 한 줄씩 적는다 | `python 2_run_all.py summary` 출력의 멈춘 줄(시각, 결과, 이유)마다 note에 한 줄이 있다 | 5 |
 | 7 | `2_run_all.py real` 한 번 더 (고친 뒤) | — | 경로 표를 먼저 읽고, 경로 검사 통과 후, 비상정지 옆 사람 확인 후 Enter | `완주:` 줄이 나오고 `run_log.csv`에 16:05 이후 시각의 새 줄이 생겼다 | 12 |
 | 8 | 결과 보고 | — | `python 2_run_all.py summary`의 실습실 줄 | 실습실 완주 횟수, DO가 2번에서 켜지고 5번에서 꺼진 횟수, 평균 시간이 나온다 | 11 |
-| 9 | A1 note 쓰기 | — | `captures/a1_note.txt`에 완주 수, 멈춘 단계, D9 전에 고칠 점 세 줄 | 파일에 세 줄이 있다 | 2 |
+| 9 | A1 note 쓰기 | — | `captures/a1_note.txt`에 완주 수, 멈춘 단계, D9 전에 고칠 점 세 줄 | 파일에 세 줄이 있고, 멈춘 실행이 있으면 그 수만큼 줄이 더 있다 | 2 |
 | 10 | 결과 확인 | — | 빈칸 없음 | note의 완주 수와 DO 횟수가 `summary` 출력과 같다 | 3 |
 
 **예제 코드:** `t04`, `5_error_chain.py` (`run_log.csv`는 직접 연다. 이 기록 파일은 `2_run_all.py`가 만든다)
