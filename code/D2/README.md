@@ -519,8 +519,8 @@ python 5_mm_error.py
 python 6_break_one.py all
 ```
 
-3. 고장마다 「먼저 달라진 단계」와 「찾은 개수」를 읽는다. 결과는 captures/failure_log.csv에 한 줄씩 남고, 마스크 그림은 captures/break_<이름>_mask.png로, 고장 없는 기준 마스크는 captures/break_base_mask.png로 저장된다. 두 그림을 나란히 열어 보면 어디가 달라졌는지 보인다.
-
+3. 고장마다 「먼저 달라진 단계」와 「찾은 개수」를 읽는다. 결과는 captures/failure_log.csv에 한 줄씩 남고, 마스크 그림은 captures/break_<이름>_mask.png로, 고장 없는 기준 마스크는 captures/break_base_mask.png로 저장된다. 두 그림을 나란히 열어 보면 어디가 달라졌는지 보인다.
+
 4. 아래 두 경우가 어느 고장인지 failure_log.csv의 `case` 열에서 찾아, 메모장으로 새 텍스트 파일 captures/failure_notes.txt 를 만들어 고장 이름을 한 줄씩(모두 2줄) 적는다. 이 메모는 `submit.py`가 보지 않고 강사가 조를 돌며 본다. 강사가 연습 영상 결과로 설명한다.
 
 - 개수는 그대로인데 높이(mm)가 틀린 고장 (연습 영상: `flat_floor`, 3개인데 높이 9.0 34.6 15.8)
