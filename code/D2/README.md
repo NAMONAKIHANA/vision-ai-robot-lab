@@ -115,7 +115,7 @@ python -m pip install MechEyeAPI opencv-python numpy
 
 ![실습실 빈 작업대 depth](figures/floor_depth_lab.png) ![depth 문턱 하나로 물체를 찾은 결과](figures/floor_threshold_lab.png)
 
-발표자료 8쪽. 왼쪽은 실습실 빈 작업대 depth다(가까운 쪽 342 mm, 먼 쪽 374 mm). 오른쪽은 depth < 356 mm를 물체로 본 곳(빨강)이다. 가까운 쪽 바닥이 같이 잡혀서 t01의 마지막 줄이 「없다」가 된다.
+발표자료 9쪽. 왼쪽은 실습실 빈 작업대 depth다(가까운 쪽 342 mm, 먼 쪽 374 mm). 오른쪽은 depth < 356 mm를 물체로 본 곳(빨강)이다. 가까운 쪽 바닥이 같이 잡혀서 t01의 마지막 줄이 「없다」가 된다.
 
 **예제 코드:** `1_capture_pair.py`
 
@@ -182,7 +182,7 @@ floor_points.json  바닥 depth 다섯 곳 (mm)
 
 ![floor_depth 예](figures/floor_depth_example.png)
 
-발표자료 19쪽. floor_depth.tiff에 색을 입힌 예(OCID 사진).
+발표자료 20쪽. floor_depth.tiff에 색을 입힌 예(OCID 사진).
 
 ### 실물 측정: 우리 작업대 기울기
 
@@ -196,10 +196,10 @@ floor_points.json  바닥 depth 다섯 곳 (mm)
 
    - captures/floor_points.json을 열어 `center_mm` 값을 읽는다. 가운데 바닥 depth이고, 카메라에서 작업대까지 거리(mm)다.
    - 줄자 값(`TAPE_CENTER_MM`)은 쓰지 않는다. 줄자는 카메라 앞면부터, depth는 카메라 안의 기준점부터 재서 수십 mm 다르다.
-   - 1 mm = 1811.6 ÷ `center_mm` px다. 1811.6은 카메라 초점거리(px)다(발표자료 13쪽).
+   - 1 mm = 1811.6 ÷ `center_mm` px다. 1811.6은 카메라 초점거리(px)다(발표자료 14쪽).
    - 예: `center_mm`가 355면 1811.6 ÷ 355 = 5.103 px다. 면적은 제곱이라 1 mm² = 5.103 × 5.103 = 26.04 px²이고, MIN_AREA 500 px는 500 ÷ 26.04 ≈ 19.2 mm²다.
 
-t01처럼 depth 문턱 하나로 물체를 고르면, 우리 작업대에서는 카메라에 가장 가까운 쪽 바닥부터 물체로 잡힌다. 위 발표자료 8쪽 그림이 이 경우다.
+t01처럼 depth 문턱 하나로 물체를 고르면, 우리 작업대에서는 카메라에 가장 가까운 쪽 바닥부터 물체로 잡힌다. 위 발표자료 9쪽 그림이 이 경우다.
 
 > depth 값은 카메라 앞면이 아니라 카메라 안의 기준점에서 잰다. 그래서 줄자 값과 수십 mm 차이가 나도 이상하지 않다. 기준점의 위치는 강사가 알려 준다.
 
@@ -285,7 +285,7 @@ D1 노이즈는 찍은 장 수가 적으면 조금 작게 나온다. 5장으로 
 
 ![높이 맵](figures/height_map.png)
 
-발표자료 11쪽. height_vis.png의 예. 높을수록 빨강, 바닥은 파랑이다.
+발표자료 12쪽. height_vis.png의 예. 높을수록 빨강, 바닥은 파랑이다.
 
 ### 실물 측정: 바닥 다섯 곳 높이
 
@@ -388,7 +388,7 @@ python 3_find_objects.py
 
 ![H_MIN 1, 5, 20 mm 마스크](figures/hmin_1_5_20.png)
 
-발표자료 26쪽. 왼쪽부터 H_MIN 1 mm(판·부스러기도 잡힘), 5 mm(물체 3개와 작은 점), 20 mm(낮은 물체가 사라짐). 그림은 물체가 검정이고, 코드의 mask.png는 물체가 흰색이다.
+발표자료 27쪽. 왼쪽부터 H_MIN 1 mm(판·부스러기도 잡힘), 5 mm(물체 3개와 작은 점), 20 mm(낮은 물체가 사라짐). 그림은 물체가 검정이고, 코드의 mask.png는 물체가 흰색이다.
 
 개수가 맞는 값은 하나가 아니라 범위다. 범위의 양 끝을 찾고, 그 가운데쯤을 우리 조 값으로 정한다.
 
@@ -621,7 +621,7 @@ python 6_break_one.py all
 
 ![붙은 물체가 한 덩어리로 잡힌 예](figures/touching.png)
 
-발표자료 30쪽. 닿은 물체는 높이만으로 경계를 못 찾아 한 덩어리로 잡힌다(OCID 사진).
+발표자료 31쪽. 닿은 물체는 높이만으로 경계를 못 찾아 한 덩어리로 잡힌다(OCID 사진).
 
 ```bash
 python 1_capture_pair.py              # 틈 0 mm로 놓고 찍는다
@@ -710,7 +710,7 @@ python 7_scene_runs.py stand 1 --ref 51.5    # 51.5는 연습 영상 값이다. 
 
 ![4_live_find.py 물체 찾기 결과](figures/live_find.png)
 
-발표자료 50쪽. 물체 찾기 결과 예(OCID 사진, 4개). 실제 창에는 찾은 개수와 H_MIN이 더 나온다.
+발표자료 51쪽. 물체 찾기 결과 예(OCID 사진, 4개). 실제 창에는 찾은 개수와 H_MIN이 더 나온다.
 
 **예제 코드:** `4_live_find.py`
 
