@@ -19,4 +19,4 @@ height = rng.normal(0, sigma, (100, 100)) - rng.normal(0, sigma, (100, 100))  # 
 measured = np.percentile(np.abs(height), 99)  # 바닥 칸 높이 절댓값의 99번째 백분위
 print("depth 노이즈 σ:", sigma, "mm (연습 값)")
 print(f"예측 99% 폭 {predicted:.2f} mm, 잰 값 {measured:.2f} mm")
-print(f"H_MIN: {max(predicted, measured):.2f} mm 초과 12 mm 미만")  # 12 mm는 가장 낮은 물체
+print(f"H_MIN: {max(predicted, measured):.2f} mm 초과 15.5 mm 미만")  # 15.5 mm는 연습 장면에서 가장 낮은 물체(0_make_sample.py)
