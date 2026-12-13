@@ -246,6 +246,7 @@ t01처럼 depth 문턱 하나로 물체를 고르면, 우리 작업대에서는 
 
 ### 주요 함수와 역할
 
+- t04의 식: 높이는 사진 두 장(바닥, 지금)을 빼서 만든다. 두 장의 노이즈는 서로 무관해서, 빼면 분산(σ를 제곱한 값)이 더해져 σ² + σ² = 2σ²가 되고 높이 노이즈는 √2 × σ가 된다. 2.576은 평균 0인 정규분포에서 값의 99%가 들어오는 폭이 σ의 몇 배인지를 나타내는 수다. 그래서 「바닥 노이즈 99%」 = 2.576 × √2 × σ다.
 - `make_height(floor, depth)`: 높이 맵(mm)과, 바닥과 장면 둘 다 빈 픽셀이 아닌 픽셀 표시(`valid`)를 돌려준다. **빈칸**이 이 함수 안에 있다.
 - `height_to_color(height, valid)`: 높이 맵을 눈으로 볼 수 있게 바꾼다. 0 mm는 파랑, 높은 물체는 빨강, 빈 픽셀은 검정이다. 색 범위의 위쪽 끝은 최댓값이 아니라 가장 높은 0.1%를 뺀 높이(99.9번째 백분위, 10 mm보다 작으면 10 mm)다. 물체 가장자리에서 튄 픽셀 하나가 최댓값이 되면 물체가 모두 파랑에 몰리기 때문이다.
 - `on_click(event, u, v, flags, param)`: 높이 맵 창에서 마우스 왼쪽 버튼을 누를 때마다 클릭한 점의 높이를 터미널에 출력하고 영상에 mm 값을 그린다.
@@ -588,7 +589,7 @@ python 6_break_one.py all
 | 3 | `t12_region_median.py` | 4 | (u, v) 칸이 덩어리 안일 때 True인 조건 | 「중심 한 점: 0.0」, 「덩어리 안 중앙값: 25.0」이 나온다 |
 | 4 | 물체 표 | — | `3_find_objects.py`를 실행해 captures/objects.json 만들기 | 터미널 표의 물체 수가 놓은 개수와 같고 `objects.json`이 생겼다 |
 | 5 | 자, 각도기 | — | 높이를 자로 재서 `submit.py`에 넣고 각도는 실물과 비교 | `RULER_HEIGHTS_MM`이 표 순서대로 숫자이고, objects.png의 각도 글자가 실물 방향과 맞는다 |
-| 6 | 실물 측정 | — | 아래 「실물 측정: 가운데와 가장자리」 (카메라 차례 전 연습: `python 3_find_objects.py center sample`, `edge sample`) | `objects_center.json`, `objects_edge.json`이 생겼고 `objects.png`는 덮어쓰이지 않았다. 각각 물체 1개이고 높이를 `RULER_HEIGHTS_MM`의 그 물체와 견줘 본다. 오차 5 mm 이내가 기대값이다. 5 mm를 넘어도 `submit.py`는 「통과(오차 큼)」로 통과시키니, 넘으면 이유를 조에서 찾아 본다 |
+| 6 | 실물 측정 | — | 아래 「실물 측정: 가운데와 가장자리」 (카메라 차례 전 연습: `python 3_find_objects.py center sample`, `edge sample`) | `objects_center.json`, `objects_edge.json`이 생겼고 `objects.png`는 덮어쓰이지 않았다. 각각 물체 1개이고 높이를 `RULER_HEIGHTS_MM`의 그 물체와 견줘 본다. 오차 5 mm 이내가 기대값이다(가운데와 가장자리 차이를 보는 넉넉한 기준이고, 실습 3 오차 표의 「눈금 3배」와는 다른 기준이다). 5 mm를 넘어도 `submit.py`는 「통과(오차 큼)」로 통과시키니, 넘으면 이유를 조에서 찾아 본다 |
 | 7 | 실물 측정 | — | 아래 「실물 측정: 틈」(`7_scene_runs.py` gap0, gap10, gap15, gap20) | `scene_runs.csv`에 gap 네 줄이 있고 줄마다 D2 찾은 개수와 D3 방식 개수(`d3_count`)가 있다 |
 | 8 | 실물 측정 | — | 아래 「실물 측정: 쌓기, 그림자, 세우기」(stack, shadow, stand) | `scene_runs.csv`에 세 줄이 있고 stack, stand는 「가장 높은 물체 … 자 … 오차」 줄이 나왔다 |
 | 9 | `5_mm_error.py` | — | 다시 실행해 center, edge, stack, stand 행을 더한다 | 표 아래에 「참고: 실물 측정」 구역과 center, edge, stack, stand 행이 나온다. 위쪽 표(#0, #1 …)와 평균·최대 줄은 그대로다(연습 영상은 평균 절대 오차 0.53 mm, 최대 0.60 mm) |
@@ -850,11 +851,13 @@ python 7_scene_runs.py many 5         # 5 = PLACED_COUNT 3 + 2. 우리 조 PLACE
 
 ## 정리
 
+발표자료 55쪽의 3가지는 아래 1, 2, 3번이다. 4, 5번은 실습에서 직접 본 것을 더했다.
+
 1. 카메라나 작업대가 움직이면 바닥을 다시 찍어야 한다. 높이 = 바닥 depth − 지금 depth라서, 바닥 사진이 어긋나면 모든 칸의 높이가 틀린다. (실습 1, 2)
 
 2. H_MIN이 너무 크면 낮은 물체를 놓치고, 너무 작으면 얇은 판이나 바닥 노이즈가 물체로 잡힌다. 맞는 값은 하나가 아니라 범위라서 양 끝을 찾아 가운데를 쓴다. (실습 3)
 
-3. 물체 두 개를 맞붙여 놓으면 한 덩어리로 잡힌다. 이런 덩어리는 D3 라벨링 때 제외한다. (실습 5 실험 c)
+3. 물체 두 개를 맞붙여 놓으면 한 덩어리로 잡힌다. 그래서 D3에서는 물체를 40 mm 넘게 띄워 놓고, 그래도 붙은 덩어리는 라벨링 때 제외한다. (실습 5 실험 c)
 
 4. 세로로 놓은 직사각형(90°)과 0°로 놓은 정사각형은 둘 다 -90.0이 나올 수 있다. 각도 값만으로 모양을 구별할 수 없다. (실습 5 실험 b)
 
@@ -880,5 +883,18 @@ python 7_scene_runs.py many 5         # 5 = PLACED_COUNT 3 + 2. 우리 조 PLACE
 | `7_scene_runs.py`가 사용법을 낸다 | 과제 이름이 목록(gap0 gap10 gap15 gap20 sheet_thin sheet_thick shine stack shadow stand many)에 있는지, 놓은 개수를 숫자로 줬는지, `--ref` 뒤에 높이를 줬는지 |
 
 ## 마무리
+
+오늘 만든 것 중 뒷날 다시 쓰는 것은 아래와 같다. 표에 없는 파일은 오늘 확인용이다.
+
+| 오늘 만든 것 | 쓰는 날 | 어떻게 쓰나 |
+|---|---|---|
+| `3_find_objects.py`의 물체 찾기 코드 | D3 | D3의 `find_objects.py`가 같은 방법으로 사진에서 덩어리를 자른다 |
+| H_MIN, MIN_AREA (`threshold_log.csv` 마지막 줄) | D3 | 조원 모두 같은 값을 D3 `find_objects.py` 맨 위에 넣는다 |
+| D3 물체 간격 (notes.txt) | D3 | 이보다 좁으면 하나로 세진다는 최소 간격이다. 촬영은 40 mm 넘게 띄운다 |
+| captures/scene_color.png | D3 | 카메라가 보는 범위를 확인한다 |
+| captures/height_summary.json (바닥 노이즈) | D4 | `1b_hmin_sweep.py`가 읽어 H_MIN 범위의 아래 끝과 비교한다 |
+| captures/mm_error.json | D9 | `4_mm_chain.py`가 읽어 D2 → D9 오차 표의 첫 줄로 쓴다 |
+
+물체 표의 u, v, Z, 각도는 파일을 다시 읽지 않고, D5부터 같은 계산을 모델이 찾은 물체에 다시 한다(u, v, Z는 D6에서 로봇 좌표로, 각도는 D6·D7에서 출력).
 
 바닥 depth에서 지금 depth를 빼 높이 맵을 만들고, 높이가 H_MIN보다 큰 덩어리를 물체로 찾아 중심·높이·각도를 구했다. 실습 5에서는 조건을 하나씩 바꿔 가며 결과가 어떻게 달라지는지 봤다. 높이 맵으로 잰 높이와 자로 잰 높이의 차이는 captures/mm_error.json에 mm로 남았다. D5(물체 위치), D6(로봇 끝), D7(도착), D9(최종 위치)에서도 같은 형식의 표를 만든다. 내일 D3에서는 이 코드를 `find_objects.py`로 옮겨, 우리 조가 정한 H_MIN과 MIN_AREA로 사진마다 덩어리를 잘라 라벨링한다.
