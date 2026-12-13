@@ -240,7 +240,7 @@ CLASSES = {
 
 1. 찍을 장수를 계산한다. t01과 같은 식이다.
 
-2. `1_capture_shots.py`를 실행하고 우리 조 카메라 번호를 입력한다.
+2. `1_capture_shots.py`를 실행한다. 카메라 목록에 하나만 나온다. 「Enter the index …」가 뜨면 0을 입력한다.
 
 ```bash
 python 1_capture_shots.py
