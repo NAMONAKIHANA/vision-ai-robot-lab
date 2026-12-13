@@ -1,4 +1,4 @@
-"""D2 7_scene_runs — 지금 captures에 있는 장면(1_capture_pair.py로 찍은 것)에서 물체를 찾아, 장면 과제 한 줄을 scene_runs.csv에 남긴다.
+"""D2 7_scene_runs — 지금 captures에 있는 장면(1_capture_pair.py로 찍은 것)에서 물체를 찾아, 실물 측정 한 줄을 scene_runs.csv에 남긴다.
 
 실행: python 7_scene_runs.py gap10 2   (과제 이름, 작업대에 실제로 놓은 물체 개수. 자로 잰 높이가 있으면 --ref 55를 덧붙인다)
 연습: 명령 끝에 sample을 붙이면 captures/sample/scenes의 과제별 연습 장면(0_make_sample.py가 만든다)으로 같은 일을 한다. 연습 장면에 놓인 개수는 과제마다 다르다(gap0 2, gap10 2, gap15 2, gap20 2, sheet_thin 2, sheet_thick 2, shine 2, stack 2, shadow 2, stand 1, many 5).
@@ -7,7 +7,7 @@
 - 두 번째 인자는 놓은 개수다. 예상이 아니라 작업대에 놓은 물체를 센 사실이고, 찾은 개수와 견주는 기준이다.
 - 물체는 3_find_objects.py의 find_objects로 찾는다. H_MIN, MIN_AREA는 그 파일의 우리 조 값이다.
 - D3 방식 개수는 ../D3/find_objects.py를 파일 경로로 읽어 센다. 그 파일이 없으면 안내만 출력하고 나머지는 그대로 한다.
-- --ref는 자로 잰 가장 높은 곳의 높이(mm)다. 이 값이 있는 줄은 5_mm_error.py가 「참고: 장면 과제」 표에 넣는다(평균·최대에는 넣지 않는다).
+- --ref는 자로 잰 가장 높은 곳의 높이(mm)다. 이 값이 있는 줄은 5_mm_error.py가 「참고: 실물 측정」 표에 넣는다(평균·최대에는 넣지 않는다).
 """
 
 import csv

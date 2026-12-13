@@ -4,7 +4,7 @@
 - 아래 네 변수에 직접 잰 값이나 칠판에서 옮긴 값을 숫자로 넣는다. 나머지 값은 스크립트가 captures 폴더에 저장한 파일에서 읽는다.
 - 실습마다 항목이 「통과」인지 본다. 마지막 줄이 「모두 통과」면 강사에게 보여 준다.
 - captures/sample 폴더의 연습 영상 결과는 세지 않는다. 카메라로 찍은 결과만 센다.
-- 보는 것: 파일이 있는지, 손으로 넣은 값이 숫자이고 범위 안인지, 찾은 개수가 놓은 개수와 맞는지, 장면 과제를 7_scene_runs.py로 실행했는지.
+- 보는 것: 파일이 있는지, 손으로 넣은 값이 숫자이고 범위 안인지, 찾은 개수가 놓은 개수와 맞는지, 실물 측정을 7_scene_runs.py로 실행했는지.
 - 안 보는 것: 마스크·물체 그림이 실물과 맞는지, H_MIN·MIN_AREA를 잘 골랐는지, 각도가 실물과 맞는지. 높이는 오차가 5 mm보다 크면 「통과(오차 큼)」로 알려 주기만 한다.
   many 장면의 찾은 개수가 놓은 개수와 달라도 「통과(개수 다름)」로 알려 주기만 한다(관찰 장면이다).
 """
@@ -30,7 +30,7 @@ FLOOR_NAMES = {f"{key}_mm": name for key, name in FLOOR_KEYS}
 BREAK_CASES = ["sheet", "tilt", "noise", "holes", "floor_object", "flat_floor"]
 EXPERIMENTS = "abcdefgh"
 HEIGHT_WARN_MM = 5  # 높이 오차가 이보다 크면 다시 재라고 알린다 (통과 여부는 바꾸지 않는다)
-# 장면 과제: 이름 → 놓은 개수 (stack, shadow, stand는 --ref 필요 여부도)
+# 실물 측정: 이름 → 놓은 개수 (stack, shadow, stand는 --ref 필요 여부도)
 GAP_SCENES = {"gap0": 2, "gap10": 2, "gap15": 2, "gap20": 2}
 STACK_SCENES = {"stack": (2, True), "shadow": (2, False), "stand": (1, True)}
 LIGHT_SCENES = {"sheet_thin": 2, "sheet_thick": 2, "shine": 2}
@@ -125,7 +125,7 @@ def center_edge_ruler():
 
 
 def check_scene(task, need, ref_needed, how_shoot, observe=False):
-    """장면 과제 한 줄: scene_runs.csv의 줄, 그림, 놓은 개수, --ref. observe가 True면 찾은 개수가 달라도 막지 않고 알린다."""
+    """실물 측정 한 줄: scene_runs.csv의 줄, 그림, 놓은 개수, --ref. observe가 True면 찾은 개수가 달라도 막지 않고 알린다."""
     row = scene_rows().get(task)
     command = f"python 1_capture_pair.py로 {how_shoot}을 찍고 python 7_scene_runs.py {task} {need}{' --ref 자로 잰 높이' if ref_needed else ''}"
     label = f"{task} (scene_runs.csv 줄, scene_{task}.png)"

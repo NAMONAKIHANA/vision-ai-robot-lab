@@ -22,7 +22,7 @@ STAGES = ("촬영", "검출", "좌표변환", "모션+DO")
 PRACTICE4_START = "15:00"  # 시간표의 실습 4 시작 시각. 실습실 줄을 실습 3 / 실습 5로 나누는 데만 쓴다
 PRACTICE5_START = "16:05"  # 시간표가 바뀌면 이 두 값을 고친다 (2_run_all.py 맨 위 값과 같다)
 CLASS_B = "원통"  # 3_sort_spots.py의 두 번째 클래스 이름
-SAME_SPOT_CHECK_MM = 60  # 실습 4 장면 과제: 놓을 곳과 이만큼 떨어진 물체는 완주한다
+SAME_SPOT_CHECK_MM = 60  # 실습 4 실물 측정: 놓을 곳과 이만큼 떨어진 물체는 완주한다
 missing = []
 
 

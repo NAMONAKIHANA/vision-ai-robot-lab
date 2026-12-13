@@ -5,7 +5,7 @@
 결과: captures/mm_error.json = {"day", "what", "unit", "practice", "n", "mean_abs_mm", "max_abs_mm", "rows": [{"name", "measured_mm", "reference_mm", "error_mm"}], "scene_rows": [같은 모양]}
 - rows: 물체 표(objects.json)의 물체마다 한 행(#0, #1 …), 가운데·가장자리에 놓은 물체(objects_center.json, objects_edge.json)가 있으면 각각 한 행(center, edge). n, mean_abs_mm, max_abs_mm은 #0, #1 … 행만으로 낸다. center, edge 행은 평균·최대에 넣지 않는다.
 - scene_rows: 7_scene_runs.py가 자로 잰 높이(--ref)와 함께 남긴 장면(scene_runs.csv)마다 한 행.
-- 터미널에는 위쪽 표(#0, #1 …)와 평균·최대 줄 뒤에 「참고: 장면 과제」로 center, edge, 장면 과제 행을 따로 적는다. 이 행들은 평균·최대에 넣지 않는다.
+- 터미널에는 위쪽 표(#0, #1 …)와 평균·최대 줄 뒤에 「참고: 실물 측정」으로 center, edge, 실물 측정 행을 따로 적는다. 이 행들은 평균·최대에 넣지 않는다.
 - 자 눈금(RULER_TICK_MM = 0.5 mm)과 견주어, 최대 오차가 눈금의 몇 배인지 출력한다. 1배 안쪽이면 자로 잰 값의 한계 안이다.
 - D5 이후의 mm 오차 연결(D5 위치, D6 로봇 끝, D7 도착, D9 최종)이 이 형식으로 이어진다. 연습 파일은 practice가 true다.
 - 빈칸 두 줄은 t13_error_stats.py에서 채운 줄과 같다.
@@ -52,7 +52,7 @@ def collect_rows() -> list[tuple[str, float, float]]:
 
 
 def collect_scene_rows() -> list[tuple[str, float, float]]:
-    """장면 과제 행 (과제 이름, 찾은 물체 중 가장 높은 높이, 자로 잰 높이). 7_scene_runs.py가 --ref와 함께 남긴 줄만 쓴다."""
+    """실물 측정 행 (과제 이름, 찾은 물체 중 가장 높은 높이, 자로 잰 높이). 7_scene_runs.py가 --ref와 함께 남긴 줄만 쓴다."""
     runs = CAP / "scene_runs.csv"
     rows = []
     if not runs.exists():
@@ -87,9 +87,9 @@ def main() -> None:
     mean_abs = ____
     max_abs = float(np.max(np.abs(errors)))
     scene_rows = [{"name": name, "measured_mm": round(measured, 2), "reference_mm": round(float(ref), 2), "error_mm": round(measured - ref, 2)}
-                  for name, measured, ref in collect_scene_rows()]  # 장면 과제는 평균·최대에 넣지 않고 따로 적는다
+                  for name, measured, ref in collect_scene_rows()]  # 실물 측정은 평균·최대에 넣지 않고 따로 적는다
     object_rows = [r for r in rows if r["name"].startswith("#")]
-    side_rows = [r for r in rows if not r["name"].startswith("#")] + scene_rows  # center, edge, 장면 과제
+    side_rows = [r for r in rows if not r["name"].startswith("#")] + scene_rows  # center, edge, 실물 측정
 
     print_table(object_rows)
     worst = max(object_rows, key=lambda r: abs(r["error_mm"]))
@@ -100,7 +100,7 @@ def main() -> None:
     print(f"자 눈금 {RULER_TICK_MM} mm와 견주면: 최대 오차가 눈금의 {max_abs / RULER_TICK_MM:.1f}배")
     print("읽는 법: 눈금 1배 안쪽이면 자로 잰 값의 한계 안이다. 눈금보다 훨씬 크면 높이 맵 쪽 원인을 찾는다.")
     if side_rows:
-        print("\n참고: 장면 과제 (평균·최대에 넣지 않는다)")
+        print("\n참고: 실물 측정 (평균·최대에 넣지 않는다)")
         print_table(side_rows)
     out = {"day": "D2", "what": "높이 맵으로 잰 물체 높이와 자로 잰 높이의 차이", "unit": "mm", "practice": PRACTICE,
            "n": len(errors), "mean_abs_mm": round(mean_abs, 3), "max_abs_mm": round(max_abs, 3), "rows": rows, "scene_rows": scene_rows}

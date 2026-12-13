@@ -130,7 +130,7 @@ def lab1(demo, n):
     if ok:
         mean = sum(sum(float(r[f"{s}_s"]) for s in STAGES) for r in real) / 3
         detail = f"한 회 평균 {mean:.1f} s, {n}회 예상 {mean * n:.1f} s"
-    check("장면 과제: ../D8/run_log.csv의 실습실 완주 3회로 한 회 시간 어림", ok, detail)
+    check("실물 측정: ../D8/run_log.csv의 실습실 완주 3회로 한 회 시간 어림", ok, detail)
 
 
 def lab2():

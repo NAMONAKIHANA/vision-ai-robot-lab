@@ -2,7 +2,7 @@
 
 실행: cd code/D2 한 뒤 python 0_make_sample.py   (다른 폴더에서 실행하면 그 폴더에 captures가 따로 생기므로 막는다)
 결과: captures/sample/floor_depth.tiff, scene_color.png, scene_depth.tiff, camera_setting.json
-      captures/sample/scenes/<과제 이름>_depth.tiff, <과제 이름>_color.png (7_scene_runs.py sample이 읽는 장면 과제용 연습 장면 11개, 바닥은 floor_depth.tiff를 같이 쓴다)
+      captures/sample/scenes/<과제 이름>_depth.tiff, <과제 이름>_color.png (7_scene_runs.py sample이 읽는 실물 측정용 연습 장면 11개, 바닥은 floor_depth.tiff를 같이 쓴다)
       captures/sample/scenes/center_*, edge_* (가장 높은 물체 하나만 화면 가운데·가장자리에 놓은 연습 장면 2개. 3_find_objects.py center sample, edge sample이 읽는다)
 연습: python 2_height_map.py sample, python 3_find_objects.py sample, python 4_live_find.py sample (연습 결과도 captures/sample 폴더에 쓴다)
 - 연습 영상은 captures/sample 폴더에만 만든다. 1_capture_pair.py로 실제로 찍은 captures/floor_depth.tiff, scene_color.png, scene_depth.tiff는 건드리지 않는다. 실제로 찍은 뒤에 실행해도 된다.
@@ -45,7 +45,7 @@ SIDE_MARGIN = 24  # 부스러기가 영상 가장자리와 구석 바닥 칸(2_h
 CORNERS = [(int(0.05 * (H - 1)), int(0.05 * (W - 1))), (int(0.05 * (H - 1)), int(0.95 * (W - 1))),
            (int(0.95 * (H - 1)), int(0.05 * (W - 1))), (int(0.95 * (H - 1)), int(0.95 * (W - 1)))]
 
-# 장면 과제(7_scene_runs.py)용 연습 장면. 물체: item(중심 px, (가로, 세로) mm, 각도°, 윗면 높이 mm, 색)
+# 실물 측정(7_scene_runs.py)용 연습 장면. 물체: item(중심 px, (가로, 세로) mm, 각도°, 윗면 높이 mm, 색)
 A_COLOR, B_COLOR, C_COLOR = (40, 40, 200), (200, 120, 40), (40, 160, 40)
 
 

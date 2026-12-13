@@ -169,7 +169,7 @@ def lab1():
         used, total = int(memory[1]), int(memory[2])
         note = "BATCH 2로 시작해도 된다" if total >= GPU_MEMORY_MIN_MIB else "강사에게 BATCH를 묻는다"
         print(f"      GPU 메모리: 쓰는 양 {used} MiB / 전체 {total} MiB ({GPU_MEMORY_MIN_MIB} MiB 기준: {note})")
-    check_note("실습 1 GPU", "장면 과제: 우리 노트북 GPU", (r"\d.*(예|아니오)", "메모리 숫자와 예/아니오"))
+    check_note("실습 1 GPU", "실물 측정: 우리 노트북 GPU", (r"\d.*(예|아니오)", "메모리 숫자와 예/아니오"))
 
 
 def check_export_report():
@@ -201,7 +201,7 @@ def check_hmin_sweep():
         check("hmin_sweep.csv", False, todo("hmin_sweep.csv", "python 1b_hmin_sweep.py"))
         return
     values = [number(r["h_min"]) for r in good]
-    detail = f"모든 사진이 맞는 H_MIN {min(values):g} ~ {max(values):g} mm" if values else "모든 사진이 맞는 H_MIN이 없다. README 실습 2 「장면 과제: H_MIN 다시 정하기」의 참고를 본다"
+    detail = f"모든 사진이 맞는 H_MIN {min(values):g} ~ {max(values):g} mm" if values else "모든 사진이 맞는 H_MIN이 없다. README 실습 2 「실물 측정: H_MIN 다시 정하기」의 참고를 본다"
     check("hmin_sweep.csv", True, detail)
 
 
@@ -209,8 +209,8 @@ def lab2():
     print("실습 2")
     check_export_report()
     check_hmin_sweep()
-    check_note("실습 2 뺀 사진", "장면 과제: 뺀 사진 열어 보기", (r"s\d+", "사진 이름(s005 같은)"))
-    check_note("실습 2 H_MIN", "장면 과제: H_MIN 다시 정하기", (r"\d", "범위·지금 값의 숫자"))
+    check_note("실습 2 뺀 사진", "실물 측정: 뺀 사진 열어 보기", (r"s\d+", "사진 이름(s005 같은)"))
+    check_note("실습 2 H_MIN", "실물 측정: H_MIN 다시 정하기", (r"\d", "범위·지금 값의 숫자"))
 
 
 def lab3():
@@ -243,7 +243,7 @@ def lab3():
             last[name] = logged[-1]
     if len(last) == 3:
         print("      마지막 손실: " + ", ".join(f"{k} {v:.3f}" for k, v in last.items()))
-    check_note("실습 3 짝", "장면 과제: 헷갈릴 클래스 짝", (pair_pattern(), "클래스 두 개(이름이나 번호)"))
+    check_note("실습 3 짝", "실물 측정: 헷갈릴 클래스 짝", (pair_pattern(), "클래스 두 개(이름이나 번호)"))
 
 
 def lab4():
@@ -269,7 +269,7 @@ def lab4():
     check("error_cases.csv", has, hint(has, "results 폴더 이름일 때 python 3b_per_class.py를 실행하면 만들어진다. 이미 있으면 덮어쓰지 않는다"))
     check_experiment("leak", "split", "leak", "leak split=leak")
     check_experiment("tv", "split", "trainval", "tv split=trainval")
-    check_note("실습 4 틀린 검출", "장면 과제: 틀린 검출 실물 비교", (r"s\d+", "사진 이름(s014 같은)"))
+    check_note("실습 4 틀린 검출", "실물 측정: 틀린 검출 실물 비교", (r"s\d+", "사진 이름(s014 같은)"))
 
 
 def check_curve(found):
@@ -321,11 +321,11 @@ def lab5():
     swept = "0.3" in found and "0.9" in found
     detail = hint(back, "detector.py의 `SCORE_MIN =` 줄을 0.5로 고친다") or hint(swept, "results_0.3과 results_0.9를 만든 뒤 SCORE_MIN을 0.5로 되돌린다")
     check("detector.py의 SCORE_MIN을 0.5로 되돌렸다", back and swept, detail, "범위 밖" if not back else "없음")
-    check_note("실습 5 문턱", "장면 과제: 정밀도와 재현율", (r"s\d+", "사진 이름(s014 같은)"))
+    check_note("실습 5 문턱", "실물 측정: 정밀도와 재현율", (r"s\d+", "사진 이름(s014 같은)"))
     check_curve(found)
     check_text_file("score_pick.txt", "python 5_score_curve.py target=번호", "score_pick.txt (고른 SCORE_MIN)")
     check_text_file("detect_time.txt", "python 5_score_curve.py", "detect_time.txt (사진 한 장 추론 시간)")
-    check_note("실습 5 목표", "장면 과제: 목표 클래스의 문턱 정하기", (r"0\.\d", "SCORE_MIN 값(0.8 같은)"))
+    check_note("실습 5 목표", "실물 측정: 목표 클래스의 문턱 정하기", (r"0\.\d", "SCORE_MIN 값(0.8 같은)"))
     check_experiment("mis", "mislabel", None, "mis mislabel=0.2")
     check_experiment("drop", "drop", None, "drop drop=번호")
     check_compare()
