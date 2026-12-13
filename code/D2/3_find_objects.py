@@ -2,7 +2,7 @@
 
 실행: python 3_find_objects.py   (1_capture_pair.py를 먼저 실행한다)
 연습: python 3_find_objects.py sample   (카메라 없이. python 0_make_sample.py가 만든 captures/sample의 연습 영상을 쓰고, 결과도 captures/sample 폴더에 쓴다)
-결과: 터미널에 물체 표와 열기 전·후 마스크 칸 수, captures/mask.png(열기 뒤), captures/mask_raw.png(H_MIN만 적용한 열기 전), captures/objects.png, captures/objects.json. 아무 키나 누르면 창이 닫힌다
+결과: 터미널에 물체 표와 opening 전·후 마스크 칸 수, captures/mask.png(opening 뒤), captures/mask_raw.png(H_MIN만 적용한 opening 전), captures/objects.png, captures/objects.json. 아무 키나 누르면 창이 닫힌다
 - 실행할 때마다 H_MIN, MIN_AREA, 찾은 개수를 captures/threshold_log.csv 끝에 덧붙인다.
 - 이름을 붙여 실행하면(python 3_find_objects.py center 또는 edge) 물체 표를 captures/objects_center.json이나 objects_edge.json에, 그림을 objects_center.png나 objects_edge.png에 저장한다. threshold_log.csv, mask.png, mask_raw.png, objects.png, objects.json은 건드리지 않는다.
 - 연습(sample)은 위 파일을 모두 captures/sample 폴더 안에 쓰고, 실제 captures 파일은 건드리지 않는다. sample과 center(또는 edge)를 함께 줄 수도 있다.
@@ -23,7 +23,7 @@ from submit import PLACED_COUNT
 
 H_MIN = 5.0  # mm. 바닥보다 이만큼 넘게 높으면 물체로 본다
 MIN_AREA = 500  # px. 이보다 작은 덩어리는 버린다
-KERNEL = np.ones((5, 5), np.uint8)  # 작은 점 지우기(열기)에 쓰는 5×5 네모. 이보다 작은 점이 지워진다
+KERNEL = np.ones((5, 5), np.uint8)  # 작은 점 지우기(opening)에 쓰는 5×5 네모. 이보다 작은 점이 지워진다
 
 
 def long_side_angle(w: float, h: float, angle: float) -> float:
@@ -166,8 +166,8 @@ def main() -> None:
 
     objects, mask = find_objects(floor, depth)
     valid = np.isfinite(floor) & np.isfinite(depth) & (floor > 0) & (depth > 0)
-    raw = (np.where(valid, floor - depth, 0) > H_MIN).astype(np.uint8) * 255  # 열기 전 마스크: H_MIN만 적용했다
-    print(f"열기 전 마스크 {int((raw > 0).sum())} px, 열기 뒤 {int((mask > 0).sum())} px")
+    raw = (np.where(valid, floor - depth, 0) > H_MIN).astype(np.uint8) * 255  # opening 전 마스크: H_MIN만 적용했다
+    print(f"opening 전 마스크 {int((raw > 0).sum())} px, opening 뒤 {int((mask > 0).sum())} px")
     print(f"찾은 물체: {len(objects)}개  (H_MIN={H_MIN} mm, MIN_AREA={MIN_AREA} px)")
     print(" #      u      v   Z(mm)  높이(mm)  각도(°)  면적(px)")
     for i, o in enumerate(objects):

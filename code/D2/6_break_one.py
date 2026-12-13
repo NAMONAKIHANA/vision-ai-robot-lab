@@ -45,7 +45,7 @@ CASES = {
     "floor_object": "바닥을 찍을 때 가장 큰 물체가 이미 놓여 있었다",
     "flat_floor": "바닥 사진 대신 「바닥은 평평하다」며 한 값(중앙값)을 쓴다",
 }
-STAGES = ["유효 픽셀 비율", "바닥 노이즈", "H_MIN 마스크 칸", "열기 뒤 칸", "덩어리 수", "찾은 개수", "높이 중앙값"]
+STAGES = ["유효 픽셀 비율", "바닥 노이즈", "H_MIN 마스크 칸", "opening 뒤 칸", "덩어리 수", "찾은 개수", "높이 중앙값"]
 
 
 def floor_pixels(height: np.ndarray, valid: np.ndarray) -> np.ndarray:
@@ -149,7 +149,7 @@ def run_case(case: str, floor: np.ndarray, depth: np.ndarray, base: dict, seed: 
         return
     print(f"\n[{case}] {CASES[case]}")
     print(f"{'단계':<14}{'기준':>10}{'고장':>10}  판단")
-    values = [("valid_pct", "유효 픽셀 비율"), ("noise_p99_mm", "바닥 노이즈"), ("mask_px", "H_MIN 마스크 칸"), ("open_px", "열기 뒤 칸"),
+    values = [("valid_pct", "유효 픽셀 비율"), ("noise_p99_mm", "바닥 노이즈"), ("mask_px", "H_MIN 마스크 칸"), ("open_px", "opening 뒤 칸"),
               ("blobs", "덩어리 수"), ("count", "찾은 개수")]
     for (key, label), flag in zip(values, flags):
         print(f"{label:<14}{base[key]:>10}{now[key]:>10}  {'달라짐' if flag else '같음'}")
