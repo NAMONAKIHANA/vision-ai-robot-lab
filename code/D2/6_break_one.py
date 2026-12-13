@@ -6,7 +6,7 @@
       python 6_break_one.py guess tilt   (blind로 본 고장을 맞혀 본다. 맞든 틀리든 정답 고장과 크기, 시드를 알려 준다)
       python 6_break_one.py blind 7   (시드를 직접 주면 같은 고장·크기가 다시 나온다)
 연습: 위 명령 끝에 sample을 붙인다(captures/sample의 연습 영상을 쓰고 결과도 거기에 쓴다)
-결과: 터미널에 단계별 표, captures/break_<이름>_mask.png, captures/failure_log.csv(고장 한 가지당 한 줄, 다시 실행하면 그 줄을 바꾼다)
+결과: 터미널에 단계별 표, captures/break_<이름>_mask.png, captures/break_base_mask.png(고장 없는 기준 마스크), captures/failure_log.csv(고장 한 가지당 한 줄, 다시 실행하면 그 줄을 바꾼다)
 - 기준(고장 없음)은 3_find_objects.py의 H_MIN, MIN_AREA로 찾은 결과다. 단계 비교는 기준과 25% 넘게 달라지면 「달라짐」이다.
   단, 유효 픽셀 비율은 기준의 3% 이상이거나 3%p 이상 달라지면 「달라짐」이다(둘 중 작은 쪽). 바닥 노이즈는 물체가 없는 바닥 픽셀 전부로 잰다.
 - blind의 크기 범위는 BLIND_RANGES다. 이름 지정 실행(all, sheet …)은 맨 위 상수 값 그대로다.

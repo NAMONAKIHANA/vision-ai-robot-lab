@@ -478,7 +478,7 @@ python 5_mm_error.py
 python 6_break_one.py all
 ```
 
-3. 고장마다 「먼저 달라진 단계」와 「찾은 개수」를 읽는다. 결과는 captures/failure_log.csv에 한 줄씩 남고, 마스크 그림은 captures/break_<이름>_mask.png로 저장된다. 아래 두 경우가 어느 고장인지 failure_log.csv의 `case` 열에서 찾아, 새 텍스트 파일 captures/failure_notes.txt(노트에 적어도 된다)에 이름을 한 줄씩 적는다. 이 메모는 `submit.py`가 보지 않고 강사가 조를 돌며 본다. 강사가 연습 영상 결과로 설명한다.
+3. 고장마다 「먼저 달라진 단계」와 「찾은 개수」를 읽는다. 결과는 captures/failure_log.csv에 한 줄씩 남고, 마스크 그림은 captures/break_<이름>_mask.png로, 고장 없는 기준 마스크는 captures/break_base_mask.png로 저장된다. 두 그림을 나란히 열어 보면 어디가 달라졌는지 보인다. 아래 두 경우가 어느 고장인지 failure_log.csv의 `case` 열에서 찾아, 새 텍스트 파일 captures/failure_notes.txt(노트에 적어도 된다)에 이름을 한 줄씩 적는다. 이 메모는 `submit.py`가 보지 않고 강사가 조를 돌며 본다. 강사가 연습 영상 결과로 설명한다.
 
 - 개수는 그대로인데 높이(mm)가 틀린 고장 (연습 영상: `flat_floor`, 3개인데 높이 9.0 34.6 15.8)
 - 바닥 노이즈가 거의 안 변했는데 개수가 틀린 고장 (연습 영상: `floor_object`, 바닥 노이즈 0.07 mm 그대로, 2개)
@@ -491,7 +491,7 @@ python 6_break_one.py all
 
 1. `python 6_break_one.py blind`를 실행한다. 시드(고장과 크기를 뽑는 숫자)를 주지 않으면 실행 시각으로 정해져 고장과 크기가 매번 달라진다. 화면에는 기준 줄, `시드 N` 줄, 찾은 개수와 높이, 유효 픽셀 %와 바닥 노이즈 99%, captures/break_blind_mask.png만 나온다. 어느 고장인지와 크기는 안 나온다. captures/blind_case.txt에 정답이 JSON 한 줄로 들어 있으므로 열지 않는다. 같은 문제를 다시 보려면 출력의 시드를 붙여 `python 6_break_one.py blind 11`처럼 실행한다.
 
-2. 아래 표 순서로 후보를 좁힌다. `python 6_break_one.py sheet`처럼 후보를 하나씩 돌려 개수와 높이를 견주어도 된다. 마스크 그림(break_blind_mask.png)은 열기를 거친 마스크이고 흰 칸이 물체로 본 곳이다. 기준은 개수 3개, 높이 25.0 39.6 15.5, 유효 픽셀 96.9%, 바닥 노이즈 0.07 mm다.
+2. 아래 표 순서로 후보를 좁힌다. `python 6_break_one.py sheet`처럼 후보를 하나씩 돌려 개수와 높이를 견주어도 된다. 마스크 그림(break_blind_mask.png)은 열기를 거친 마스크이고 흰 칸이 물체로 본 곳이다. 고장 없는 break_base_mask.png와 견준다. 기준은 개수 3개, 높이 25.0 39.6 15.5, 유효 픽셀 96.9%, 바닥 노이즈 0.07 mm다.
 
 | 먼저 볼 것 | 이렇게 나오면 | 고장 |
 |---|---|---|
