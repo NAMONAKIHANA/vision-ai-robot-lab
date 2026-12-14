@@ -21,10 +21,6 @@ CLASS_COUNT = None
 TARGET_PER_CLASS = None
 # 실습 1: 자로 잰 클래스별 물체 높이 (mm). D2 실습 2처럼 잰다. {클래스 번호: 높이}, 예: {1: 52, 2: 30}
 CLASS_HEIGHT_MM = {}
-# 실습 1: 높이 말고 클래스를 구별할 단서. {클래스 번호: "단서"}, 예: {1: "빨간색, 네모", 2: "파란색, 동그라미"}
-CLASS_CUE = {}
-# 실습 1: 제외 규칙에 더한 우리 조 규칙 (없으면 비워 둔다). 문자열 목록, 예: ["높이 20 mm 아래 피규어 조각"]
-EXTRA_RULES = []
 # 실습 2: 한 장에 놓은 물체 수 (개)
 OBJECTS_PER_SHOT = None
 # 실습 2: 한 장에 놓은 수가 위와 다른 사진만 {사진 번호: 개수}, 예: {6: 8}
@@ -141,12 +137,12 @@ def morning():
 
 
 def lab1():
-    print("실습 1. 라벨 기준서 쓰기")
+    print("실습 1. 클래스 정하기와 촬영 준비")
     table = class_table()
     named = {n: name for n, name in table.items() if name}
     problems = classes_problems(table, named)
     check("3_label_blobs.py CLASSES 이름", not problems, ". ".join(problems))
-    heights, cues = as_dict(CLASS_HEIGHT_MM), as_dict(CLASS_CUE)
+    heights = as_dict(CLASS_HEIGHT_MM)
     low = max(find_const("H_MIN") or 1, find_const("OBJ_MIN_H") or 0)  # D3는 H_MIN과 OBJ_MIN_H보다 낮은 물체를 찾지 않는다
     for n in class_numbers():
         h = heights.get(n)
@@ -157,10 +153,6 @@ def lab1():
         else:
             hint = ""
         check_ruler(f"CLASS_HEIGHT_MM[{n}] 클래스 {n} 높이", h, low, 500, detail=hint)
-        cue = cues.get(n)
-        check(f"CLASS_CUE[{n}] 클래스 {n} 구별 단서", isinstance(cue, str) and bool(cue.strip()), "" if cue else f"맨 위 CLASS_CUE에 {n}: \"색, 모양\"을 넣는다")
-    used = [str(c).strip() for c in cues.values() if isinstance(c, str) and c.strip()]
-    check("CLASS_CUE 단서가 클래스마다 다르다", bool(used) and len(set(used)) == len(used), todo="두 클래스의 단서가 같은 말이다. 색이나 모양으로 구별되게 고친다" if used else "CLASS_CUE에 단서를 먼저 넣는다")
 
 
 def pair_count():

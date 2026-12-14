@@ -3,7 +3,7 @@
 연습: python 3_label_blobs.py sample   (python 2_crop_blobs.py sample로 만든 captures/sample/blobs의 contour를 captures/sample/labels, excluded로 옮긴다)
 조작 (영상 창을 한 번 클릭한 뒤 누른다):
   1~9  그 번호 클래스로 옮긴다 (labels/번호_이름/)
-  x    라벨 기준서의 제외 규칙에 해당한다 (excluded/)
+  x    제외 규칙에 해당한다 (excluded/)
   z    바로 전에 옮긴 contour를 되돌린다
   q    끝낸다. 다시 실행하면 남은 contour부터 이어 한다
 창 위쪽 글자: 파일 이름, 남은 개수(left), 높이(h, mm). edge가 보이면 화면 가장자리에 닿은 contour다.
@@ -16,7 +16,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-# TODO(고치기): 라벨 기준서의 클래스 표대로 번호와 이름을 적는다. 클래스 수만큼 줄을 늘리거나 줄인다.
+# TODO(고치기): 정한 클래스 표대로 번호와 이름을 적는다. 클래스 수만큼 줄을 늘리거나 줄인다.
 CLASSES = {
     1: "____",
     2: "____",
@@ -63,7 +63,7 @@ def print_counts() -> None:
 
 def main() -> None:
     if any("____" in name for name in CLASSES.values()):
-        raise SystemExit("3_label_blobs.py 맨 위 CLASSES를 라벨 기준서의 클래스 표대로 채우세요.")
+        raise SystemExit("3_label_blobs.py 맨 위 CLASSES를 정한 클래스 표대로 채우세요.")
     targets = {str(k): LABEL_DIR / f"{k}_{name}" for k, name in CLASSES.items()}
     targets["x"] = EXCLUDE_DIR
     for d in targets.values():

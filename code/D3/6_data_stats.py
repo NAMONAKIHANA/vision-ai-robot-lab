@@ -137,7 +137,7 @@ def main() -> None:
     for a, b in combinations(heights, 2):
         d = separation(heights[a], heights[b])
         pairs[f"{a} / {b}"] = None if math.isinf(d) else round(d, 2)
-        note = f"  d가 {D_MIN:g}보다 작다. 높이만으로는 못 가르니 CLASS_CUE의 단서가 있어야 한다" if d < D_MIN else ""
+        note = f"  d가 {D_MIN:g}보다 작다. 높이만으로는 못 가르니 색이나 모양으로 구별해야 한다" if d < D_MIN else ""
         print(f"   {a} / {b}: d = {d:.1f}{note}")
 
     out_dir = WORK_DIR / "review"
