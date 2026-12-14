@@ -25,10 +25,9 @@ FLOOR_KEYS = [("left_top", "왼쪽 위"), ("right_top", "오른쪽 위"), ("cent
 FLOOR_NAMES = {f"{key}_mm": name for key, name in FLOOR_KEYS}
 EXPERIMENTS = "abcdefgh"
 HEIGHT_WARN_MM = 5  # 높이 오차가 이보다 크면 다시 재라고 알린다 (통과 여부는 바꾸지 않는다)
-# 실물 측정: 이름 → 놓은 개수 (stack, shadow, stand는 --ref 필요 여부도)
+# 실물 측정: 이름 → 놓은 개수 (stack, shadow, stand, sheet_thin, many는 시간이 남는 조만 하고 검사하지 않는다)
 GAP_SCENES = {"gap0": 2, "gap10": 2, "gap15": 2, "gap20": 2}
-STACK_SCENES = {"stack": (2, True), "shadow": (2, False), "stand": (1, True)}
-LIGHT_SCENES = {"sheet_thin": 2, "sheet_thick": 2, "shine": 2}
+LIGHT_SCENES = {"sheet_thick": 2, "shine": 2}
 missing = []
 
 
@@ -120,10 +119,10 @@ def center_edge_ruler():
     return max(heights) if heights else None
 
 
-def check_scene(task, need, ref_needed, how_shoot, observe=False):
-    """실물 측정 한 줄: scene_runs.csv의 줄, 그림, 놓은 개수, --ref. observe가 True면 찾은 개수가 달라도 막지 않고 알린다."""
+def check_scene(task, need, how_shoot):
+    """실물 측정 한 줄: scene_runs.csv의 줄, 그림, 놓은 개수."""
     row = scene_rows().get(task)
-    command = f"python 1_capture_pair.py로 {how_shoot}을 찍고 python 7_scene_runs.py {task} {need}{' --ref 자로 잰 높이' if ref_needed else ''}"
+    command = f"python 1_capture_pair.py로 {how_shoot}을 찍고 python 7_scene_runs.py {task} {need}"
     label = f"{task} (scene_runs.csv 줄, scene_{task}.png)"
     if row is None:
         sample = ". captures/sample의 연습 결과는 세지 않는다. 명령 끝에 sample을 붙이지 않는다" if (CAP / "sample" / "scene_runs.csv").exists() else ""
@@ -135,13 +134,8 @@ def check_scene(task, need, ref_needed, how_shoot, observe=False):
         check(label, False, f"scene_{task}.png가 없다. 다음을 다시 실행한다: {command}")
     elif expected != need:
         check(label, False, f"{detail}. 명령에 준 개수: {row.get('expected')}. {task} 장면은 물체 {need}개를 놓는다. 다시 실행한다: python 7_scene_runs.py {task} {need}")
-    elif ref_needed and num(row.get("ref_mm")) is None:
-        check(label, False, f"{detail}. --ref가 없다. 세운·쌓은 높이를 자로 재서 python 7_scene_runs.py {task} {need} --ref 높이로 다시 실행한다")
     else:
-        extra = f", 자 {row.get('ref_mm')} mm" if ref_needed else f", 빈 픽셀 아닌 칸 {row.get('valid_pct')}%"
-        differ = observe and num(row.get("count")) != expected
-        note = f". 관찰 장면이라 막지 않는다. captures/scene_{task}.png에서 어느 물체가 합쳐졌거나 사라졌는지 한 줄로 적어 둔다" if differ else ""
-        check(label, True, detail + extra + note, passed="통과(개수 다름)" if differ else "통과")
+        check(label, True, f"{detail}, 빈 픽셀 아닌 칸 {row.get('valid_pct')}%")
 
 
 def lab1():
@@ -263,15 +257,12 @@ def lab4():
         else:
             check(f"captures/objects_{name}.json (물체 1개)", False, f"물체가 {len(found) if isinstance(found, list) else '?'}개다. {how}", "범위 밖")
     for task, need in GAP_SCENES.items():
-        check_scene(task, need, False, f"틈 {task.removeprefix('gap')} mm로 놓은 장면")
-    for task, (need, ref_needed) in STACK_SCENES.items():
-        check_scene(task, need, ref_needed, {"stack": "쌓은 장면", "shadow": "높은 물체 옆에 낮은 물체를 놓은 장면", "stand": "물체를 세운 장면"}[task])
+        check_scene(task, need, f"틈 {task.removeprefix('gap')} mm로 놓은 장면")
     err = read_json(CAP / "mm_error.json")
     rows = {r.get("name") for r in err.get("rows", []) if isinstance(r, dict)} if isinstance(err.get("rows"), list) else set()
-    scene = {r.get("name") for r in err.get("scene_rows", []) if isinstance(r, dict)} if isinstance(err.get("scene_rows"), list) else set()
-    lack = [n for n in ("center", "edge") if n not in rows] + [n for n in ("stack", "stand") if n not in scene]
-    detail = "center, edge, stack, stand 행이 들어 있다" if not lack else f"{', '.join(lack)} 행이 없다. 위 항목을 먼저 통과한 뒤 python 5_mm_error.py를 다시 실행한다"
-    check("mm_error.json에 center, edge, stack, stand 행", not lack, detail)
+    lack = [n for n in ("center", "edge") if n not in rows]
+    detail = "center, edge 행이 들어 있다" if not lack else f"{', '.join(lack)} 행이 없다. 위 항목을 먼저 통과한 뒤 python 5_mm_error.py를 다시 실행한다"
+    check("mm_error.json에 center, edge 행", not lack, detail)
 
 
 def lab5():
@@ -288,12 +279,7 @@ def lab5():
     fails = sorted(CAP.glob("live_[0-9][0-9][0-9].png"))
     check("잘못 찾은 화면 live_000.png 이상 1장", bool(fails), f"{len(fails)}장" if fails else "없다. python 4_live_find.py에서 물체를 잘못 찾은 화면에 s 키를 눌러 저장한다")
     for task, need in LIGHT_SCENES.items():
-        check_scene(task, need, False, {"sheet_thin": "얇은 판을 깔고 물체를 올린 장면", "sheet_thick": "두꺼운 판을 깔고 물체를 올린 장면", "shine": "반짝이는 물체에 조명을 비춘 장면"}[task])
-    placed = num(PLACED_COUNT)
-    if placed is None:
-        check("many (scene_runs.csv 줄, scene_many.png)", False, "PLACED_COUNT가 없어 놓을 개수를 모른다. submit.py 맨 위 PLACED_COUNT에 놓은 물체 수를 넣는다")
-    else:
-        check_scene("many", int(placed) + 2, False, f"물체를 {int(placed) + 2}개 놓은 장면", observe=True)
+        check_scene(task, need, {"sheet_thick": "두꺼운 판을 깔고 물체를 올린 장면", "shine": "반짝이는 물체에 조명을 비춘 장면"}[task])
 
 
 if __name__ == "__main__":
