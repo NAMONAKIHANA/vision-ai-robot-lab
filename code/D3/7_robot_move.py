@@ -2,7 +2,7 @@
 
 연습: python 7_robot_move.py sample   연습 사진(captures/sample)과 연습 로봇. 이동 명령을 화면에 출력만 한다
       python 7_robot_move.py          우리 조 사진(captures)과 연습 로봇
-확인: python 7_robot_move.py check    실습실 로봇의 상태만 읽는다. 로봇은 움직이지 않고 펜던트 스크립트도 필요 없다
+확인: python 7_robot_move.py check    실습실 로봇의 상태만 읽는다. 로봇은 움직이지 않는다. 상태 포트가 닫힌 로봇은 펜던트에서 브리지 스크립트를 실행해야 읽는다
 실행: python 7_robot_move.py real     우리 조 사진과 실습실 로봇. 펜던트에서 브리지 스크립트를 실행해야 한다
 - 입력은 「0 0 -50」처럼 dx dy dz를 띄어 적고 Enter다. 좌표(X, Y, Z)는 프로그램이 로봇에서 읽고 계산해 화면에 보여 준다.
 - 로봇은 간 자리에 머문다. 다음 입력은 그 자리에서 다시 잰다. home을 입력하면 처음 자리로 돌아가고, q를 입력하면 끝낸다.
@@ -102,7 +102,10 @@ def show_state() -> None:
     try:
         pose = robot.tool_pose()
         print(f"끝단: X {pose.x_mm:.1f}  Y {pose.y_mm:.1f}  Z {pose.z_mm:.1f} mm  자세 {tuple(round(a, 1) for a in pose.rotation_deg)}°")
-        print("움직여도 되는 상태:", "예" if robot.estop_released() else "아니오 (비상정지, 충돌, 안전 정지 가운데 하나가 걸려 있다)")
+        if robot.sees_safety():
+            print("움직여도 되는 상태:", "예" if robot.estop_released() else "아니오 (비상정지, 충돌, 안전 정지 가운데 하나가 걸려 있다)")
+        else:
+            print("움직여도 되는 상태: 이 PC에서 알 수 없습니다. 펜던트 화면으로 확인하세요.")
     finally:
         robot.close()
 

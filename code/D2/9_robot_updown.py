@@ -2,7 +2,7 @@
 
 연습: python 9_robot_updown.py sample   연습 영상(captures/sample)과 연습 로봇. 이동 명령을 화면에 출력만 한다
       python 9_robot_updown.py          우리 조 사진(captures)과 연습 로봇
-확인: python 9_robot_updown.py check    실습실 로봇의 상태만 읽는다. 로봇은 움직이지 않고 펜던트 스크립트도 필요 없다
+확인: python 9_robot_updown.py check    실습실 로봇의 상태만 읽는다. 로봇은 움직이지 않는다. 상태 포트가 닫힌 로봇은 펜던트에서 브리지 스크립트를 실행해야 읽는다
 실행: python 9_robot_updown.py real     우리 조 사진과 실습실 로봇. 펜던트에서 브리지 스크립트를 실행해야 하고, Enter를 눌러야 움직인다
 - 물체 수는 3_find_objects.py와 같은 계산으로 센다. 사진은 1_capture_pair.py로 찍은 captures의 사진이다. 카메라는 쓰지 않는다.
 - 로봇은 X, Y와 자세를 그대로 두고 Z만 DOWN_MM만큼 내렸다가 처음 Z로 올린다. 처음 Z보다 위로, 처음 Z − DOWN_MM보다 아래로는 가지 않는다.
@@ -106,7 +106,10 @@ def show_state() -> None:
     try:
         pose = robot.tool_pose()
         print(f"끝단: X {pose.x_mm:.1f}  Y {pose.y_mm:.1f}  Z {pose.z_mm:.1f} mm  자세 {tuple(round(a, 1) for a in pose.rotation_deg)}°")
-        print("움직여도 되는 상태:", "예" if robot.estop_released() else "아니오 (비상정지, 충돌, 안전 정지 가운데 하나가 걸려 있다)")
+        if robot.sees_safety():
+            print("움직여도 되는 상태:", "예" if robot.estop_released() else "아니오 (비상정지, 충돌, 안전 정지 가운데 하나가 걸려 있다)")
+        else:
+            print("움직여도 되는 상태: 이 PC에서 알 수 없습니다. 펜던트 화면으로 확인하세요.")
     finally:
         robot.close()
 
