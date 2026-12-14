@@ -181,7 +181,7 @@ python 1_capture_pair.py
 
 4. "물체를 서로 떨어뜨려 놓고 Enter"가 나오면 물체를 놓고 Enter를 누른다. 바닥 파일이 이미 있을 때(두 번째 실행부터)는 바닥을 다시 찍지 않고 "찍을 장면대로 물체를 놓고 Enter"만 나온다. 틈 0, 쌓기처럼 붙여 놓는 장면은 그 장면대로 놓는다.
 
-5. 터미널에 바닥 depth 다섯 곳(네 구석과 가운데)이 나온다. 같은 값이 captures/floor_points.json에 저장된다. 「빈 픽셀」인 곳이 있으면 그 자리는 카메라가 depth를 못 잰 것이다. 화면에 작업대 밖이 들어왔거나 바닥이 빛을 반사하는 곳이다. 강사에게 알려 카메라 각도를 맞추거나 무광 판을 깐 뒤, captures/floor_depth.tiff를 지우고 다시 실행한다.
+5. 터미널에 바닥 depth 다섯 곳(왼쪽·오른쪽 끝 네 곳과 가운데. 화면 위아래 끝은 depth가 비는 카메라가 있어 세로 35%, 65% 자리에서 읽는다)이 나온다. 같은 값이 captures/floor_points.json에 저장된다. 「빈 픽셀」인 곳이 있으면 그 자리는 카메라가 depth를 못 잰 것이다. 화면에 작업대 밖이 들어왔거나 바닥이 빛을 반사하는 곳이다. 강사에게 알려 카메라 각도를 맞추거나 무광 판을 깐 뒤, captures/floor_depth.tiff를 지우고 다시 실행한다.
 
 6. captures 폴더에 아래 [「실행 결과」](#실행-결과)의 파일 5개가 있는지 확인한다.
 
@@ -281,7 +281,7 @@ python 2_height_map.py
 
 > 바닥 높이 범위로 실습 3에서 H_MIN을 정한다. H_MIN은 바닥 노이즈보다 크고 가장 낮은 물체보다 작아야 한다.
 
-8. 터미널에 `바닥 노이즈`도 나온다. 네 구석 바닥 칸의 |높이| 99번째 백분위수(잰 값)다. H_MIN은 이 값보다 커야 한다. 연습 영상(`sample`)은 0.07 mm가 나온다. 같은 값이 captures/height_summary.json에도 저장된다.
+8. 터미널에 `바닥 노이즈`도 나온다. 왼쪽·오른쪽 끝 네 곳 바닥 칸의 |높이| 99번째 백분위수(잰 값)다. H_MIN은 이 값보다 커야 한다. 연습 영상(`sample`)은 0.07 mm가 나온다. 같은 값이 captures/height_summary.json에도 저장된다.
 
 ### 저장되는 파일
 
@@ -618,7 +618,7 @@ python 6_break_one.py all
 
 1. 가장 높은 물체 하나만 화면 가운데에 놓고 `1_capture_pair.py`(바닥은 다시 찍지 않는다)를 실행한 뒤 `python 3_find_objects.py center`를 실행한다. 물체 표가 captures/objects_center.json에 저장된다. 이름은 `center`와 `edge`만 쓴다.
 
-2. 같은 물체를 같은 방향으로 화면 구석 가까이에 놓고 다시 한다. 이번에는 `python 3_find_objects.py edge`로 실행한다. captures/objects_edge.json에 저장된다.
+2. 같은 물체를 같은 방향으로 화면 왼쪽이나 오른쪽 끝 가까이에 놓고(위아래 끝은 depth가 비는 카메라가 있다) 다시 한다. 이번에는 `python 3_find_objects.py edge`로 실행한다. captures/objects_edge.json에 저장된다.
 
 `3_find_objects.py center`와 `edge`는 가운데와 가장자리의 높이·각도·면적을 물체 표로 출력한다. `objects_center.json`과 `objects_edge.json`을 나란히 열어 얼마나 달라졌는지 본다. 가장자리에서는 depth가 비기 쉽고 옆면이 비스듬히 보여 값이 달라질 수 있다(강사가 설명한다).
 

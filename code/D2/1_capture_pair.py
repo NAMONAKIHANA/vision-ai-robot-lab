@@ -4,7 +4,7 @@
 - 카메라 설정(3D 노출, 표면 평활화)은 바꾸지 않는다. 지금 값을 읽어 captures/camera_setting.json에 기록만 한다.
 - captures/floor_depth.tiff가 없으면 빈 작업대를 먼저 찍고, 이어서 물체 장면을 찍는다
 - 있으면 물체 장면만 찍는다 (찍어 둔 바닥을 계속 쓴다)
-- 실행할 때마다 바닥 depth를 네 구석과 가운데에서 출력하고 captures/floor_points.json에 저장한다.
+- 실행할 때마다 바닥 depth를 왼쪽·오른쪽 끝 네 곳과 가운데에서 출력하고 captures/floor_points.json에 저장한다.
   다섯 곳의 최대 - 최소도 출력한다.
 카메라나 작업대가 움직였으면 captures/floor_depth.tiff를 지우고 다시 실행한다.
 결과: captures/camera_setting.json(찍은 설정), captures/floor_depth.tiff, captures/scene_color.png, captures/scene_depth.tiff, captures/floor_points.json

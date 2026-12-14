@@ -5,7 +5,7 @@
 조작: 왼쪽 클릭 = 그 점의 높이 출력, q 또는 Esc = 종료
 결과: captures/height_vis.png, captures/height_summary.json(바닥 노이즈 잰 값 포함), captures/clicks.csv (클릭할 때마다 한 줄씩 덧붙는다. 연습이면 captures/sample 폴더 안)
 - 빈칸은 t03_where.py에서 채운 줄과 같다.
-- 바닥 노이즈: 네 구석 21 x 21 칸 바닥의 |높이| 99백분위(잰 값)를 출력한다. 이 값이 H_MIN의 아래 끝이다.
+- 바닥 노이즈: 왼쪽·오른쪽 끝 네 곳의 21 x 21 칸 바닥의 |높이| 99백분위(잰 값)를 출력한다. 이 값이 H_MIN의 아래 끝이다.
 """
 
 import csv
@@ -69,7 +69,7 @@ def floor_heights(patches: dict[str, np.ndarray]) -> dict[str, float | None]:
 
 
 def floor_noise(patches: dict[str, np.ndarray]) -> float | None:
-    """네 구석 바닥 칸 높이의 절댓값 99번째 백분위(mm). 가운데는 물체가 놓일 수 있어 뺀다. 잰 픽셀이 없으면 None."""
+    """왼쪽·오른쪽 끝 네 곳 바닥 칸 높이의 절댓값 99번째 백분위(mm). 가운데는 물체가 놓일 수 있어 뺀다. 잰 픽셀이 없으면 None."""
     corners = [p for key, p in patches.items() if key != "center" and p.size]
     return float(np.percentile(np.abs(np.concatenate(corners)), 99)) if corners else None
 
@@ -118,7 +118,7 @@ def main() -> None:
     for (name, _, _), mm in zip(FLOOR_POINTS.values(), floors.values()):
         print(f"  {name}: {'빈 픽셀' if mm is None else f'{round(mm, 1) + 0.0:.1f}'}")
     measured = floor_noise(patches)
-    print("바닥 노이즈 (네 구석 |높이|의 99%)")
+    print("바닥 노이즈 (왼쪽·오른쪽 끝 네 곳 |높이|의 99%)")
     print(f"  잰 값: {'빈 픽셀' if measured is None else f'{measured:.2f} mm'} → H_MIN은 이보다 크게")
     (CAP / "height_summary.json").write_text(json.dumps({"max_height_mm": float(height.max()), "floor_height_mm": floors,
                                                          "floor_noise_p99_mm": measured}, indent=2))
