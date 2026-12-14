@@ -7,6 +7,7 @@
 - 입력은 「0 0 -50」처럼 dx dy dz를 띄어 적고 Enter다. 좌표(X, Y, Z)는 프로그램이 로봇에서 읽고 계산해 화면에 보여 준다.
 - 로봇은 간 자리에 머문다. 다음 입력은 그 자리에서 다시 잰다. home을 입력하면 처음 자리로 돌아가고, q를 입력하면 끝낸다.
 - 한 번에 가는 거리는 STEP_MAX_MM(50 mm)까지, 처음 자리에서는 RANGE_MAX_MM(100 mm)까지다. 넘는 입력은 움직이지 않고 다시 묻는다.
+- 실습실 로봇(real)은 움직이기 전에 목표 자리를 보여 주고 한 번 더 묻는다. y를 입력해야 움직인다.
 - 처음 자리는 사진을 찍은 자리다. 실습실 로봇은 captures/robot_start.json에 적어 두고 다음 실행에도 쓴다. 빈 작업대를 다시 찍으면 새로 잡는다.
 - 가장 최근 사진에서 가장 높은 물체를 찾아, 목표 자리에서 카메라와 물체 사이가 CLEAR_MM보다 가까우면 움직이지 않는다.
 - 이동은 ../D6/robot_io.py의 move_to()를 거친다. 비상정지, 범위, 속도, 제한 시간 검사에 걸리면 움직이지 않고 멈춘다.
@@ -164,16 +165,20 @@ def limits_between(now, target):
     )
 
 
-def move(robot, target) -> None:
-    """지금 자리에서 target으로 한 번 간다."""
+def move(robot, target) -> bool:
+    """지금 자리에서 target으로 한 번 간다. 실습실 로봇은 먼저 확인을 받고, 취소하면 False."""
     now = robot.tool_pose()
     step = math.dist(xyz(now), xyz(target))
     print(f"목표 자리 X {target.x_mm:.1f} Y {target.y_mm:.1f} Z {target.z_mm:.1f}, 가는 거리 {step:.1f} mm, 예상 {step / SPEED_MM_S:.1f} s")
+    if REAL and not confirmed():
+        print("취소했습니다. 로봇은 움직이지 않았습니다.")
+        return False
     began = time.monotonic()
     rio.move_to(robot, limits_between(now, target), target, SPEED_MM_S)
     took = time.monotonic() - began
     now = robot.tool_pose()
     print(f"도착: X {now.x_mm:.1f} Y {now.y_mm:.1f} Z {now.z_mm:.1f}, 걸린 시간 {took:.1f} s")
+    return True
 
 
 def go_home(robot, first) -> None:
@@ -189,7 +194,16 @@ def go_home(robot, first) -> None:
     count = math.ceil(away / STEP_MAX_MM)
     for i in range(1, count + 1):
         left = 1 - i / count  # 남은 거리의 비율
-        move(robot, pose_at(first, (now.x_mm - first.x_mm) * left, (now.y_mm - first.y_mm) * left, (now.z_mm - first.z_mm) * left))
+        if not move(robot, pose_at(first, (now.x_mm - first.x_mm) * left, (now.y_mm - first.y_mm) * left, (now.z_mm - first.z_mm) * left)):
+            return
+
+
+def confirmed() -> bool:
+    """실습실 로봇을 움직이기 전에 한 번 더 묻는다. y만 「예」다."""
+    try:
+        return input("이 자리로 움직이려면 y를 입력하고 Enter. 그 밖의 입력은 취소 > ").strip().lower() == "y"
+    except EOFError:
+        return False
 
 
 def ask() -> str:
@@ -205,7 +219,7 @@ def jog(robot, room: float) -> None:
     print(f"처음 자리 X {first.x_mm:.1f} Y {first.y_mm:.1f} Z {first.z_mm:.1f} mm")
     print(f"옮길 거리 dx dy dz를 mm로 띄어 적고 Enter. 예: 0 0 -50. 한 번에 {STEP_MAX_MM:g} mm까지. home = 처음 자리로, q = 끝내기")
     if REAL:
-        print("Enter를 누르면 로봇이 바로 움직입니다. 로봇 둘레에서 손을 빼고, 한 명이 펜던트 비상정지에 손을 올리세요.")
+        print("값을 입력하면 목표 자리를 보여 주고 한 번 더 묻습니다. y를 입력하면 로봇이 움직입니다. 로봇 둘레에서 손을 빼고, 한 명이 펜던트 비상정지에 손을 올리세요.")
     while True:
         now = robot.tool_pose()
         print(f"지금 자리 X {now.x_mm:.1f} Y {now.y_mm:.1f} Z {now.z_mm:.1f}")
