@@ -20,8 +20,8 @@ import numpy as np
 SAVE_DIR = Path("captures")
 FLOOR = SAVE_DIR / "floor_depth.tiff"
 # 바닥 depth를 읽을 다섯 곳. (세로, 가로) 위치를 화면 크기의 비율로 적었다
-POINTS = {"왼쪽 위": (0.05, 0.05), "오른쪽 위": (0.05, 0.95), "가운데": (0.5, 0.5),
-          "왼쪽 아래": (0.95, 0.05), "오른쪽 아래": (0.95, 0.95)}
+POINTS = {"왼쪽 위": (0.35, 0.05), "오른쪽 위": (0.35, 0.95), "가운데": (0.5, 0.5),
+          "왼쪽 아래": (0.65, 0.05), "오른쪽 아래": (0.65, 0.95)}
 # floor_points.json에 쓰는 이름. POINTS와 같은 순서다
 POINT_KEYS = ("left_top", "right_top", "center", "left_bottom", "right_bottom")
 

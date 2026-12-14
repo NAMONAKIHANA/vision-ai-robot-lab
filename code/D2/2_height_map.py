@@ -25,8 +25,8 @@ SCENE_PATH = CAP / "scene_depth.tiff"
 CLICKS_PATH = CAP / "clicks.csv"
 TOP_MIN_MM = 10.0  # 높이 맵 색 범위 위쪽 끝의 최솟값(mm). height_to_color 설명 참고
 # 바닥 높이를 읽을 다섯 곳. 이름: (한글 이름, 세로 비율, 가로 비율). 1_capture_pair.py와 같은 자리다
-FLOOR_POINTS = {"left_top": ("왼쪽 위", 0.05, 0.05), "right_top": ("오른쪽 위", 0.05, 0.95), "center": ("가운데", 0.5, 0.5),
-                "left_bottom": ("왼쪽 아래", 0.95, 0.05), "right_bottom": ("오른쪽 아래", 0.95, 0.95)}
+FLOOR_POINTS = {"left_top": ("왼쪽 위", 0.35, 0.05), "right_top": ("오른쪽 위", 0.35, 0.95), "center": ("가운데", 0.5, 0.5),
+                "left_bottom": ("왼쪽 아래", 0.65, 0.05), "right_bottom": ("오른쪽 아래", 0.65, 0.95)}
 
 
 def make_height(floor: np.ndarray, depth: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
