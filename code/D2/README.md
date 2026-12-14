@@ -319,7 +319,7 @@ python 2_height_map.py
 | 왜 하나 | 높이가 H_MIN보다 크고 면적이 MIN_AREA보다 큰 덩어리를 물체로 센다. 개수가 맞는 값은 범위라서 양 끝을 찾고 가운데를 우리 조 값으로 정한다. 이 값은 D3로 넘어간다. 이어서 높이 오차 표를 만들고(D5\~D9도 같은 형식), 고장 실험으로 개수·높이가 틀릴 때 어느 단계부터 어긋나는지 찾는 순서를 익힌다. 개수가 맞아도 높이는 틀릴 수 있다 |
 | 할 일 | t05 → t09 → `3_find_objects.py` → 실물 측정(H_MIN, MIN_AREA 범위) → `5_mm_error.py` → `python submit.py` → 시간이 남으면 `6_break_one.py all`, 실물 측정(고장 맞히기) |
 | 채울 빈칸 | t05\~t09 한 줄씩, `3_find_objects.py` 2곳(t05, t09와 같다), `5_mm_error.py` 2곳(t13과 같은 계산, 변수 이름은 `measured`, `ref`), `6_break_one.py` 2곳 |
-| 넣을 값 | `submit.py`의 `PLACED_COUNT`(우리 조가 놓은 물체 수), `3_find_objects.py` 맨 위 `H_MIN`·`MIN_AREA`(우리 조 값), captures/failure_notes.txt에 고장 이름 2줄 |
+| 넣을 값 | `submit.py`의 `PLACED_COUNT`(우리 조가 놓은 물체 수), `3_find_objects.py` 맨 위 `H_MIN`·`MIN_AREA`(우리 조 값). 고장 실험을 한 조만 captures/failure_notes.txt에 고장 이름 2줄 |
 
 | 순서 | 파일 | 난이도 | 빈칸 | 진행 체크포인트 |
 |---|---|---|---|---|
