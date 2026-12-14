@@ -33,6 +33,7 @@ REPEAT = 2  # 몇 바퀴 돌까
 SPEED_MM_S = 20.0  # 이동 속도 (mm/s)
 SPEED_MAX_MM_S = 20.0  # 속도 상한. SPEED_MM_S가 이보다 크면 움직이지 않는다
 MOVE_MAX_MM = 50.0  # MOVE_X_MM, MOVE_Y_MM의 크기 상한
+DOWN_MAX_MM = 50.0  # DOWN_MM 상한. 사진이 옛것이어도 이보다 더 내려가지 않는다
 REPEAT_MAX = 5  # REPEAT 상한
 TIMEOUT_S = 15.0  # 한 번 이동이 이 시간 안에 끝나지 않으면 멈춘다
 CLEAR_MM = 200.0  # 가장 낮게 내려갔을 때 카메라와 가장 높은 물체 사이에 남아야 하는 거리 (mm)
@@ -64,6 +65,8 @@ rio = load_robot_io()
 
 def check_settings() -> None:
     """맨 위 값이 상한 안인지 본다. 걸리면 움직이지 않는다."""
+    if not 0 < DOWN_MM <= DOWN_MAX_MM:
+        raise SystemExit(f"DOWN_MM은 0보다 크고 {DOWN_MAX_MM:g} mm 이하로 씁니다.")
     if max(abs(MOVE_X_MM), abs(MOVE_Y_MM)) > MOVE_MAX_MM:
         raise SystemExit(f"MOVE_X_MM, MOVE_Y_MM은 ±{MOVE_MAX_MM:g} mm 안에서만 씁니다.")
     if MOVE_X_MM == 0 and MOVE_Y_MM == 0:

@@ -31,6 +31,7 @@ TIMEOUT_S = 15.0  # 한 번 이동이 이 시간 안에 끝나지 않으면 멈�
 MAX_COUNT = 10  # 물체가 이보다 많이 잡히면 잘못 찾은 것으로 보고 움직이지 않는다
 CLEAR_MM = 200.0  # 가장 낮게 내려갔을 때 카메라와 가장 높은 물체 사이에 남아야 하는 거리 (mm)
 XY_TOL_MM = 1.0  # X, Y는 처음 자리에서 이 안에만 둔다
+DOWN_MAX_MM = 50.0  # DOWN_MM 상한. 사진이 옛것이어도 이보다 더 내려가지 않는다
 
 ARGS = sys.argv[1:]
 PRACTICE = "sample" in ARGS  # 연습 영상
@@ -72,6 +73,8 @@ def count_objects() -> tuple[int, float]:
 
 def check_count(n: int, clear_mm: float) -> None:
     """움직이기 전에 물체 수와 남는 거리를 본다. 걸리면 움직이지 않는다."""
+    if not 0 < DOWN_MM <= DOWN_MAX_MM:
+        raise SystemExit(f"DOWN_MM은 0보다 크고 {DOWN_MAX_MM:g} mm 이하로 씁니다.")
     if n == 0:
         raise SystemExit("찾은 물체가 없어 움직이지 않습니다. 물체를 놓고 1_capture_pair.py로 다시 찍으세요.")
     if n > MAX_COUNT:
