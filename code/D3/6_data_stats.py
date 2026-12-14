@@ -37,7 +37,7 @@ def zone_of(u: float, v: float, cols: int, rows: int) -> int:
 
 def angle_bin(angle: float) -> int:
     """각도(−90°~90°)가 30° 칸 6개 가운데 몇 번인가. −90°는 0번, 0°는 3번이다."""
-    # TODO(빈칸 2): 각도에 90을 더해 0~180으로 만들고 30으로 나눈 몫 (t08과 같은 줄).
+    # TODO(빈칸 2): 각도에 90을 더해 0~180으로 만들고 30으로 나눈 몫 (t08과 같은 식. t08의 a가 여기서는 angle이다).
     k = ____
     return int(k) % 6  # 각도가 소수라 몫도 3.0처럼 소수로 나온다. 정수로 바꾸고, 90°(몫 6)는 0번 칸으로 보낸다
 
@@ -146,7 +146,7 @@ def main() -> None:
     result = {"practice": PRACTICE, "n": len(everything), "counts": counts, "imbalance": None if math.isinf(imbalance) else round(imbalance, 3), "zones": zones, "few_zones": few, "angle_bins": bins_by_class, "separation": pairs}
     (out_dir / "stats.json").write_text(json.dumps(result, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"저장: {(out_dir / 'stats.png').as_posix()}, {(out_dir / 'stats.json').as_posix()}")
-    print("더 찍을 때: 적은 구역에 물체를 놓고, 빈 각도 칸의 방향으로 돌리고, 가장 적은 클래스를 한 장에 더 많이 놓는다.")
+    print("더 찍을 때: 적은 구역에 물체를 놓고, 빈 각도 칸의 방향으로 돌리고, 가장 적은 클래스의 물체가 든 사진을 더 찍는다.")
 
 
 if __name__ == "__main__":

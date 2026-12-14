@@ -94,7 +94,7 @@ def main() -> None:
         raise SystemExit("조원과 같은 contour 이름이 없습니다. 같은 captures로 2_crop_blobs.py를 실행했는지 보세요.")
     # TODO(빈칸): 두 사람이 붙인 라벨이 다른 contour의 이름만 모은다. 내 라벨은 mine[name], 조원 라벨은 mate[name]이다.
     differ = [name for name in common if ____]
-    # TODO(빈칸): 일치율 po = 같게 붙인 수 ÷ 같이 라벨링한 contour 수 (t06과 같은 식)
+    # TODO(빈칸): 일치율 po = 같게 붙인 수 ÷ 같이 라벨링한 contour 수 (t06과 같은 식. 다른 contour는 differ, 같이 라벨링한 contour는 common이다)
     po = ____
     classes = sorted(set(mine.values()) - {"x"})
     unresolved = [n for n in differ if agreed.get(n, "") == "" or agreed[n] != mine[n]]
