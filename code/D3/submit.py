@@ -34,8 +34,8 @@ WORKSPACE_WIDTH_MM = None
 # 실습 2: 같은 범위의 세로 (mm)
 WORKSPACE_HEIGHT_MM = None
 
-EXTRA_SHOTS = 17  # 기본 장수에 더해 찍는 종류별 추가 사진 수
-SHOT_KINDS = ["자리", "각도", "빽빽", "어수선", "D5조건", "실패"]
+EXTRA_SHOTS = 15  # 기본 장수에 더해 찍는 종류별 추가 사진 수
+SHOT_KINDS = ["자리", "각도", "빽빽", "어수선", "D5조건"]  # 「실패」 사진 2장은 시간이 남는 조만 찍고 여기서 보지 않는다
 BLOB_DIRS = ["blobs", "labels", "excluded"]
 missing = []
 
@@ -187,7 +187,7 @@ def lab2():
     detail = ", ".join(f"{k} {kinds[k]}" for k in SHOT_KINDS if k in kinds)
     if len(tags) < EXTRA_SHOTS or absent:
         detail = f"{len(tags)}줄{f' ({detail})' if detail else ''}. shot_tags.csv에 `사진,종류,메모`로 추가 사진마다 한 줄씩 적는다. 종류는 {', '.join(SHOT_KINDS)}" + (f". 없는 종류: {', '.join(absent)}" if absent else "")
-    check(f"shot_tags.csv {EXTRA_SHOTS}줄, 종류 6가지", len(tags) >= EXTRA_SHOTS and not absent, detail)
+    check(f"shot_tags.csv {EXTRA_SHOTS}줄, 종류 {len(SHOT_KINDS)}가지", len(tags) >= EXTRA_SHOTS and not absent, detail)
 
 
 def _size_mismatch(path):
@@ -196,11 +196,6 @@ def _size_mismatch(path):
             return data["color"].shape[:2] != data["mask"].shape
     except (OSError, ValueError, KeyError):
         return True  # 못 읽는 파일은 다시 만들어야 한다
-
-
-def filled_rows(columns):
-    """fail_cases.csv에서 columns 칸이 모두 채워진 줄."""
-    return [r for r in read_csv(Path("fail_cases.csv")) if all((r.get(c) or "").strip() for c in columns)]
 
 
 def lab3():
@@ -230,7 +225,6 @@ def lab3():
     bad = [f.name for f in files if _size_mismatch(f)]
     detail = f"다른 파일 {len(bad)}개 {bad[:3]}. 2_crop_blobs.py 빈칸을 [행(y), 열(x)] 순서로 고치고 blobs 폴더를 지운 뒤 다시 실행" if bad else "덩어리 파일이 없다. python 2_crop_blobs.py를 실행한다"
     check("덩어리 color·mask 크기 일치", bool(files) and not bad, detail if not files or bad else "")
-    check("fail_cases.csv 실패 사진 2줄 (사진, 놓은 수, 덩어리 수)", len(filled_rows(["사진", "놓은 수", "덩어리 수"])) >= 2, todo="실패 사진 2장의 번호, 놓은 수, 덩어리 수를 한 줄씩 적는다. 예: 23,6,5,,")
 
 
 def lab4():
@@ -240,7 +234,6 @@ def lab4():
         check(f"클래스 {n} 폴더에 덩어리 1개 이상", d is not None and any(d.glob("*.npz")), todo=f"{d.as_posix()}에 덩어리가 없다. python 3_label_blobs.py로 {n}번 키를 누른다" if d else "3_label_blobs.py 맨 위 CLASSES에서 이 번호의 이름을 채운다")
     left = sum(shot_counts("blobs").values())
     check("blobs에 남은 덩어리 0개", Path("labels").is_dir() and left == 0, f"{left}개 남음" if left else "", todo="python 3_label_blobs.py로 이어서 라벨링한다" if left else "labels 폴더가 없다. python 3_label_blobs.py로 라벨링을 시작한다")
-    check("fail_cases.csv 실패 사진 2줄, 5칸 모두", len(filled_rows(["사진", "놓은 수", "덩어리 수", "처음 잡은 단계", "처리"])) >= 2, todo="「처음 잡은 단계」와 「처리」 칸을 채운다. 예: 23,6,5,2_crop_blobs.py 덩어리 수,x 제외")
     out = shot_counts("excluded")
     print(f"       제외 {sum(out.values())}개, 그 덩어리가 든 사진 {len(out)}장, D4에 쓸 사진 {len(shot_numbers()) - len(out)}장 / 전체 {len(shot_numbers())}장")
 
@@ -279,6 +272,15 @@ def lab5():
     check("review/label_diff.json (합의하지 않은 덩어리 0개)", ok, detail)
 
 
+def lab6():
+    print("실습 6. 데이터 통계")
+    stats = read_json(Path("review/stats.json"))
+    ok = bool(stats) and stats.get("practice") is False and stats.get("n", 0) > 0
+    detail = f"덩어리 {stats.get('n')}개, 치우침 {stats.get('imbalance')}, 적은 구역 {len(stats.get('few_zones') or [])}곳" if ok else ""
+    check("review/stats.json", ok, detail, todo="6_data_stats.py의 빈칸 4곳을 채우고 python 6_data_stats.py를 실행한다")
+    check("review/stats.png", Path("review/stats.png").exists(), todo="python 6_data_stats.py가 만든다")
+
+
 if __name__ == "__main__":
     if not Path("submit.py").exists():
         raise SystemExit("터미널이 code/D3 폴더가 아닙니다. cd code/D3로 옮긴 뒤 다시 실행하세요.")
@@ -288,4 +290,5 @@ if __name__ == "__main__":
     lab3()
     lab4()
     lab5()
+    lab6()
     print("모두 통과" if not missing else f"남은 항목 {len(missing)}개")
