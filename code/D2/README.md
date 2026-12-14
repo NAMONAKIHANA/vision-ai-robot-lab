@@ -317,7 +317,7 @@ python 2_height_map.py
 | 항목 | 내용 |
 |---|---|
 | 왜 하나 | 높이가 H_MIN보다 크고 면적이 MIN_AREA보다 큰 덩어리를 물체로 센다. 개수가 맞는 값은 범위라서 양 끝을 찾고 가운데를 우리 조 값으로 정한다. 이 값은 D3로 넘어간다. 이어서 높이 오차 표를 만들고(D5\~D9도 같은 형식), 고장 실험으로 개수·높이가 틀릴 때 어느 단계부터 어긋나는지 찾는 순서를 익힌다. 개수가 맞아도 높이는 틀릴 수 있다 |
-| 할 일 | t05 → t09 → `3_find_objects.py` → 실물 측정(H_MIN, MIN_AREA 범위) → `5_mm_error.py` → `6_break_one.py all` → 실물 측정(고장 맞히기 두 번) → `python submit.py` |
+| 할 일 | t05 → t09 → `3_find_objects.py` → 실물 측정(H_MIN, MIN_AREA 범위) → `5_mm_error.py` → `python submit.py` → 시간이 남으면 `6_break_one.py all`, 실물 측정(고장 맞히기) |
 | 채울 빈칸 | t05\~t09 한 줄씩, `3_find_objects.py` 2곳(t05, t09와 같다), `5_mm_error.py` 2곳(t13과 같은 계산, 변수 이름은 `measured`, `ref`), `6_break_one.py` 2곳 |
 | 넣을 값 | `submit.py`의 `PLACED_COUNT`(우리 조가 놓은 물체 수), `3_find_objects.py` 맨 위 `H_MIN`·`MIN_AREA`(우리 조 값), captures/failure_notes.txt에 고장 이름 2줄 |
 
@@ -331,9 +331,9 @@ python 2_height_map.py
 | 6 | `3_find_objects.py` | 5 | t05, t09와 같은 줄 | 연습 영상(`sample`)은 「찾은 물체: 3개」에 높이 25.0, 39.6, 15.5가 나온다. `mask.png`, `mask_raw.png`, `objects.png`가 생긴다 |
 | 7 | 실물 측정 | — | 아래 「실물 측정: H_MIN, MIN_AREA 범위」 | 얇은 물건을 놓고 H_MIN을 내렸을 때 `mask_raw.png`에 그 물건이 흰색으로 보인다. `threshold_log.csv`에 실행마다 한 줄이 쌓이고 마지막 줄의 개수가 놓은 개수와 같다 |
 | 8 | `5_mm_error.py` | 5 | 빈칸 2곳: 오차 줄, 평균 절대 오차 줄(둘 다 t13과 같은 계산이다. 변수 이름은 t13의 `m`, `r`이 아니라 바로 위 for 줄의 `measured`, `ref`다) | 물체마다 한 줄이 나오고 끝에 「바닥 노이즈 99%와 견주면」, 「자 눈금 0.5 mm와 견주면」 줄이 있다. 연습 영상은 「평균 절대 오차 0.53 mm, 최대 0.60 mm (#1)」이다 |
-| 9 | `6_break_one.py` | 5 | 빈칸 2곳: 판을 깐 장면 depth, 물체가 놓인 채 찍은 바닥 | `all` 출력에 기준 한 줄과 고장 6줄이 있고 고장마다 「먼저 달라진 단계」가 적힌다. `failure_log.csv`에 6줄이 쌓인다 |
-| 10 | 실물 측정 | — | 아래 「실물 측정: 고장 맞히기」 | `blind` 실행 뒤 시드·개수·높이·유효 픽셀·바닥 노이즈 줄과 `break_blind_mask.png`가 있고, `guess` 뒤 `blind_guess.txt`가 있다 |
-| 11 | 체크포인트 확인 | — | 강사가 조를 돌며 본다 | `python submit.py`의 「실습 3」 항목이 모두 「통과」다. 위 6\~10행 |
+| 9 | `6_break_one.py` (시간이 남는 조만) | 5 | 빈칸 2곳: 판을 깐 장면 depth, 물체가 놓인 채 찍은 바닥 | `all` 출력에 기준 한 줄과 고장 6줄이 있고 고장마다 「먼저 달라진 단계」가 적힌다. `failure_log.csv`에 6줄이 쌓인다 |
+| 10 | 실물 측정 (시간이 남는 조만) | — | 아래 「실물 측정: 고장 맞히기」 | `blind` 실행 뒤 시드·개수·높이·유효 픽셀·바닥 노이즈 줄과 `break_blind_mask.png`가 있고, `guess` 뒤 `blind_guess.txt`가 있다 |
+| 11 | 체크포인트 확인 | — | 강사가 조를 돌며 본다 | `python submit.py`의 「실습 3」 항목이 모두 「통과」다. 위 6\~8행 |
 
 **물체 하나가 여러 조각으로 나뉠 때**
 
@@ -574,7 +574,7 @@ python 6_break_one.py all
 
 </details>
 
-끝나면 `python submit.py`로 「실습 3」 항목이 모두 「통과」인지 본다. 개수가 맞은 H_MIN·MIN_AREA의 범위와 고장 실험 결과도 같이 나온다.
+끝나면 `python submit.py`로 「실습 3」 항목이 모두 「통과」인지 본다. 개수가 맞은 H_MIN·MIN_AREA의 범위도 같이 나온다. 고장 실험은 검사하지 않는다.
 
 ### 도전 (12분, 필수 단계를 일찍 끝낸 조만)
 
