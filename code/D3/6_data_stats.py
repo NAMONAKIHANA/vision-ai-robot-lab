@@ -1,9 +1,9 @@
-"""D3 6_data_stats — 라벨링한 덩어리를 세어 개수, 자리, 각도, 높이가 한쪽으로 치우쳤는지 본다.
+"""D3 6_data_stats — 라벨링한 contour를 세어 개수, 자리, 각도, 높이가 한쪽으로 치우쳤는지 본다.
 
 실행: python 6_data_stats.py
 연습: python 6_data_stats.py sample   (captures/sample/labels를 읽고 결과를 captures/sample/review에 저장한다)
 결과: review/stats.png (물체 자리 그림), review/stats.json
-- 제외한 덩어리가 든 사진은 D4 학습에서 통째로 빠지므로 그 사진의 덩어리는 세지 않는다.
+- 제외한 contour가 든 사진은 D4 학습에서 통째로 빠지므로 그 사진의 contour는 세지 않는다.
 - 자리: 화면을 가로 3칸, 세로 3칸의 9구역으로 나눠 구역마다 물체 중심을 센다. 구역 번호는 왼쪽 위가 0, 오른쪽 위가 2, 오른쪽 아래가 8이다.
 - 각도: 긴 변의 각도(−90°~90°)를 30° 칸 6개로 나눠 센다.
 - 높이: 클래스마다 평균과 표준편차를 내고, 두 클래스의 분리도 d = 평균 차이 ÷ 표준편차를 구한다.
@@ -49,7 +49,7 @@ def separation(a: list[float], b: list[float]) -> float:
 
 
 def load_blobs() -> dict[str, list[dict]]:
-    """클래스 폴더마다 덩어리의 사진 번호, 중심, 각도, 높이를 읽는다. 제외한 덩어리가 든 사진은 뺀다."""
+    """클래스 폴더마다 contour의 사진 번호, 중심, 각도, 높이를 읽는다. 제외한 contour가 든 사진은 뺀다."""
     label_dir = WORK_DIR / "labels"
     if not label_dir.is_dir():
         raise SystemExit(f"{label_dir.as_posix()} 폴더가 없습니다. 3_label_blobs.py{' sample을' if PRACTICE else '를'} 먼저 실행하세요.")
@@ -64,7 +64,7 @@ def load_blobs() -> dict[str, list[dict]]:
                 rows.append({"shot": int(z["shot"]), "u": float(z["u"]), "v": float(z["v"]), "angle": float(z["angle"]), "height": float(z["height_mm"])})
         blobs[d.name] = rows
     if not any(blobs.values()):
-        raise SystemExit("라벨링한 덩어리가 없습니다. 3_label_blobs.py로 라벨링을 먼저 하세요.")
+        raise SystemExit("라벨링한 contour가 없습니다. 3_label_blobs.py로 라벨링을 먼저 하세요.")
     return blobs
 
 
@@ -102,7 +102,7 @@ def main() -> None:
     everything = [b for rows_ in blobs.values() for b in rows_]
 
     counts = {name: len(rows_) for name, rows_ in blobs.items()}
-    print(f"D4에 쓸 덩어리 {len(everything)}개 (사진 {len({b['shot'] for b in everything})}장)")
+    print(f"D4에 쓸 contour {len(everything)}개 (사진 {len({b['shot'] for b in everything})}장)")
     print("1. 클래스마다 개수:", ", ".join(f"{n} {c}개" for n, c in counts.items()))
     # TODO(빈칸 4): 치우침 = 가장 많은 클래스의 개수 ÷ 가장 적은 클래스의 개수. 1이면 고르다 (t10과 같은 줄).
     imbalance = ____ if min(counts.values()) else math.inf

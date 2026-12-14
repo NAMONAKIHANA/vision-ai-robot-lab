@@ -2,7 +2,7 @@
 
 실행: python submit.py
 - 아래 변수에 칠판 값과 직접 잰 값을 숫자로 넣는다. 나머지 값은 스크립트가 captures, blobs, labels, excluded, review 폴더에 저장한 파일에서 읽는다.
-- 연습(captures/sample 폴더)으로 만든 사진과 덩어리는 세지 않는다.
+- 연습(captures/sample 폴더)으로 만든 사진과 contour는 세지 않는다.
 - 실습마다 항목이 「통과」인지 본다. 마지막 줄이 「모두 통과」면 강사에게 보여 준다.
 """
 
@@ -17,7 +17,7 @@ import numpy as np
 
 # 오늘 아침: 칠판의 클래스 수 (개)
 CLASS_COUNT = None
-# 오늘 아침: 칠판의 클래스마다 모을 목표 덩어리 수 (개)
+# 오늘 아침: 칠판의 클래스마다 모을 목표 contour 수 (개)
 TARGET_PER_CLASS = None
 # 실습 1: 자로 잰 클래스별 물체 높이 (mm). D2 실습 2처럼 잰다. {클래스 번호: 높이}, 예: {1: 52, 2: 30}
 CLASS_HEIGHT_MM = {}
@@ -83,7 +83,7 @@ def read_json(path):
 
 
 def shot_counts(folder):
-    """폴더 안 npz 파일 이름(s000_0.npz)에서 사진 이름별 덩어리 수를 센다."""
+    """폴더 안 npz 파일 이름(s000_0.npz)에서 사진 이름별 contour 수를 센다."""
     return Counter(p.name.split("_")[0] for p in Path(folder).rglob("*.npz"))
 
 
@@ -199,7 +199,7 @@ def _size_mismatch(path):
 
 
 def lab3():
-    print("실습 3. 덩어리 잘라 저장")
+    print("실습 3. contour 잘라 저장")
     decision = read_json(Path("hmin_decision.json"))
     check("hmin_decision.json", bool(decision) and decision.get("practice") is False, todo="python 2a_decide_hmin.py를 실행한다 (sample을 붙인 연습 결과는 세지 않는다)")
     after, const = decision.get("h_min_after"), find_const("H_MIN")
@@ -216,30 +216,30 @@ def lab3():
     shots = shot_numbers()
     total = sum((shot_counts(d) for d in BLOB_DIRS), Counter())
     uncut = [s for s in shots if total[f"s{s}"] == 0]
-    check("사진마다 덩어리 1개 이상", bool(shots) and not uncut, f"덩어리 없는 사진 {len(uncut)}장 {uncut[:3]}" if shots else "", todo="python 2_crop_blobs.py를 실행한다" if shots else "captures에 사진이 없다. 실습 2의 1_capture_shots.py가 먼저다")
+    check("사진마다 contour 1개 이상", bool(shots) and not uncut, f"contour 없는 사진 {len(uncut)}장 {uncut[:3]}" if shots else "", todo="python 2_crop_blobs.py를 실행한다" if shots else "captures에 사진이 없다. 실습 2의 1_capture_shots.py가 먼저다")
     if isinstance(OBJECTS_PER_SHOT, int):
         placed = as_dict(PLACED_EXCEPTIONS)
         diff = [s for s in shots if total[f"s{s}"] != placed.get(int(s), OBJECTS_PER_SHOT)]
-        print(f"       덩어리 수가 놓은 물체 수와 다른 사진 {len(diff)}장 / 전체 {len(shots)}장 {diff[:3]} (원인을 메모에 적는다. 통과 여부와 상관없다)" + (" 많으면 PLACED_EXCEPTIONS가 실제로 놓은 수와 같은지도 본다" if diff else ""))
+        print(f"       contour 수가 놓은 물체 수와 다른 사진 {len(diff)}장 / 전체 {len(shots)}장 {diff[:3]} (원인을 메모에 적는다. 통과 여부와 상관없다)" + (" 많으면 PLACED_EXCEPTIONS가 실제로 놓은 수와 같은지도 본다" if diff else ""))
     files = [f for d in BLOB_DIRS for f in Path(d).rglob("*.npz")]
     bad = [f.name for f in files if _size_mismatch(f)]
-    detail = f"다른 파일 {len(bad)}개 {bad[:3]}. 2_crop_blobs.py 빈칸을 [행(y), 열(x)] 순서로 고치고 blobs 폴더를 지운 뒤 다시 실행" if bad else "덩어리 파일이 없다. python 2_crop_blobs.py를 실행한다"
-    check("덩어리 color·mask 크기 일치", bool(files) and not bad, detail if not files or bad else "")
+    detail = f"다른 파일 {len(bad)}개 {bad[:3]}. 2_crop_blobs.py 빈칸을 [행(y), 열(x)] 순서로 고치고 blobs 폴더를 지운 뒤 다시 실행" if bad else "contour 파일이 없다. python 2_crop_blobs.py를 실행한다"
+    check("contour color·mask 크기 일치", bool(files) and not bad, detail if not files or bad else "")
 
 
 def lab4():
     print("실습 4. 라벨링")
     for n in class_numbers():
         d = class_dir(n)
-        check(f"클래스 {n} 폴더에 덩어리 1개 이상", d is not None and any(d.glob("*.npz")), todo=f"{d.as_posix()}에 덩어리가 없다. python 3_label_blobs.py로 {n}번 키를 누른다" if d else "3_label_blobs.py 맨 위 CLASSES에서 이 번호의 이름을 채운다")
+        check(f"클래스 {n} 폴더에 contour 1개 이상", d is not None and any(d.glob("*.npz")), todo=f"{d.as_posix()}에 contour가 없다. python 3_label_blobs.py로 {n}번 키를 누른다" if d else "3_label_blobs.py 맨 위 CLASSES에서 이 번호의 이름을 채운다")
     left = sum(shot_counts("blobs").values())
-    check("blobs에 남은 덩어리 0개", Path("labels").is_dir() and left == 0, f"{left}개 남음" if left else "", todo="python 3_label_blobs.py로 이어서 라벨링한다" if left else "labels 폴더가 없다. python 3_label_blobs.py로 라벨링을 시작한다")
+    check("blobs에 남은 contour 0개", Path("labels").is_dir() and left == 0, f"{left}개 남음" if left else "", todo="python 3_label_blobs.py로 이어서 라벨링한다" if left else "labels 폴더가 없다. python 3_label_blobs.py로 라벨링을 시작한다")
     out = shot_counts("excluded")
-    print(f"       제외 {sum(out.values())}개, 그 덩어리가 든 사진 {len(out)}장, D4에 쓸 사진 {len(shot_numbers()) - len(out)}장 / 전체 {len(shot_numbers())}장")
+    print(f"       제외 {sum(out.values())}개, 그 contour가 든 사진 {len(out)}장, D4에 쓸 사진 {len(shot_numbers()) - len(out)}장 / 전체 {len(shot_numbers())}장")
 
 
 def class_counts():
-    """클래스마다 덩어리 수. 제외한 덩어리가 든 사진은 D4 학습에서 통째로 빠지므로 세지 않는다."""
+    """클래스마다 contour 수. 제외한 contour가 든 사진은 D4 학습에서 통째로 빠지므로 세지 않는다."""
     out = set(shot_counts("excluded"))
     counts = {}
     for n in class_numbers():
@@ -266,17 +266,17 @@ def lab5():
         check(f"클래스 {n} 개수", enough, detail)
     diff = read_json(Path("review/label_diff.json"))
     ok = bool(diff) and diff.get("practice") is False and diff.get("n_common", 0) > 0 and diff.get("unresolved") == 0
-    detail = f"같이 라벨링한 덩어리 {diff.get('n_common')}개, 다른 덩어리 {diff.get('n_diff')}개, 합의하지 않은 덩어리 {diff.get('unresolved')}개" if diff else "python 5_compare_labels.py ../조원_D3를 실행한다 (조원 노트북의 code/D3를 복사해 온 폴더)"
+    detail = f"같이 라벨링한 contour {diff.get('n_common')}개, 다른 contour {diff.get('n_diff')}개, 합의하지 않은 contour {diff.get('unresolved')}개" if diff else "python 5_compare_labels.py ../조원_D3를 실행한다 (조원 노트북의 code/D3를 복사해 온 폴더)"
     if diff and not ok:
         detail += ". review/label_diff.csv의 합의 칸을 모두 적고 python 5_compare_labels.py ../조원_D3 apply를 실행한다"
-    check("review/label_diff.json (합의하지 않은 덩어리 0개)", ok, detail)
+    check("review/label_diff.json (합의하지 않은 contour 0개)", ok, detail)
 
 
 def lab6():
     print("실습 6. 데이터 통계")
     stats = read_json(Path("review/stats.json"))
     ok = bool(stats) and stats.get("practice") is False and stats.get("n", 0) > 0
-    detail = f"덩어리 {stats.get('n')}개, 치우침 {stats.get('imbalance')}, 적은 구역 {len(stats.get('few_zones') or [])}곳" if ok else ""
+    detail = f"contour {stats.get('n')}개, 치우침 {stats.get('imbalance')}, 적은 구역 {len(stats.get('few_zones') or [])}곳" if ok else ""
     check("review/stats.json", ok, detail, todo="6_data_stats.py의 빈칸 4곳을 채우고 python 6_data_stats.py를 실행한다")
     check("review/stats.png", Path("review/stats.png").exists(), todo="python 6_data_stats.py가 만든다")
 

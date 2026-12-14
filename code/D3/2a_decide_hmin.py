@@ -1,4 +1,4 @@
-"""D3 실습 3 — H_MIN 후보마다 우리 조 사진의 덩어리 수가 놓은 물체 수와 맞는지 세고, 맞은 사진이 가장 많은 구간의 가운데를 H_MIN으로 정한다.
+"""D3 실습 3 — H_MIN 후보마다 우리 조 사진의 contour 수가 놓은 물체 수와 맞는지 세고, 맞은 사진이 가장 많은 구간의 가운데를 H_MIN으로 정한다.
 실행: python 2a_decide_hmin.py   (code/D3 폴더에서. 2_crop_blobs.py보다 먼저 한다. captures의 사진 전체를 읽고 카메라는 쓰지 않는다)
 연습: python 2a_decide_hmin.py sample   (captures/sample 사진을 쓰고 놓은 물체 수는 6개로 본다)
 결과: hmin_decision.json (연습은 captures/sample/hmin_decision.json)
@@ -22,7 +22,7 @@ SAMPLE_PLACED = 6  # 연습 사진은 한 장에 물체 6개를 놓았다 (6번 
 
 
 def count_objects(floor, depths, h_min: float) -> list[int]:
-    """H_MIN을 h_min으로 두고 사진마다 찾은 덩어리 수."""
+    """H_MIN을 h_min으로 두고 사진마다 찾은 contour 수."""
     fo.H_MIN = h_min
     return [len(fo.find_objects(floor, depth)[0]) for depth in depths]
 
@@ -41,7 +41,7 @@ def main() -> None:
     table = []
     for h in CANDIDATES:
         counts = count_objects(floor, depths, h)
-        # TODO(빈칸): 덩어리 수 n이 그 사진에 놓은 물체 수 want와 같은 사진을 센다.
+        # TODO(빈칸): contour 수 n이 그 사진에 놓은 물체 수 want와 같은 사진을 센다.
         matches = sum(1 for n, want in zip(counts, placed) if ____)
         table.append((h, matches))
         print(f"H_MIN {h:4.1f} mm: 맞은 사진 {matches:2d}장 / {len(paths)}장  {'#' * matches}")
