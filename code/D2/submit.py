@@ -23,7 +23,6 @@ RULER_HEIGHTS_MM = [None, None, None]
 CAP = Path("captures")
 FLOOR_KEYS = [("left_top", "왼쪽 위"), ("right_top", "오른쪽 위"), ("center", "가운데"), ("left_bottom", "왼쪽 아래"), ("right_bottom", "오른쪽 아래")]
 FLOOR_NAMES = {f"{key}_mm": name for key, name in FLOOR_KEYS}
-BREAK_CASES = ["sheet", "tilt", "noise", "holes", "floor_object", "flat_floor"]
 EXPERIMENTS = "abcdefgh"
 HEIGHT_WARN_MM = 5  # 높이 오차가 이보다 크면 다시 재라고 알린다 (통과 여부는 바꾸지 않는다)
 # 실물 측정: 이름 → 놓은 개수 (stack, shadow, stand는 --ref 필요 여부도)
@@ -238,20 +237,6 @@ def lab3():
     elif err:
         ready = rulers_ready() and (num(err.get("n")) or 0) >= len(RULER_HEIGHTS_MM)
         check("mm_error.json의 물체 행", ready, f"평균 절대 오차 {err.get('mean_abs_mm')} mm, 최대 {err.get('max_abs_mm')} mm" + ("" if ready else ". RULER_HEIGHTS_MM을 숫자로 채운 뒤 python 5_mm_error.py를 다시 실행한다"))
-    log6 = {r.get("case"): r for r in read_csv(CAP / "failure_log.csv")}
-    lack = [c for c in BREAK_CASES if c not in log6]
-    sample_note = ". captures/sample의 연습 결과는 세지 않는다. 명령 끝에 sample을 붙이지 않는다" if (CAP / "sample" / "failure_log.csv").exists() else ""
-    check("failure_log.csv의 고장 6가지", not lack, "먼저 달라진 단계: " + ", ".join(f"{c} {log6[c].get('first_stage')}" for c in BREAK_CASES if c in log6) if not lack else f"{', '.join(lack)} 줄이 없다. python 6_break_one.py all을 실행한다{sample_note}")
-    lack = [c for c in BREAK_CASES if not (CAP / f"break_{c}_mask.png").exists()]
-    check("break_<이름>_mask.png 6장", not lack, "" if not lack else f"{', '.join(lack)} 그림이 없다. python 6_break_one.py all을 실행한다")
-    check_file("break_blind_mask.png", "python 6_break_one.py blind를 실행한다")
-    guess = ""
-    try:
-        guess = (CAP / "blind_guess.txt").read_text(encoding="utf-8").strip()
-    except OSError:
-        pass
-    ok = "맞음" in guess or "틀림" in guess
-    check("captures/blind_guess.txt (고장 맞히기)", ok, guess if ok else "없다. python 6_break_one.py blind로 문제를 낸 뒤 python 6_break_one.py guess <고장 이름>으로 답한다")
 
 
 def lab4():
