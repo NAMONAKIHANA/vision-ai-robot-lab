@@ -50,10 +50,21 @@ def move_to(mine_root: Path, name: str, label: str) -> None:
 
 
 def kappa(mine: dict[str, str], mate: dict[str, str], common: list[str], po: float) -> float:
-    """우연히 같을 확률 pe를 빼고 보정한 일치도 (설명 5)."""
+    """우연히 같을 확률 pe를 빼고 보정한 일치도 (설명 6)."""
     classes = {mine[n] for n in common} | {mate[n] for n in common}
     pe = sum((sum(mine[n] == c for n in common) / len(common)) * (sum(mate[n] == c for n in common) / len(common)) for c in classes)
     return (po - pe) / (1 - pe) if pe < 1 else 1.0
+
+
+def read_agreed(csv_path: Path) -> dict[str, str]:
+    """label_diff.csv의 파일 이름 → 합의 칸. Excel에서 저장하면 글자 방식이 cp949로 바뀌므로 둘 다 읽어 본다."""
+    for encoding in ("utf-8-sig", "cp949"):
+        try:
+            with csv_path.open(encoding=encoding, newline="") as f:
+                return {r["파일"]: (r["합의"] or "").strip() for r in csv.DictReader(f)}
+        except UnicodeDecodeError:
+            continue
+    raise SystemExit(f"{csv_path.as_posix()}를 읽지 못했습니다. 메모장에서 열어 「다른 이름으로 저장」의 인코딩을 UTF-8로 고쳐 저장하세요.")
 
 
 def main() -> None:
@@ -67,11 +78,12 @@ def main() -> None:
         raise SystemExit(f"{MATE_DIR.as_posix()}/labels 폴더가 없습니다. 조원 노트북의 code/D3를 복사해 온 폴더를 적었는지 보세요.")
     OUT_DIR.mkdir(exist_ok=True)
     csv_path = OUT_DIR / "label_diff.csv"
-    agreed = {}
-    if csv_path.exists():
-        with csv_path.open(encoding="utf-8-sig", newline="") as f:
-            agreed = {r["파일"]: r["합의"].strip() for r in csv.DictReader(f)}
+    agreed = read_agreed(csv_path) if csv_path.exists() else {}
     if APPLY:
+        valid = {d.name for root in (WORK_DIR, MATE_DIR) for d in (root / "labels").glob("[0-9]*_*") if d.is_dir()} | {"x"}
+        wrong = sorted({label for label in agreed.values() if label and label not in valid})
+        if wrong:
+            raise SystemExit(f"{csv_path.as_posix()}의 합의 칸에 없는 라벨이 있습니다: {', '.join(wrong)}. {', '.join(sorted(valid))} 중 하나를 글자 그대로 적으세요. 아무것도 옮기지 않았습니다.")
         for name, label in agreed.items():
             if label:
                 move_to(WORK_DIR, name, label)

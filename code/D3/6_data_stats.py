@@ -38,7 +38,8 @@ def zone_of(u: float, v: float, cols: int, rows: int) -> int:
 def angle_bin(angle: float) -> int:
     """각도(−90°~90°)가 30° 칸 6개 가운데 몇 번인가. −90°는 0번, 0°는 3번이다."""
     # TODO(빈칸 2): 각도에 90을 더해 0~180으로 만들고 30으로 나눈 몫 (t08과 같은 줄).
-    return ____
+    k = ____
+    return int(k) % 6  # 각도가 소수라 몫도 3.0처럼 소수로 나온다. 정수로 바꾸고, 90°(몫 6)는 0번 칸으로 보낸다
 
 
 def separation(a: list[float], b: list[float]) -> float:
