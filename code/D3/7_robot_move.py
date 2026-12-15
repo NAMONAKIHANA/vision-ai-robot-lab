@@ -289,10 +289,15 @@ def why_not_joint(robot, first, first_joints) -> str | None:
     if first_joints is None:
         return "처음 자리의 관절값을 모릅니다. home으로 돌아간 뒤 프로그램을 다시 실행하면 그때의 관절값을 처음 자리로 적어 둡니다."
     reason = away_from(first, robot.tool_pose())
-    if reason or VIEW is None:
+    if reason:
         return reason
-    state = VIEW.read(robot)
-    most = 0.0 if state is None else max(abs(a - b) for a, b in zip(state[0], first_joints))
+    joints = robot.joints_deg()
+    if not all(math.isfinite(a) for a in joints):  # 연습 로봇은 직선 이동 뒤에 관절값이 없다. 화면 속 로봇에서 구한다
+        if REAL:
+            return "지금 관절값을 읽지 못해 관절 이동으로 가지 않습니다. home을 입력하세요."
+        state = VIEW.read(robot) if VIEW else None
+        joints = first_joints if state is None else state[0]
+    most = max(abs(a - b) for a, b in zip(joints, first_joints))
     if most > JOINT_MAX_DEG:
         return f"관절이 가장 많이 도는 각도가 {most:.1f}°입니다. {JOINT_MAX_DEG:g}°보다 크면 관절 이동으로 가지 않습니다. home을 입력하세요."
     return None
