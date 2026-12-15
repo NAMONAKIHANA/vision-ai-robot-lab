@@ -8,7 +8,6 @@
 
 import csv
 import json
-import math
 import re
 from collections import Counter
 from pathlib import Path
@@ -77,15 +76,6 @@ def placed_count(shot):
     if r and r[0] <= shot <= r[1]:
         return 2
     return OBJECTS_PER_SHOT
-
-
-def shots_needed(classes, target):
-    """물체를 전부 놓은 묶음 하나 + 둘씩 놓는 조합마다 묶음 하나. 묶음 하나는 목표 ÷ 클래스 수 장이다.
-
-    클래스 3개, 목표 60개면 묶음 하나가 20장이고 묶음이 1 + 3개라 80장이다. 이렇게 찍으면 클래스마다 목표 개수만큼 찍힌다.
-    """
-    per_set = math.ceil(target / classes)
-    return per_set * (1 + classes * (classes - 1) // 2)
 
 
 def read_csv(path):
@@ -182,6 +172,9 @@ def pair_count():
     return len(pairs)
 
 
+SHOTS_NEEDED = 80  # 물체 3개를 전부 놓은 20장 + 둘씩 놓은 60장. 클래스 수와 상관없다
+
+
 def lab2():
     print("실습 2. 사진 찍기")
     check_ruler("OBJECTS_PER_SHOT", OBJECTS_PER_SHOT, 1, 30, "개")
@@ -190,10 +183,9 @@ def lab2():
     check("captures/floor_depth.tiff", Path("captures/floor_depth.tiff").exists(), todo="python 1_capture_shots.py로 빈 작업대를 먼저 찍는다. 0_make_sample.py 연습 사진(captures/sample)은 세지 않는다")
     r = two_object_range()
     check("TWO_OBJECT_SHOTS", r is not None, f"사진 {r[0]}~{r[1]}번, {r[1] - r[0] + 1}장" if r else "", fail="비어 있음", todo="맨 위에 물체를 2개만 놓은 사진 번호의 (처음, 끝)을 넣는다. 예: (20, 79)")
-    given = all(isinstance(v, int) and v > 0 for v in (CLASS_COUNT, TARGET_PER_CLASS))
-    need = shots_needed(CLASS_COUNT, TARGET_PER_CLASS) if given else None
+    need = SHOTS_NEEDED
     have = pair_count()
-    detail = f"color와 depth 쌍 {have}장, 필요 {need}장 (전부 놓은 사진 + 둘씩 놓은 사진)" if need else "CLASS_COUNT, TARGET_PER_CLASS를 넣으면 필요한 장수가 나온다"
+    detail = f"color와 depth 쌍 {have}장, 필요 {need}장 (물체 3개를 전부 놓은 20장 + 둘씩 놓은 60장)"
     if need and have < need:
         detail += f". {need - have}장 더 찍는다: python 1_capture_shots.py"
     check("captures color·depth 사진 쌍", bool(need) and have >= need, detail)
