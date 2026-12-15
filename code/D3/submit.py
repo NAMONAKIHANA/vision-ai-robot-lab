@@ -21,17 +21,17 @@ CLASS_COUNT = None
 TARGET_PER_CLASS = None
 # 실습 1: 자로 잰 클래스별 물체 높이 (mm). D2 실습 2처럼 잰다. {클래스 번호: 높이}, 예: {1: 52, 2: 30}
 CLASS_HEIGHT_MM = {}
-# 실습 2: 물체를 전부 놓은 사진의 물체 수 (개)
+# 실습 2: 한 장에 놓은 물체 수 (개)
 OBJECTS_PER_SHOT = None
-# 실습 2: 물체를 2개만 놓은 사진 번호의 (처음, 끝). 전부 놓은 20장을 먼저 찍고 이어서 60장을 찍었으면 (20, 79)
-TWO_OBJECT_SHOTS = None
-# 실습 2: 놓은 수가 위 두 값과 다른 사진만 {사진 번호: 개수}, 예: {6: 8}
+# 실습 2: 한 장에 놓은 수가 위와 다른 사진만 {사진 번호: 개수}, 예: {6: 8}
 PLACED_EXCEPTIONS = {}
 # 실습 2: 줄자로 잰, D5에서 물체를 놓을 범위의 가로 (mm)
 WORKSPACE_WIDTH_MM = None
 # 실습 2: 같은 범위의 세로 (mm)
 WORKSPACE_HEIGHT_MM = None
 
+# 실습 2: 물체를 2개만 놓은 사진 번호의 (처음, 끝). 전부 놓은 20장을 먼저 찍고 이어서 60장을 찍었으면 (20, 79)
+TWO_OBJECT_SHOTS = None
 SHOT_KINDS = ["자리", "각도", "빽빽", "어수선", "D5조건"]  # 필요한 장수 안에서 찍는다. 「실패」 사진 2장은 시간이 남는 조만 찍고 여기서 보지 않는다
 BLOB_DIRS = ["blobs", "labels", "excluded"]
 missing = []
@@ -205,11 +205,7 @@ def lab2():
     check("captures color·depth 사진 쌍", bool(need) and have >= need, detail)
     tags = [r for r in read_csv(Path("shot_tags.csv")) if (r.get("종류") or "").strip()]
     kinds = Counter((r["종류"] or "").strip() for r in tags)
-    absent = [k for k in SHOT_KINDS if k not in kinds]
-    detail = ", ".join(f"{k} {kinds[k]}" for k in SHOT_KINDS if k in kinds)
-    if absent:
-        detail = f"{len(tags)}줄{f' ({detail})' if detail else ''}. shot_tags.csv에 `사진,종류,메모`로 종류를 정해 찍은 사진마다 한 줄씩 적는다. 종류는 {', '.join(SHOT_KINDS)}. 없는 종류: {', '.join(absent)}"
-    check(f"shot_tags.csv 종류 {len(SHOT_KINDS)}가지", not absent, detail)
+    print(f"       shot_tags.csv {len(tags)}줄" + (f" ({', '.join(f'{k} {kinds[k]}' for k in SHOT_KINDS if k in kinds)})" if tags else "") + " (종류를 정해 찍은 사진의 기록. 통과 여부와 상관없다)")
 
 
 def _size_mismatch(path):
