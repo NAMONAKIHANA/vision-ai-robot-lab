@@ -51,6 +51,7 @@ PLAN_MAX = 8  # plan에 넣을 수 있는 경유점 수
 SINGULAR_DEG = 15.0  # 관절 3이나 관절 5가 특이점 자세(0°, 180°)에서 이 각도 안에 들면 그 경로로 가지 않는다
 SLIP_MM = 0.1  # 로봇이 멈춘 자리가 목표 자리와 이만큼 달라도 거리 상한에 걸리지 않게 두는 여유
 REAL_EXTRA = True  # 실습실 로봇에서도 자세 돌리기, 관절 이동(homej, demo), 방향키 이동을 쓴다. 직선 이동만 쓰려면 False로 바꾼다
+SIM_WINDOW = True  # 시뮬레이션 창이 멈추거나 「응답 없음」이 되는 노트북은 False로 바꾼다. 창만 안 뜨고 검사와 출력은 그대로다. keys는 못 쓴다
 VIEW = None  # 시뮬레이션 창(robot_view.Preview). main()에서 만든다. open3d가 없으면 None인 채로 둔다
 
 ARGS = sys.argv[1:]
@@ -119,6 +120,7 @@ def open_view():
     if importlib.util.find_spec("open3d") is None:
         print("open3d가 없어 시뮬레이션 창을 띄우지 않습니다(설치: python -m pip install open3d).")
         return None
+    rv.SHOW = SIM_WINDOW
     return rv.Preview(REAL or CHECK)
 
 
