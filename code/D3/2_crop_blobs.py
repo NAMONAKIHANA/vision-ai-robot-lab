@@ -23,7 +23,7 @@ import cv2
 import numpy as np
 
 from find_objects import find_objects
-from submit import OBJECTS_PER_SHOT, PLACED_EXCEPTIONS
+from submit import OBJECTS_PER_SHOT, placed_count
 
 PRACTICE = len(sys.argv) > 1 and sys.argv[1] == "sample"  # 카메라 없이 연습: 실제로 찍은 captures와 blobs, labels, excluded는 건드리지 않는다
 SHOT_DIR = Path("captures/sample") if PRACTICE else Path("captures")
@@ -47,7 +47,7 @@ def report_mismatch() -> None:
         return
     counts = Counter(p.name.split("_")[0] for d in DONE_DIRS for p in d.rglob("*.npz"))
     shots = sorted(p.stem.split("_")[1] for p in SHOT_DIR.glob("depth_*.tiff"))
-    diff = [s for s in shots if counts[f"s{s}"] != PLACED_EXCEPTIONS.get(int(s), OBJECTS_PER_SHOT)]
+    diff = [s for s in shots if counts[f"s{s}"] != placed_count(int(s))]
     print(f"contour 수가 놓은 물체 수와 다른 사진 {len(diff)}장 / 전체 {len(shots)}장 {diff[:3]}")
 
 

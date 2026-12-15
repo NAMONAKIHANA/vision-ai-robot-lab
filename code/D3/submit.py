@@ -21,17 +21,18 @@ CLASS_COUNT = None
 TARGET_PER_CLASS = None
 # 실습 1: 자로 잰 클래스별 물체 높이 (mm). D2 실습 2처럼 잰다. {클래스 번호: 높이}, 예: {1: 52, 2: 30}
 CLASS_HEIGHT_MM = {}
-# 실습 2: 한 장에 놓은 물체 수 (개)
+# 실습 2: 물체를 전부 놓은 사진의 물체 수 (개)
 OBJECTS_PER_SHOT = None
-# 실습 2: 한 장에 놓은 수가 위와 다른 사진만 {사진 번호: 개수}, 예: {6: 8}
+# 실습 2: 물체를 2개만 놓은 사진 번호의 (처음, 끝). 전부 놓은 20장을 먼저 찍고 이어서 60장을 찍었으면 (20, 79)
+TWO_OBJECT_SHOTS = None
+# 실습 2: 놓은 수가 위 두 값과 다른 사진만 {사진 번호: 개수}, 예: {6: 8}
 PLACED_EXCEPTIONS = {}
 # 실습 2: 줄자로 잰, D5에서 물체를 놓을 범위의 가로 (mm)
 WORKSPACE_WIDTH_MM = None
 # 실습 2: 같은 범위의 세로 (mm)
 WORKSPACE_HEIGHT_MM = None
 
-EXTRA_SHOTS = 15  # 기본 장수에 더해 찍는 종류별 추가 사진 수
-SHOT_KINDS = ["자리", "각도", "빽빽", "어수선", "D5조건"]  # 「실패」 사진 2장은 시간이 남는 조만 찍고 여기서 보지 않는다
+SHOT_KINDS = ["자리", "각도", "빽빽", "어수선", "D5조건"]  # 필요한 장수 안에서 찍는다. 「실패」 사진 2장은 시간이 남는 조만 찍고 여기서 보지 않는다
 BLOB_DIRS = ["blobs", "labels", "excluded"]
 missing = []
 
@@ -58,6 +59,33 @@ def in_range(value, low, high):
 
 def as_dict(value):
     return value if isinstance(value, dict) else {}
+
+
+def two_object_range():
+    """TWO_OBJECT_SHOTS가 (처음, 끝) 꼴이면 그대로, 아니면 None."""
+    r = TWO_OBJECT_SHOTS
+    ok = isinstance(r, (tuple, list)) and len(r) == 2 and all(isinstance(v, int) and v >= 0 for v in r) and r[0] <= r[1]
+    return tuple(r) if ok else None
+
+
+def placed_count(shot):
+    """사진 번호 shot에 놓은 물체 수. PLACED_EXCEPTIONS, TWO_OBJECT_SHOTS 범위(2개), OBJECTS_PER_SHOT 순서로 본다."""
+    exceptions = as_dict(PLACED_EXCEPTIONS)
+    if shot in exceptions:
+        return exceptions[shot]
+    r = two_object_range()
+    if r and r[0] <= shot <= r[1]:
+        return 2
+    return OBJECTS_PER_SHOT
+
+
+def shots_needed(classes, target):
+    """물체를 전부 놓은 묶음 하나 + 둘씩 놓는 조합마다 묶음 하나. 묶음 하나는 목표 ÷ 클래스 수 장이다.
+
+    클래스 3개, 목표 60개면 묶음 하나가 20장이고 묶음이 1 + 3개라 80장이다. 이렇게 찍으면 클래스마다 목표 개수만큼 찍힌다.
+    """
+    per_set = math.ceil(target / classes)
+    return per_set * (1 + classes * (classes - 1) // 2)
 
 
 def read_csv(path):
@@ -166,10 +194,12 @@ def lab2():
     check_ruler("WORKSPACE_WIDTH_MM", WORKSPACE_WIDTH_MM, 50, 3000)
     check_ruler("WORKSPACE_HEIGHT_MM", WORKSPACE_HEIGHT_MM, 50, 3000)
     check("captures/floor_depth.tiff", Path("captures/floor_depth.tiff").exists(), todo="python 1_capture_shots.py로 빈 작업대를 먼저 찍는다. 0_make_sample.py 연습 사진(captures/sample)은 세지 않는다")
-    given = all(isinstance(v, int) and v > 0 for v in (CLASS_COUNT, TARGET_PER_CLASS, OBJECTS_PER_SHOT))
-    need = math.ceil(CLASS_COUNT * TARGET_PER_CLASS / OBJECTS_PER_SHOT) + EXTRA_SHOTS if given else None
+    r = two_object_range()
+    check("TWO_OBJECT_SHOTS", r is not None, f"사진 {r[0]}~{r[1]}번, {r[1] - r[0] + 1}장" if r else "", fail="비어 있음", todo="맨 위에 물체를 2개만 놓은 사진 번호의 (처음, 끝)을 넣는다. 예: (20, 79)")
+    given = all(isinstance(v, int) and v > 0 for v in (CLASS_COUNT, TARGET_PER_CLASS))
+    need = shots_needed(CLASS_COUNT, TARGET_PER_CLASS) if given else None
     have = pair_count()
-    detail = f"color와 depth 쌍 {have}장, 필요 {need}장 (장수 식 + 추가 {EXTRA_SHOTS}장)" if need else "CLASS_COUNT, TARGET_PER_CLASS, OBJECTS_PER_SHOT을 넣으면 필요한 장수가 나온다"
+    detail = f"color와 depth 쌍 {have}장, 필요 {need}장 (전부 놓은 사진 + 둘씩 놓은 사진)" if need else "CLASS_COUNT, TARGET_PER_CLASS를 넣으면 필요한 장수가 나온다"
     if need and have < need:
         detail += f". {need - have}장 더 찍는다: python 1_capture_shots.py"
     check("captures color·depth 사진 쌍", bool(need) and have >= need, detail)
@@ -177,9 +207,9 @@ def lab2():
     kinds = Counter((r["종류"] or "").strip() for r in tags)
     absent = [k for k in SHOT_KINDS if k not in kinds]
     detail = ", ".join(f"{k} {kinds[k]}" for k in SHOT_KINDS if k in kinds)
-    if len(tags) < EXTRA_SHOTS or absent:
-        detail = f"{len(tags)}줄{f' ({detail})' if detail else ''}. shot_tags.csv에 `사진,종류,메모`로 추가 사진마다 한 줄씩 적는다. 종류는 {', '.join(SHOT_KINDS)}" + (f". 없는 종류: {', '.join(absent)}" if absent else "")
-    check(f"shot_tags.csv {EXTRA_SHOTS}줄, 종류 {len(SHOT_KINDS)}가지", len(tags) >= EXTRA_SHOTS and not absent, detail)
+    if absent:
+        detail = f"{len(tags)}줄{f' ({detail})' if detail else ''}. shot_tags.csv에 `사진,종류,메모`로 종류를 정해 찍은 사진마다 한 줄씩 적는다. 종류는 {', '.join(SHOT_KINDS)}. 없는 종류: {', '.join(absent)}"
+    check(f"shot_tags.csv 종류 {len(SHOT_KINDS)}가지", not absent, detail)
 
 
 def _size_mismatch(path):
@@ -210,9 +240,8 @@ def lab3():
     uncut = [s for s in shots if total[f"s{s}"] == 0]
     check("사진마다 contour 1개 이상", bool(shots) and not uncut, f"contour 없는 사진 {len(uncut)}장 {uncut[:3]}" if shots else "", todo="python 2_crop_blobs.py를 실행한다" if shots else "captures에 사진이 없다. 실습 2의 1_capture_shots.py가 먼저다")
     if isinstance(OBJECTS_PER_SHOT, int):
-        placed = as_dict(PLACED_EXCEPTIONS)
-        diff = [s for s in shots if total[f"s{s}"] != placed.get(int(s), OBJECTS_PER_SHOT)]
-        print(f"       contour 수가 놓은 물체 수와 다른 사진 {len(diff)}장 / 전체 {len(shots)}장 {diff[:3]} (원인을 메모에 적는다. 통과 여부와 상관없다)" + (" 많으면 PLACED_EXCEPTIONS가 실제로 놓은 수와 같은지도 본다" if diff else ""))
+        diff = [s for s in shots if total[f"s{s}"] != placed_count(int(s))]
+        print(f"       contour 수가 놓은 물체 수와 다른 사진 {len(diff)}장 / 전체 {len(shots)}장 {diff[:3]} (원인을 메모에 적는다. 통과 여부와 상관없다)" + (" 많으면 TWO_OBJECT_SHOTS, PLACED_EXCEPTIONS가 실제로 놓은 수와 같은지도 본다" if diff else ""))
     files = [f for d in BLOB_DIRS for f in Path(d).rglob("*.npz")]
     bad = [f.name for f in files if _size_mismatch(f)]
     detail = f"다른 파일 {len(bad)}개 {bad[:3]}. 2_crop_blobs.py 빈칸을 [행(y), 열(x)] 순서로 고치고 blobs 폴더를 지운 뒤 다시 실행" if bad else "contour 파일이 없다. python 2_crop_blobs.py를 실행한다"
