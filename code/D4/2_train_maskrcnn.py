@@ -49,10 +49,10 @@ def write_log(rows: list[tuple[int, float, float]], path=LOG_PATH) -> None:
         writer.writerows(rows)
 
 
-def train(photos: list, classes: dict[int, str], dev: torch.device, log_path=LOG_PATH) -> torch.nn.Module:
-    """COCO 사전학습 모델에서 시작해 photos(컬러, 마스크들, 클래스 번호들)로 EPOCHS바퀴 학습한다. 4_experiment.py도 이 함수를 쓴다."""
-    torch.manual_seed(SEED)
-    rng = np.random.default_rng(SEED)
+def train(photos: list, classes: dict[int, str], dev: torch.device, log_path=LOG_PATH, seed: int = SEED) -> torch.nn.Module:
+    """COCO 사전학습 모델에서 시작해 photos(컬러, 마스크들, 클래스 번호들)로 EPOCHS바퀴 학습한다. 4_experiment.py도 이 함수를 쓴다. seed는 새로 붙인 층의 처음 값과 사진 순서를 정한다."""
+    torch.manual_seed(seed)
+    rng = np.random.default_rng(seed)
     model = build_model(max(classes) + 1, pretrained=True).to(dev).train()
     params = [p for p in model.parameters() if p.requires_grad]
     optimizer = torch.optim.SGD(params, lr=LR, momentum=0.9, weight_decay=0.0005)
