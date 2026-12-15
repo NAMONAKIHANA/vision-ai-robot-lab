@@ -7,6 +7,7 @@
 - 입력은 「0 0 -50」처럼 dx dy dz를 띄어 적고 Enter다. 좌표(X, Y, Z)는 프로그램이 로봇에서 읽고 계산해 화면에 보여 준다.
 - 로봇은 간 자리에 머문다. 다음 입력은 그 자리에서 다시 잰다. home을 입력하면 처음 자리로 돌아가고, q를 입력하면 끝낸다.
 - 한 번에 가는 거리는 STEP_MAX_MM(50 mm)까지, 처음 자리에서는 RANGE_MAX_MM(100 mm)까지다. 넘는 입력은 움직이지 않고 다시 묻는다.
+- plan을 입력하면 경유점 여러 개를 먼저 받고, 검사와 시뮬레이션을 거친 뒤 y 한 번에 차례로 간다. sim dx dy dz는 화면 속 로봇만 보낸다.
 - 실습실 로봇(real)은 움직이기 전에 목표 자리를 보여 주고 한 번 더 묻는다. y를 입력해야 움직인다.
 - 처음 자리는 사진을 찍은 자리다. 실습실 로봇은 captures/robot_start.json에 적어 두고 다음 실행에도 쓴다. 빈 작업대를 다시 찍으면 새로 잡는다.
 - 가장 최근 사진에서 가장 높은 물체를 찾아, 목표 자리에서 카메라와 물체 사이가 CLEAR_MM보다 가까우면 움직이지 않는다.
@@ -46,6 +47,9 @@ JOINT_SPEED_DEG_S = 5.0  # 관절 이동 속도 (°/s)
 JOINT_MAX_DEG = 45.0  # 관절 이동으로 한 번에 돌릴 수 있는 관절 각도 상한
 DEMO_OFFSET_MM = (-390.0, 390.0, 0.0)  # demo에서 화면 속 로봇이 가는 거리. 이 거리는 화면 속 로봇만 간다
 DEMO_REAL_OFFSET_MM = (0.0, 50.0, 0.0)  # 실습실 로봇의 demo에서 처음 자리부터 가는 거리. 숫자를 입력할 때와 같은 검사를 거친다
+PLAN_MAX = 8  # plan에 넣을 수 있는 경유점 수
+SINGULAR_DEG = 15.0  # 관절 3이나 관절 5가 특이점 자세(0°, 180°)에서 이 각도 안에 들면 그 경로로 가지 않는다
+SLIP_MM = 0.1  # 로봇이 멈춘 자리가 목표 자리와 이만큼 달라도 거리 상한에 걸리지 않게 두는 여유
 REAL_EXTRA = True  # 실습실 로봇에서도 자세 돌리기, 관절 이동(homej, demo), 방향키 이동을 쓴다. 직선 이동만 쓰려면 False로 바꾼다
 VIEW = None  # 시뮬레이션 창(robot_view.Preview). main()에서 만든다. open3d가 없으면 None인 채로 둔다
 
@@ -213,10 +217,10 @@ def why_not(first, now, target, room: float) -> str | None:
     step = math.dist(xyz(now), xyz(target))
     if step == 0 and turned(now, target) == 0:
         return "값이 모두 0입니다."
-    if step > STEP_MAX_MM:
+    if step > STEP_MAX_MM + SLIP_MM:
         return f"한 번에 가는 거리가 {step:.1f} mm입니다. {STEP_MAX_MM:g} mm 이하로 줄이세요."
     away = math.dist(xyz(first), xyz(target))
-    if away > RANGE_MAX_MM:
+    if away > RANGE_MAX_MM + SLIP_MM:
         return f"목표 자리가 처음 자리에서 {away:.1f} mm입니다. 처음 자리에서 {RANGE_MAX_MM:g} mm 안에서만 움직입니다."
     clear = room - max(0.0, first.z_mm - target.z_mm)
     if clear < CLEAR_MM:
@@ -347,7 +351,7 @@ def key_drive(robot, first, room: float) -> None:
     def plan(direction):
         now = robot.tool_pose()
         target = pose_at(now, *(KEY_STEP_MM * v for v in direction))
-        reason = why_not(first, now, target, room)
+        reason = why_not(first, now, target, room) or why_not_arm(robot, target)
         if reason:
             print(f"움직이지 않습니다. {reason}")
             return None
@@ -452,10 +456,12 @@ def jog(robot, room: float) -> None:
         "view": lambda: VIEW.show_now(robot, "지금 자세") if VIEW else print("시뮬레이션 창을 쓸 수 없습니다."),
         "keys": lambda: key_drive(robot, first, room),
         "demo": lambda: demo_real(robot, first, first_joints, room) if REAL else demo(robot),
+        "plan": lambda: plan_run(robot, first, room),
     }
     print(f"처음 자리 X {first.x_mm:.1f} Y {first.y_mm:.1f} Z {first.z_mm:.1f} mm")
     print(f"옮길 거리 dx dy dz를 mm로 띄어 적고 Enter. 예: 0 0 -50. 한 번에 {STEP_MAX_MM:g} mm까지. home = 처음 자리로, q = 끝내기")
     print("그 밖의 입력: 숫자 여섯(dx dy dz drx dry drz) = 자세도 돌리기, homej = 관절 이동으로 처음 자리로, view = 지금 자세 보기, keys = 방향키로 움직이기, demo = 직선 이동과 관절 이동 견주기")
+    print("plan = 경유점 여러 개를 먼저 넣고 확인한 뒤 움직이기, sim dx dy dz = 화면 속 로봇만 보내기(거리 제한 없음)")
     if REAL:
         print("값을 입력하면 목표 자리를 보여 주고 한 번 더 묻습니다. y를 입력하면 로봇이 움직입니다. 로봇 둘레에서 손을 빼고, 한 명이 펜던트 비상정지에 손을 올리세요.")
     while True:
@@ -464,6 +470,9 @@ def jog(robot, room: float) -> None:
         line = ask()
         if line == "q":
             break
+        if line.startswith("sim"):
+            sim_only(robot, line[3:])
+            continue
         if line in commands:
             commands[line]()
             continue
@@ -472,7 +481,7 @@ def jog(robot, room: float) -> None:
             print("숫자 셋을 띄어 적으세요. 예: 0 0 -50")
             continue
         target = pose_at(now, *offset)
-        reason = why_not(first, now, target, room)
+        reason = why_not(first, now, target, room) or why_not_arm(robot, target)
         if reason:
             print(f"움직이지 않습니다. {reason}")
             continue
@@ -481,6 +490,131 @@ def jog(robot, room: float) -> None:
     print(f"끝. 처음 자리와 지금 자리의 차이 {away:.2f} mm")
     if away > TOL_MM:
         print("사진을 더 찍기 전에 다시 실행해 home으로 처음 자리에 돌아가세요.")
+
+
+def read_waypoints(first, now, room: float) -> list:
+    """plan: 경유점을 한 줄에 하나씩 받는다. 값은 바로 앞 자리에서 옮길 거리다. 빈 줄이면 입력을 끝낸다."""
+    print(f"경유점을 한 줄에 하나씩 입력하세요. 값은 바로 앞 자리에서 옮길 거리(dx dy dz)입니다. 빈 줄 = 입력 끝. {PLAN_MAX}개까지")
+    targets = []
+    while len(targets) < PLAN_MAX:
+        try:
+            line = input(f"경유점 {len(targets) + 1} > ").strip()
+        except EOFError:
+            break
+        if not line:
+            break
+        offset = read_offset(line)
+        if offset is None:
+            print("숫자 셋을 띄어 적으세요. 예: 0 0 -40. 입력을 끝내려면 빈 줄에서 Enter")
+            continue
+        before = targets[-1] if targets else now
+        target = pose_at(before, *offset)
+        reason = why_not(first, before, target, room)
+        if reason:
+            print(f"이 경유점은 넣지 않습니다. {reason}")
+            continue
+        targets.append(target)
+    return targets
+
+
+def joint_text(path) -> tuple[str, float]:
+    """한 구간의 관절값 목록에서 (가장 많이 도는 관절과 특이점 여유를 적은 글, 가장 작은 여유 °)."""
+    turns = np.abs(np.array(path[-1]) - np.array(path[0]))
+    most = int(turns.argmax())
+    elbow, wrist = (min(values) for values in zip(*(rv.singular_margin(joints) for joints in path)))
+    return f", 가장 많이 도는 관절 {most + 1}: {turns[most]:.1f}°, 특이점 여유 팔꿈치 {elbow:.0f}° 손목 {wrist:.0f}°", min(elbow, wrist)
+
+
+def why_not_arm(robot, target) -> str | None:
+    """화면 속 로봇으로 따져, target까지 곧게 가면 안 되는 이유(팔이 닿지 않는다, 특이점에 가깝다). 가도 되거나 화면 속 로봇을 못 쓰면 None."""
+    found = VIEW.plan_paths(robot, [target], tell=False) if VIEW else None
+    if found is None:
+        return None
+    if not found[2]:
+        return "화면 속 로봇의 팔이 그 자리까지 곧게 가지 못합니다(팔이 닿지 않거나 관절이 갑자기 크게 도는 자리). sim dx dy dz로 어디까지 가는지 볼 수 있습니다."
+    margin = joint_text(found[0][0])[1]
+    if margin < SINGULAR_DEG:
+        return f"그 자리로 가는 길에서 특이점 여유가 {margin:.1f}°로 {SINGULAR_DEG:g}°보다 작습니다(팔이 거의 다 펴지거나 손목의 두 축이 나란해지는 자세)."
+    return None
+
+
+def plan_table(now, targets, found) -> bool:
+    """구간마다 한 줄씩 출력하고, 이 경로로 가도 되는지 판단한다. found는 VIEW.plan_paths()의 결과다(화면 속 로봇을 못 쓰면 None)."""
+    paths, _, done = found or ([], None, True)
+    margin, total = 90.0, 0.0
+    for i, target in enumerate(targets):
+        step = math.dist(xyz(now), xyz(target))
+        text, least = joint_text(paths[i]) if i < len(paths) else ("", 90.0)
+        print(f"구간 {i + 1}: 목표 자리 X {target.x_mm:.1f} Y {target.y_mm:.1f} Z {target.z_mm:.1f}, 가는 거리 {step:.1f} mm, 예상 {step / SPEED_MM_S:.1f} s{text}")
+        margin, total, now = min(margin, least), total + step, target
+    if found is None:
+        print(f"판단: 화면 속 로봇을 쓸 수 없어 관절 계산과 특이점 판단은 하지 않았습니다. 모두 {total:.1f} mm, 예상 {total / SPEED_MM_S:.1f} s")
+        return True
+    if not done:
+        reached = math.dist(*(rv.link_frames(VIEW.dh, paths[-1][k])[6][:3, 3] for k in (0, -1)))
+        print(f"판단: 구간 {len(paths)}에서 {reached:.0f} mm까지만 곧게 갑니다(팔이 닿지 않거나 관절이 갑자기 크게 도는 자리). 이 경로로 가지 않습니다.")
+        return False
+    if margin < SINGULAR_DEG:
+        print(f"판단: 특이점 여유가 {margin:.1f}°로 {SINGULAR_DEG:g}°보다 작습니다. 특이점에 가까워 이 경로로 가지 않습니다.")
+        return False
+    print(f"판단: 구간 {len(targets)}개 모두 통과. 모두 {total:.1f} mm, 예상 {total / SPEED_MM_S:.1f} s, 특이점 여유 {margin:.0f}° (기준 {SINGULAR_DEG:g}° 이상)")
+    return True
+
+
+def plan_moves(robot, first, targets, room: float) -> bool:
+    """경유점을 차례로 직선 이동한다. 구간마다 지금 자리에서 다시 검사한다. 중간에 멈추면 False."""
+    began = time.monotonic()
+    for i, target in enumerate(targets, 1):
+        now = robot.tool_pose()
+        reason = why_not(first, now, target, room) or why_not_arm(robot, target)
+        if reason:
+            print(f"구간 {i}에서 멈춥니다. {reason}")
+            return False
+        if REAL and not REAL_EXTRA and not confirmed():  # 직선 이동만 쓰는 설정에서는 구간마다 묻는다
+            print(f"구간 {i}에서 취소했습니다.")
+            return False
+        rio.move_to(robot, limits_between(now, target), target, SPEED_MM_S)
+        now = robot.tool_pose()
+        print(f"구간 {i} 도착: X {now.x_mm:.1f} Y {now.y_mm:.1f} Z {now.z_mm:.1f}, 지금까지 {time.monotonic() - began:.1f} s")
+    return True
+
+
+def plan_run(robot, first, room: float) -> None:
+    """경유점 여러 개를 먼저 받아 경로를 검사하고, 화면 속 로봇으로 보여 준 뒤, 확인을 받아 차례로 움직인다."""
+    now = robot.tool_pose()
+    targets = read_waypoints(first, now, room)
+    if not targets:
+        print("경유점이 없어 plan을 끝냅니다.")
+        return
+    found = VIEW.plan_paths(robot, targets) if VIEW else None
+    passed = plan_table(now, targets, found)
+    if found:
+        VIEW.show_paths(found[0], found[1], "시뮬레이션: 계획한 경로를 처음부터 끝까지")
+    if not passed:
+        return
+    if REAL and REAL_EXTRA:
+        print(f"y를 입력하면 구간 {len(targets)}개를 차례로 움직입니다. 구간마다 다시 묻지 않습니다. 한 명이 펜던트 비상정지에 손을 올리세요.")
+        if not confirmed():
+            print("취소했습니다. 로봇은 움직이지 않았습니다.")
+            return
+    if plan_moves(robot, first, targets, room):
+        print("경로 끝. 마지막 줄의 「지금까지」가 걸린 시간입니다. 위 「판단」 줄의 예상과 견주세요.")
+
+
+def sim_only(robot, text: str) -> None:
+    """화면 속 로봇만 지금 자리에서 dx dy dz만큼 곧게 보내 본다. 거리 제한이 없고, 로봇은 움직이지 않는다."""
+    offset = read_offset(text)
+    if VIEW is None or offset is None:
+        print("sim 뒤에 숫자 셋을 띄어 적으세요. 예: sim 200 0 0" if VIEW else "시뮬레이션 창을 쓸 수 없습니다.")
+        return
+    now = robot.tool_pose()
+    target = pose_at(now, *offset)
+    found = VIEW.plan_paths(robot, [target])
+    if found is None:
+        return
+    print("화면 속 로봇만 움직입니다. 로봇은 움직이지 않습니다.")
+    plan_table(now, [target], found)
+    VIEW.show_paths(found[0], found[1], "시뮬레이션만: 화면 속 로봇이 곧게 갈 수 있는 데까지")
 
 
 def practice_robot():

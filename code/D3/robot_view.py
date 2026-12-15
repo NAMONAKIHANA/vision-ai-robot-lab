@@ -115,8 +115,8 @@ def solve(dh: np.ndarray, joints_deg, target: np.ndarray, tries: int = 60):
     return None
 
 
-def linear_path(dh: np.ndarray, joints_deg, target: np.ndarray):
-    """직선 이동: 플랜지가 지금 자리에서 target까지 곧게 가는 관절값 목록. 못 가는 자리가 있으면 None."""
+def linear_steps(dh: np.ndarray, joints_deg, target: np.ndarray) -> tuple[list, bool]:
+    """직선 이동: 플랜지가 지금 자리에서 target 쪽으로 곧게 갈 수 있는 데까지의 관절값 목록과, 끝까지 갔는지."""
     start = link_frames(dh, joints_deg)[6]
     turn = turn_vector(target[:3, :3] @ start[:3, :3].T)
     distance = float(np.linalg.norm(target[:3, 3] - start[:3, 3]))
@@ -128,9 +128,23 @@ def linear_path(dh: np.ndarray, joints_deg, target: np.ndarray):
         point[:3, 3] = start[:3, 3] + (target[:3, 3] - start[:3, 3]) * i / count
         joints = solve(dh, path[-1], point)
         if joints is None or np.abs(joints - path[-1]).max() > JUMP_DEG:
-            return None
+            return path, False
         path.append(joints)
-    return path
+    return path, True
+
+
+def linear_path(dh: np.ndarray, joints_deg, target: np.ndarray):
+    """직선 이동: 플랜지가 지금 자리에서 target까지 곧게 가는 관절값 목록. 못 가는 자리가 있으면 None."""
+    path, done = linear_steps(dh, joints_deg, target)
+    return path if done else None
+
+
+def singular_margin(joints_deg) -> tuple[float, float]:
+    """특이점 자세에서 떨어진 각도(°): (팔꿈치 = 관절 3이 0°나 180°에서, 손목 = 관절 5가 0°나 180°에서).
+
+    관절 3이 0°면 팔이 곧게 펴지고, 관절 5가 0°면 관절 4와 관절 6의 축이 나란해진다. 그 자세에서는 끝단을 못 보내는 방향이 생긴다."""
+    elbow, wrist = (90.0 - abs(90.0 - abs(float(joints_deg[i])) % 180.0) for i in (2, 4))
+    return elbow, wrist
 
 
 def joint_path(joints_from, joints_to) -> list[np.ndarray]:
@@ -298,20 +312,22 @@ class Preview:
         self.dh = load_dh()
         self.joints = None  # 연습 로봇의 관절값
 
-    def read(self, robot):
-        """(관절값, 플랜지에서 본 끝단) 또는 None(그릴 수 없다)."""
+    def read(self, robot, tell: bool = True):
+        """(관절값, 플랜지에서 본 끝단) 또는 None(그릴 수 없다). tell이 False면 그릴 수 없는 이유를 출력하지 않는다."""
         tcp = pose_matrix(pose6(robot.tool_pose()))
         if not self.real:
             self.joints = practice_joints(self.dh, robot.tool_pose(), self.joints)
             if self.joints is None:
-                print("시뮬레이션: 화면 속 로봇의 팔이 지금 자리에 닿지 않아 그리지 않습니다.")
+                if tell:
+                    print("시뮬레이션: 화면 속 로봇의 팔이 지금 자리에 닿지 않아 그리지 않습니다.")
                 return None
             return self.joints, np.eye(4)
         joints, flange = robot.joints_deg(), pose6(robot.flange_pose())
         gap = model_gap(self.dh, joints, flange)
         if not gap_ok(gap):
-            print(gap_text(gap))
-            print("모델이 이 로봇과 맞지 않아 시뮬레이션 창을 띄우지 않습니다. 강사에게 알리세요.")
+            if tell:
+                print(gap_text(gap))
+                print("모델이 이 로봇과 맞지 않아 시뮬레이션 창을 띄우지 않습니다. 강사에게 알리세요.")
             return None
         return np.array(joints), np.linalg.inv(pose_matrix(flange)) @ tcp
 
@@ -368,6 +384,32 @@ class Preview:
         scene.add_path(second, GRAY)
         scene.add_path(first, ACCENT)
         return play(scene, [first, second], title)
+
+    def plan_paths(self, robot, targets, tell: bool = True):
+        """지금 자리에서 targets(robot_io.Pose 여러 개)를 차례로 곧게 잇는 (구간마다의 관절값 목록, 플랜지에서 본 끝단, 끝까지 갔는지).
+
+        곧게 가지 못하는 구간이 나오면 그 구간은 갈 수 있는 데까지만 넣고 멈춘다. 그릴 수 없으면 None."""
+        state = self.read(robot, tell)
+        if state is None:
+            return None
+        joints, tool = state
+        back = np.linalg.inv(tool)
+        paths = []
+        for target in targets:
+            path, done = linear_steps(self.dh, joints, pose_matrix(pose6(target)) @ back)
+            paths.append(path)
+            if not done:
+                return paths, tool, False
+            joints = path[-1]
+        return paths, tool, True
+
+    def show_paths(self, paths, tool, title: str) -> bool:
+        """plan_paths()가 준 구간들을 처음부터 끝까지 이어서 창으로 보여 준다."""
+        scene = Scene(tool)
+        scene.add_axes()
+        for path in paths:
+            scene.add_path(path)
+        return play(scene, paths, title)
 
 
 def _window(scene: Scene, title: str, visible: bool = True, keys: bool = False):
