@@ -179,6 +179,21 @@ def _wait_arrived(robot: Robot, limits: Limits) -> None:
         time.sleep(POLL_S)
 
 
+def move_joints(robot: Robot, limits: Limits, joints_deg: tuple[float, ...], speed_deg_s: float) -> None:
+    """관절 이동으로 joints_deg(°)까지 가고 도착을 기다린다. 직선이 아니라서 작업 범위 검사를 하지 않는다.
+
+    부르는 쪽이 가까운 자리(이미 지나온 자리)로 돌아갈 때만 쓴다. 도착한 관절값이 HOME_TOL_DEG보다 다르면 SafetyError."""
+    if not robot.estop_released():
+        raise SafetyError("비상정지가 눌려 있습니다. 주변을 확인하고 해제한 뒤 다시 실행하세요.")
+    if not 0 < speed_deg_s <= HOME_SPEED_DEG_S:
+        raise SafetyError(f"관절 속도 {round(speed_deg_s, 3):g} °/s가 0보다 크고 상한 {HOME_SPEED_DEG_S:g} °/s 이하여야 합니다.")
+    robot.start_joint_move(tuple(joints_deg), speed_deg_s)
+    _wait_arrived(robot, limits)
+    diff = max(abs(a - b) for a, b in zip(robot.joints_deg(), joints_deg))
+    if diff > HOME_TOL_DEG:
+        raise SafetyError(f"관절 이동이 끝났지만 관절값이 목표와 {diff:.2f}° 다릅니다(허용 {HOME_TOL_DEG}°).")
+
+
 def at_home(robot: Robot, limits: Limits) -> bool:
     """관절 6개가 모두 저장한 홈 관절값과 HOME_TOL_DEG 안이면 True. 홈 포즈를 저장하지 않았으면 SafetyError."""
     if limits.home_joints_deg is None:
@@ -449,6 +464,12 @@ class RealRobot:
             return _bridge_pose(self.bridge_state().get("pose"))
         p = self.status("motion/tool/position")
         return Pose(p["x"], p["y"], p["z"], (p["rx"], p["ry"], p["rz"]))
+
+    def flange_pose(self) -> Pose:
+        """현재 플랜지(공구를 다는 면) 위치(mm)와 자세(rx, ry, rz °). 브리지 스크립트에서만 읽는다."""
+        if self._bridge is None:
+            raise SafetyError("플랜지 자세는 브리지 스크립트가 연결돼 있어야 읽습니다.")
+        return _bridge_pose(self.bridge_state().get("flange_pose"))
 
     def joints_deg(self) -> tuple[float, ...]:
         """현재 관절 각도(°). JOINT_NAMES 순서(base, shoulder, elbow, wrist1, wrist2, wrist3)."""
