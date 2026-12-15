@@ -58,7 +58,7 @@ def find_objects(floor: np.ndarray, depth: np.ndarray) -> tuple[list[dict], np.n
 
     # TODO(빈칸 1): 높이가 H_MIN보다 큰 칸은 255, 나머지는 0인 uint8 마스크를 만든다. t05와 같다. 끝에 .astype(np.uint8)이 필요하다.
     # 사용법: ((a > 3) * 7).astype(np.uint8) → 3보다 큰 칸은 7, 나머지는 0인 uint8 배열. 예: ((a < 3) * 100).astype(np.uint8)
-    mask = ____
+    mask = ((height > H_MIN) * 255).astype(np.uint8)
     if mask.dtype != np.uint8:
         raise SystemExit(f"빈칸 1의 mask가 uint8이 아니라 {mask.dtype}입니다. t05처럼 .astype(np.uint8)를 붙이세요.")
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, KERNEL)
@@ -68,7 +68,7 @@ def find_objects(floor: np.ndarray, depth: np.ndarray) -> tuple[list[dict], np.n
     for contour in contours:
         area = cv2.contourArea(contour)
         # TODO(빈칸 2): 면적이 MIN_AREA보다 작은 덩어리는 건너뛴다. t09와 같다.
-        if ____:
+        if area < MIN_AREA:
             continue
         rect = cv2.minAreaRect(contour)
         (u, v), (w, h), angle = rect
