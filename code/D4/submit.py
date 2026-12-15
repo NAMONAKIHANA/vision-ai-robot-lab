@@ -365,10 +365,18 @@ EXTRAS = [  # (실습, 만들어지는 파일이나 폴더, 만드는 명령). �
     ("실습 3", "loss_curve.png", "python 2b_loss_plot.py"),
     ("실습 3", "exp/again/result.json", "python 4_experiment.py again seed=1"),
     ("실습 3", "val_log.csv", "python 2c_val_loss.py"),
+    ("실습 3", "feature_maps.png", "python 2d_feature_maps.py"),
+    ("실습 3", "rpn_proposals.png", "python 2e_rpn_proposals.py"),
+    ("실습 3", "first_filters.png", "python 2f_first_filters.py"),
+    ("실습 3", "weight_change.txt", "python 2g_weight_change.py"),
     ("실습 4", "iou_sweep.csv", "python 3e_iou_sweep.py"),
     ("실습 4", "data_curve.txt", "python 4b_data_curve.py"),
     ("실습 4", "mask_center.csv", "python 3c_mask_center.py"),
+    ("실습 4", "mask_28.png", "python 3f_mask_28.py"),
+    ("실습 4", "occlusion.png", "python 3g_occlusion.py"),
     ("실습 5", "shift_test.txt", "python 5b_shift_test.py"),
+    ("실습 5", "class_probs.csv", "python 5c_class_probs.py"),
+    ("실습 5", "stage_time.txt", "python 5d_stage_time.py"),
 ]
 
 
