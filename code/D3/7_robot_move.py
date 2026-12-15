@@ -44,8 +44,9 @@ TURN_RANGE_MAX_DEG = 20.0  # 처음 자세에서 돌릴 수 있는 각도 상한
 KEY_STEP_MM = 5.0  # 방향키를 한 번 누를 때 가는 거리
 JOINT_SPEED_DEG_S = 5.0  # 관절 이동 속도 (°/s)
 JOINT_MAX_DEG = 45.0  # 관절 이동으로 한 번에 돌릴 수 있는 관절 각도 상한
-DEMO_OFFSET_MM = (-390.0, 390.0, 0.0)  # demo에서 화면 속 로봇이 가는 거리. 실제 로봇은 움직이지 않는다
-REAL_EXTRA = False  # 실습실 로봇에서도 자세 돌리기, 관절 이동, 방향키 이동을 쓴다. 강사가 그 로봇으로 시험한 뒤에만 True로 바꾼다
+DEMO_OFFSET_MM = (-390.0, 390.0, 0.0)  # demo에서 화면 속 로봇이 가는 거리. 이 거리는 화면 속 로봇만 간다
+DEMO_REAL_OFFSET_MM = (0.0, 50.0, 0.0)  # 실습실 로봇의 demo에서 처음 자리부터 가는 거리. 숫자를 입력할 때와 같은 검사를 거친다
+REAL_EXTRA = True  # 실습실 로봇에서도 자세 돌리기, 관절 이동(homej, demo), 방향키 이동을 쓴다. 직선 이동만 쓰려면 False로 바꾼다
 VIEW = None  # 시뮬레이션 창(robot_view.Preview). main()에서 만든다. open3d가 없으면 None인 채로 둔다
 
 ARGS = sys.argv[1:]
@@ -303,24 +304,30 @@ def why_not_joint(robot, first, first_joints) -> str | None:
     return None
 
 
+def joint_move(robot, goal, goal_joints, name: str) -> bool:
+    """지금 자리에서 goal_joints(°)로 관절 이동한다. 먼저 화면 속 로봇으로 보여 주고, 실습실 로봇은 확인을 받는다. 취소하면 False."""
+    now = robot.tool_pose()
+    print(f"{name}의 관절값 ({', '.join(f'{a:.1f}' for a in goal_joints)})°로 관절 이동합니다. 속도 {JOINT_SPEED_DEG_S:g} °/s")
+    if VIEW:
+        VIEW.show_both(robot, goal, goal_joints, f"시뮬레이션: {name}로 관절 이동(주황). 회색은 직선 이동으로 갈 때의 길", joint_first=True)
+    if REAL and not confirmed():
+        print("취소했습니다. 로봇은 움직이지 않았습니다.")
+        return False
+    began = time.monotonic()
+    rio.move_joints(robot, limits_between(now, goal), goal_joints, JOINT_SPEED_DEG_S)
+    took = time.monotonic() - began
+    now = robot.tool_pose()
+    print(f"도착: X {now.x_mm:.1f} Y {now.y_mm:.1f} Z {now.z_mm:.1f}, 걸린 시간 {took:.1f} s")
+    return True
+
+
 def go_home_joint(robot, first, first_joints) -> None:
     """처음 자리로 관절 이동으로 돌아간다. 관절 6개를 처음 자리의 값으로 고르게 돌린다. 끝단이 가는 길은 곧지 않다."""
     reason = why_not_joint(robot, first, first_joints)
     if reason:
         print(reason)
         return
-    now = robot.tool_pose()
-    print(f"처음 자리의 관절값 ({', '.join(f'{a:.1f}' for a in first_joints)})°로 관절 이동합니다. 속도 {JOINT_SPEED_DEG_S:g} °/s")
-    if VIEW:
-        VIEW.show_both(robot, first, first_joints, "시뮬레이션: 처음 자리로 관절 이동(주황). 회색은 직선 이동으로 갈 때의 길", joint_first=True)
-    if REAL and not confirmed():
-        print("취소했습니다. 로봇은 움직이지 않았습니다.")
-        return
-    began = time.monotonic()
-    rio.move_joints(robot, limits_between(now, first), first_joints, JOINT_SPEED_DEG_S)
-    took = time.monotonic() - began
-    now = robot.tool_pose()
-    print(f"도착: X {now.x_mm:.1f} Y {now.y_mm:.1f} Z {now.z_mm:.1f}, 걸린 시간 {took:.1f} s")
+    joint_move(robot, first, first_joints, "처음 자리")
 
 
 def key_drive(robot, first, room: float) -> None:
@@ -365,6 +372,53 @@ def demo(robot) -> None:
     VIEW.show_both(robot, target, None, "시뮬레이션만: 같은 목표로 가는 직선 이동(주황)과 관절 이동(회색)", joint_first=False)
 
 
+def why_not_demo(robot, first, first_joints, target, room: float) -> str | None:
+    """실습실 로봇으로 demo를 하면 안 되는 이유. 해도 되면 None."""
+    if not REAL_EXTRA:
+        return "실습실 로봇에서는 demo로 움직이지 않습니다. sample로 실행하면 화면 속 로봇으로 볼 수 있습니다."
+    if first_joints is None:
+        return "처음 자리의 관절값을 모릅니다. home으로 돌아간 뒤 프로그램을 다시 실행하고 demo를 입력하세요."
+    now = robot.tool_pose()
+    if math.dist(xyz(first), xyz(now)) > 0.5 or turned(first, now) > 0.05:
+        return "demo는 처음 자리에서 시작합니다. home으로 돌아간 뒤 demo를 입력하세요."
+    return why_not(first, now, target, room)
+
+
+def demo_real(robot, first, first_joints, room: float) -> None:
+    """실습실 로봇이 처음 자리와 목표 자리 사이를 직선 이동으로 한 번, 관절 이동으로 한 번 오간다.
+
+    관절 이동의 목표 관절값은 직선 이동으로 목표 자리에 갔을 때 로봇에서 읽은 값이다. 계산한 값을 쓰지 않는다."""
+    target = pose_at(first, *DEMO_REAL_OFFSET_MM)
+    reason = why_not_demo(robot, first, first_joints, target, room)
+    if reason:
+        print(f"움직이지 않습니다. {reason}")
+        return
+    if VIEW:
+        demo(robot)  # 먼저 화면 속 로봇으로 먼 목표의 두 길을 본다. 로봇은 움직이지 않는다
+    print(f"이제 실습실 로봇이 처음 자리에서 ({', '.join(f'{v:g}' for v in DEMO_REAL_OFFSET_MM)}) mm 떨어진 자리까지 네 번 움직입니다.")
+    print("① 직선 이동으로 목표 자리 ② 직선 이동으로 처음 자리 ③ 관절 이동으로 목표 자리 ④ 관절 이동으로 처음 자리. 움직일 때마다 y를 묻습니다.")
+    if not demo_steps(robot, first, first_joints, target):
+        print("demo를 멈췄습니다. home을 입력하면 처음 자리로 돌아갑니다.")
+
+
+def demo_steps(robot, first, first_joints, target) -> bool:
+    """demo_real의 네 번 이동. 중간에 취소하거나 관절값이 맞지 않으면 False."""
+    if not move(robot, target, show=False):
+        return False
+    target_joints = tuple(robot.joints_deg())
+    most = max(abs(a - b) for a, b in zip(target_joints, first_joints))
+    if not most <= JOINT_MAX_DEG:  # 관절값을 읽지 못해 nan이어도 여기서 걸린다
+        print(f"목표 자리의 관절값이 처음 자리와 {most:.1f}° 다릅니다. {JOINT_MAX_DEG:g}° 이하일 때만 관절 이동합니다.")
+        return False
+    print(f"목표 자리의 관절값 ({', '.join(f'{a:.1f}' for a in target_joints)})°. 처음 자리와 가장 많이 다른 관절이 {most:.1f}°")
+    if not move(robot, first, show=False):
+        return False
+    if not joint_move(robot, target, target_joints, "목표 자리"):
+        return False
+    print(f"관절 이동으로 간 자리와 직선 이동으로 갔던 자리의 차이 {math.dist(xyz(robot.tool_pose()), xyz(target)):.2f} mm")
+    return joint_move(robot, first, first_joints, "처음 자리")
+
+
 def confirmed() -> bool:
     """실습실 로봇을 움직이기 전에 한 번 더 묻는다. y만 「예」다."""
     try:
@@ -397,7 +451,7 @@ def jog(robot, room: float) -> None:
         "homej": lambda: go_home_joint(robot, first, first_joints),
         "view": lambda: VIEW.show_now(robot, "지금 자세") if VIEW else print("시뮬레이션 창을 쓸 수 없습니다."),
         "keys": lambda: key_drive(robot, first, room),
-        "demo": lambda: demo(robot),
+        "demo": lambda: demo_real(robot, first, first_joints, room) if REAL else demo(robot),
     }
     print(f"처음 자리 X {first.x_mm:.1f} Y {first.y_mm:.1f} Z {first.z_mm:.1f} mm")
     print(f"옮길 거리 dx dy dz를 mm로 띄어 적고 Enter. 예: 0 0 -50. 한 번에 {STEP_MAX_MM:g} mm까지. home = 처음 자리로, q = 끝내기")
