@@ -105,7 +105,7 @@ python 3_evaluate.py sample
 | 4 | 터미널 (확인 명령) | — | — | 출력 마지막 단어가 True이고 `gpu_check.txt`에 이어 붙었다 | 4 |
 | 5 | 실물 측정 | 아래 「실물 측정: 우리 노트북 GPU」 | — | `scene_notes.txt`에 「실습 1 GPU」 줄이 있고 GPU 메모리(MiB)와 BATCH 2로 시작할지가 적혀 있다 | 5 |
 | 6 | 폴더 배치 | 위 「0. 준비」 폴더 배치 1번(code/D4가 code/D3 옆에 있는지)과 2번(H_MIN, MIN_AREA) | — | `code/D4`가 `code/D3` 옆에 있고, D3 `find_objects.py`의 H_MIN, MIN_AREA가 D3 라벨링 때 값이다 | 3 |
-| 7 | 체크포인트 확인 | `python submit.py` 실행 | — | `python submit.py`의 「실습 1」 항목이 모두 「통과」다. 강사가 조를 돌며 위 1\~6행을 본다 | 3 |
+| 7 | 체크포인트 확인 | `python submit.py` 실행 | — | `python submit.py`의 「실습 1」 항목이 모두 「통과」다. 강사가 조를 돌며 위 1\~6행을 본다 | — (실습 3 24행에서 같이) |
 
 예제 코드: `t01_val_split.py` (설치는 터미널 명령만 입력한다.)
 
