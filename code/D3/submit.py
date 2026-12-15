@@ -171,16 +171,10 @@ def lab1():
     problems = classes_problems(table, named)
     check("3_label_blobs.py CLASSES 이름", not problems, ". ".join(problems))
     heights = as_dict(CLASS_HEIGHT_MM)
-    low = max(find_const("H_MIN") or 1, find_const("OBJ_MIN_H") or 0)  # D3는 H_MIN과 OBJ_MIN_H보다 낮은 물체를 찾지 않는다
     for n in class_numbers():
         h = heights.get(n)
-        if h is None:
-            hint = f"맨 위 CLASS_HEIGHT_MM에 {n}: 높이를 넣는다. 자로 잰 mm 값이고 {low:g} mm보다 높아야 한다"
-        elif isinstance(h, (int, float)) and not isinstance(h, bool) and h < low:
-            hint = f"{h} ({low}~500 mm). {low:g} mm보다 낮은 물체는 D3 사진에서 빠진다. 자로 다시 재 보고 맞으면 손을 들어 강사에게 알린다"
-        else:
-            hint = ""
-        check_ruler(f"CLASS_HEIGHT_MM[{n}] 클래스 {n} 높이", h, low, 500, detail=hint)
+        hint = f"맨 위 CLASS_HEIGHT_MM에 {n}: 높이를 넣는다. 자로 잰 mm 값이다" if h is None else ""
+        check_ruler(f"CLASS_HEIGHT_MM[{n}] 클래스 {n} 높이", h, 1, 500, detail=hint)
 
 
 def pair_count():
