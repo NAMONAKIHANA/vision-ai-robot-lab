@@ -148,6 +148,12 @@ def singular_margin(joints_deg) -> tuple[float, float]:
     elbow, wrist = (90.0 - abs(90.0 - abs(float(joints_deg[i])) % 180.0) for i in (2, 4))
     return elbow, wrist
 
+def turn_per_mm(path, distance_mm: float) -> float:
+    """직선 이동 길에서 끝단이 1 mm 갈 때 가장 많이 도는 관절이 도는 각도(°/mm). 이 값에 이동 속도(mm/s)를 곱하면 관절 속도(°/s)다."""
+    if len(path) < 2 or distance_mm <= 0:
+        return 0.0
+    return float(np.abs(np.diff(np.array(path), axis=0)).max() * (len(path) - 1) / distance_mm)
+
 
 def joint_path(joints_from, joints_to) -> list[np.ndarray]:
     """관절 이동: 관절값을 처음에서 끝까지 고르게 바꾼 목록. 가장 많이 도는 관절이 WAYPOINT_DEG씩 돈다."""
