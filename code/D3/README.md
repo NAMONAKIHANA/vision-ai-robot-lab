@@ -299,6 +299,24 @@ python 1_capture_shots.py
 
 captures 폴더를 조원에게 나누는 방법(USB, 공유 폴더)은 강사가 알려 준다.
 
+### 80장을 일찍 다 찍었으면
+
+오후에 할 일을 앞당긴다. 더 찍지 않는다.
+
+1. `python submit.py`로 「실습 2」 줄을 본다. `TWO_OBJECT_SHOTS`에 2개만 놓은 사진의 번호 범위를 넣는다.
+2. `captures` 폴더를 조원 노트북의 `code/D3`에 복사한다.
+3. 연습 사진으로 실습 3과 실습 4를 미리 해 본다. 연습 파일은 `captures/sample` 안에만 생겨서 우리 조 사진과 섞이지 않는다.
+
+```
+python 0_make_sample.py
+python 2a_decide_hmin.py sample
+python 2_crop_blobs.py sample
+python 3_label_blobs.py sample
+```
+
+- `2a_decide_hmin.py`와 `2_crop_blobs.py`는 빈칸을 채워야 돈다. 실습 3의 t02\~t05를 먼저 풀고 빈칸을 채운다.
+- 우리 조 사진으로 하는 실습 3과 실습 4는 13:25 설명을 들은 뒤에 한다.
+
 ### 장수 식
 
 물체를 전부 놓은 사진을 한 묶음 찍고, 물체를 둘씩 놓은 사진을 조합마다 한 묶음씩 찍는다.
