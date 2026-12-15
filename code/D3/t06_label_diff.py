@@ -15,5 +15,5 @@ for i in range(len(mine)):
         differ.append(i)
 print(f"다른 contour: {differ}")
 # TODO(빈칸): 일치율 po = 같게 붙인 수 ÷ 전체. 다른 contour 수는 len(differ), 전체는 len(mine)이다.
-po = ____
+po = (len(mine) - len(differ)) / len(mine)
 print(f"일치율 po: {po:.2f}")

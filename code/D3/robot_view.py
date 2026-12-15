@@ -278,7 +278,7 @@ class Scene:
 
 
 PRACTICE_SEEDS = [(q1, -90.0, 90.0, -90.0, -90.0, 0.0) for q1 in (180.0, 90.0, 0.0, -90.0)]  # 연습 로봇의 관절값을 찾기 시작할 자세
-KEY_MOVES = {262: (1, 0, 0), 263: (-1, 0, 0), 265: (0, 1, 0), 264: (0, -1, 0), 266: (0, 0, 1), 267: (0, 0, -1)}  # → ← ↑ ↓ PageUp PageDown
+KEY_MOVES = {262: (1, 0, 0), 263: (-1, 0, 0), 265: (0, 1, 0), 264: (0, -1, 0), ord("W"): (0, 0, 1), ord("S"): (0, 0, -1)}  # → ← ↑ ↓ W S
 
 
 def pose6(pose) -> tuple[float, ...]:
@@ -471,13 +471,13 @@ def _key_queue(window) -> list:
 def drive(scene: Scene, joints_deg, plan, act, title: str) -> bool:
     """방향키 창. 키를 누를 때마다 plan(방향)이 준 관절값 목록을 따라 그린 뒤 act()를 부른다. plan이 None을 주면 그대로 둔다.
 
-    방향은 (x, y, z) 가운데 하나가 +1이나 -1이다: → ← 는 X, ↑ ↓ 는 Y, PageUp PageDown 은 Z.
+    방향은 (x, y, z) 가운데 하나가 +1이나 -1이다: → ← 는 X, ↑ ↓ 는 Y, W S 는 Z.
     """
     window = _window(scene, title, keys=True)
     if window is None:
         return False
     pressed = _key_queue(window)
-    print("방향키 창을 띄웠습니다. → ← 는 X, ↑ ↓ 는 Y, PageUp PageDown 은 Z. 끝내려면 창을 닫으세요(Q).")
+    print("방향키 창을 띄웠습니다. → ← 는 X, ↑ ↓ 는 Y, W S 는 Z. 끝내려면 창을 닫으세요(Q).")
     _redraw(window, scene, joints_deg)
     while window.poll_events():
         if not pressed:

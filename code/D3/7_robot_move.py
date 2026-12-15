@@ -363,7 +363,7 @@ def key_drive(robot, first, room: float) -> None:
         now, target = planned
         rio.move_to(robot, limits_between(now, target), target, SPEED_MM_S)
 
-    VIEW.drive(robot, plan, act, f"방향키 한 번에 {KEY_STEP_MM:g} mm: 좌우 = X, 위아래 = Y, PageUp PageDown = Z")
+    VIEW.drive(robot, plan, act, f"방향키 한 번에 {KEY_STEP_MM:g} mm: 좌우 = X, 위아래 = Y, W S = Z")
 
 
 def demo(robot) -> None:
