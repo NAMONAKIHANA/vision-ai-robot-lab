@@ -359,9 +359,14 @@ def lab_a1():
 
 
 EXTRAS = [  # (실습, 만들어지는 파일이나 폴더, 만드는 명령). 「모두 통과」에는 넣지 않는다
+    ("실습 2", "dataset_view.png", "python 1c_view_dataset.py"),
+    ("실습 3", "one_step.txt", "python 2a_one_step.py"),
     ("실습 3", "excluded_results", "python 3d_excluded.py"),
     ("실습 3", "loss_curve.png", "python 2b_loss_plot.py"),
     ("실습 3", "exp/again/result.json", "python 4_experiment.py again seed=1"),
+    ("실습 3", "val_log.csv", "python 2c_val_loss.py"),
+    ("실습 4", "iou_sweep.csv", "python 3e_iou_sweep.py"),
+    ("실습 4", "data_curve.txt", "python 4b_data_curve.py"),
     ("실습 4", "mask_center.csv", "python 3c_mask_center.py"),
     ("실습 5", "shift_test.txt", "python 5b_shift_test.py"),
 ]
