@@ -21,7 +21,6 @@ SCENE_NAMES = ["기준", "닿음", "가장자리"]
 SCORE_MINS = ["0.3", "0.5", "0.7", "0.9"]
 INJECT_NAMES = ["기준", "가림_절반", "가림_대부분", "어둡게", "밝게", "모르는물체"]
 TRIALS = 10  # 실습 4의 시험 횟수. runs.csv의 앞 10줄이 실습 4다
-MM_POINTS = 5  # 실습 4의 줄자 눈금 점 수
 missing = []
 
 
@@ -212,14 +211,6 @@ def rotation_detail(before, after):
     return detail, False
 
 
-def check_order():
-    d = read_json(Path("pick_order.json"))
-    items = d.get("items") if isinstance(d.get("items"), list) else []
-    ok = bool(items) and isinstance(d.get("order"), list)
-    detail = f"집을 물체 {len(items)}개, ORDER {d.get('order')}" if ok else "python 5_pick_order.py를 실행한다 (빈칸을 채운 뒤, 목표 물체가 보이는 기준 장면으로)"
-    check("pick_order.json (집을 순서 목록)", ok, detail)
-
-
 def check_scene_targets():
     rows = scene_rows()
     lacking = [n for n in SCENE_NAMES if not (number((rows.get(n) or {}).get("z_mm"), 1, 5000) and number((rows.get(n) or {}).get("score"), 0, 1))]
@@ -241,7 +232,6 @@ def lab3():
     how = "물체를 약 90° 돌려 찍고 python 2_pick_target.py를 다시 실행한 뒤 cp target.json target_rot90.json"
     check("target_rot90.json (약 90° 돌린 뒤)", after is not None, detail or ("class, u, v, z_mm, angle_deg가 범위 밖이다. " + how if d else how),
           "범위 밖" if d and after is None else "없음", "통과(각도 변화 작음)" if warn else "통과")
-    check_order()
     check_scene_targets()
 
 
@@ -260,26 +250,6 @@ def check_runs(rows):
         how = ("물체 자리를 바꿔 python 1_capture_scene.py → python 2_pick_target.py를 10번 한다. 실습 4를 시작할 때 rm runs.csv로 지운 뒤부터 센다. "
                "연습 줄은 captures/sample에 쌓여 세지 않는다")
         check(f"runs.csv ({TRIALS}회)", False, f"{len(rows)}회. {how}" if rows else how, "범위 밖" if rows else "없음")
-
-
-def check_mm_points():
-    rows = read_csv(Path("mm_points.csv"))
-    good = [r for r in rows if all(to_float(r.get(k)) is not None for k in ("x_mm", "y_mm", "u", "v", "z_mm"))]
-    how = "점마다 목표 물체를 줄자 눈금 위에 놓고 python 1_capture_scene.py → python 2_pick_target.py → python 4_mm_error.py add p1 0 0 (p1~p5)"
-    ok = len(good) >= MM_POINTS
-    check(f"mm_points.csv (줄자 눈금 점 {MM_POINTS}개)", ok, f"{len(good)}점" if ok else f"{len(good)}점. {how}", "없음" if not good else "범위 밖")
-
-
-def check_mm_error():
-    d = read_json(CAP / "mm_error.json")
-    if not d:
-        check("captures/mm_error.json", False, "점 5개를 add한 뒤 python 4_mm_error.py를 실행한다")
-    elif d.get("practice") is not False:
-        check("captures/mm_error.json", False, "연습 값(practice: true)이다. 줄자 점을 add한 뒤 sample 없이 python 4_mm_error.py를 실행한다")
-    elif not (number(d.get("n"), MM_POINTS * (MM_POINTS - 1) // 2, 9999) and number(d.get("mean_abs_mm"), 0, 9999)):
-        check("captures/mm_error.json", False, f"점 쌍이 {d.get('n')}개다. 점 {MM_POINTS}개(쌍 10개)로 python 4_mm_error.py를 다시 실행한다", "범위 밖")
-    else:
-        check("captures/mm_error.json", True, f"점 쌍 {d['n']}개, 평균 |차이| {d['mean_abs_mm']} mm, 최대 {d.get('max_abs_mm')} mm")
 
 
 def check_intrinsics():
@@ -303,8 +273,6 @@ def lab4():
     print("실습 4. 물체 자리를 바꿔 10회 시험")
     check_runs(read_csv(Path("runs.csv"))[:TRIALS])
     check_intrinsics()
-    check_mm_points()
-    check_mm_error()
     check_repeat()
 
 
@@ -364,9 +332,11 @@ EXTRAS = [  # (실습, 만들어지는 파일, 만드는 명령). 「모두 통�
     ("실습 2", "cam_xyz.csv", "python 2d_cam_xyz.py"),
     ("실습 2", "score_iou.csv", "python 2e_score_iou.py"),
     ("실습 3", "angle_steps.csv", "python 3b_angle_steps.py"),
+    ("실습 3", "pick_order.json", "python 5_pick_order.py"),
     ("실습 3", "top_surface.csv", "python 3c_top_surface.py"),
     ("실습 3", "plane_tilt.csv", "python 3d_plane_tilt.py"),
     ("실습 3", "captures/gripper_clear.png", "python 3e_gripper_clear.py"),
+    ("실습 4", "captures/mm_error.json", "python 4_mm_error.py"),
     ("실습 4", "target_size.json", "python 4b_target_size.py"),
     ("실습 4", "captures/runs_map.png", "python 4c_runs_map.py"),
     ("실습 4", "live_loop.csv", "python 4d_live_loop.py"),
