@@ -178,7 +178,7 @@ def lab2():
     codes = {r.get("fault") for r in faults}
     want = {f"F{i}" for i in range(7)}
     passed = ", ".join(r["fault"] for r in faults if r.get("stopped") == "0" and r.get("fault") != "F0")
-    detail = f"이동 전 검사를 통과한 고장: {passed or '없음'}" if want <= codes else "python 3_fault_inject.py를 실행한다(먼저 python 3_fault_inject.py list로 통과할 번호를 종이에 적는다)"
+    detail = f"이동 전 검사를 통과한 고장: {passed or '없음'}" if want <= codes else "python 3_fault_inject.py를 실행한다(먼저 python 3_fault_inject.py list로 통과할 번호를 먼저 정해 둔다)"
     check("captures/fault_log.csv (F0~F6)", want <= codes, detail)
 
 

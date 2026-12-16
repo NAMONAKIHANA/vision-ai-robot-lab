@@ -282,9 +282,6 @@ def lab5_real(log):
     check("run_log.csv에 실습실 줄", bool(real), f"완주 {done}회, 멈춤 {len(stops)}회{names}" if real else "python 2_run_all.py real 을 먼저 실행한다 (실습 3). 연습 줄은 세지 않는다")
     rerun = [r for r in real if r.get("결과") == "완주" and hhmm(r, "시각") >= PRACTICE5_START]
     check(f"실습 5의 real 재실행 완주 줄 (시각 {PRACTICE5_START} 이후)", bool(rerun), how="고친 뒤 python 2_run_all.py real을 한 번 더 실행한다. 경로 표를 읽고 비상정지 옆 사람을 확인한 뒤 Enter")
-    lines = [ln for ln in read_text(CAP / "a1_note.txt").splitlines() if ln.strip()]
-    need = 3 + len(stops)
-    check(f"captures/a1_note.txt ({need}줄 이상)", len(lines) >= need, f"지금 {len(lines)}줄" if lines else f"멈춘 실행마다 원인과 고친 것 한 줄, 그리고 완주 수 · 멈춘 단계 · D9 전에 고칠 점 세 줄을 쓴다 (멈춘 {len(stops)}개)", fail="범위 밖" if lines else "없음")
 
 
 def lab5_chain():
