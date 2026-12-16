@@ -948,7 +948,7 @@ D4 시간표에는 따로 칸이 없고 활동 A1의 남는 시간에 표만 훑
 
 다시 찍고 다시 학습하는 순서:
 
-1. D4 폴더에서 지금 결과를 남긴다. 두 번째부터는 `_v1`을 `_v2`, `_v3`으로 바꾼다. `3b_per_class.py`는 `error_cases.csv`가 이미 있으면 새로 쓰지 않으므로 이름을 꼭 바꾼다.
+0. 지난 결과 보관 (`code/D4`). 두 번째부터는 `_v1`을 `_v2`, `_v3`으로 바꾼다. `3b_per_class.py`는 `error_cases.csv`가 이미 있으면 새로 쓰지 않으므로 이름을 꼭 바꾼다.
 
    ```bash
    cp model.pt model_v1.pt
@@ -956,33 +956,26 @@ D4 시간표에는 따로 칸이 없고 활동 A1의 남는 시간에 표만 훑
    mv error_cases.csv error_cases_v1.csv
    ```
 
-2. D3 폴더에서 로봇을 홈 포즈에 두고 더 찍은 뒤 자르고 라벨을 붙인다. 빈 작업대 사진(`floor_depth.tiff`)은 처음 찍은 것을 그대로 쓰므로 카메라 자세와 작업대 위치를 바꾸지 않는다. 촬영은 조에서 노트북 한 대로만 한다.
+1\~4단계는 `code/D3`에서 한다. 로봇은 홈 포즈에 둔다. 빈 작업대 사진(`floor_depth.tiff`)은 처음 찍은 것을 그대로 쓰므로 카메라 자세와 작업대 위치를 바꾸지 않는다. 촬영은 조에서 노트북 한 대로만 한다.
+
+1. 더 찍기: `python 1_capture_shots.py`. Enter를 누를 때마다 한 장(약 7초, 그동안 손을 뺀다), `q` 다음 Enter로 끝낸다. 번호는 이어서 붙는다.
+2. 자르기: `python 2_crop_blobs.py`. 새 사진만 자른다.
+3. 라벨 붙이기: `python 3_label_blobs.py`. 숫자 = 클래스, `x` = 제외, `z` = 되돌리기. 남은 contour부터 이어 한다. `x`로 빼면 그 사진이 학습에서 통째로 빠진다.
+4. 라벨 점검: `python 4_review_labels.py`. review 그림에 다른 물체가 섞인 칸은 그 npz를 맞는 `labels` 폴더로 옮기고 다시 실행한다.
+
+5\~7단계는 `code/D4`에서 한다.
+
+5. 내보내기: `python 1_export_dataset.py`.
+6. 다시 학습: `python 2_train_maskrcnn.py`. `model.pt`를 덮어쓴다.
+7. 평가와 비교: 아래 세 명령을 실행하고 `results/summary.txt`·`results/per_class.txt`를 `results_v1`의 같은 파일과 비교한다. 줄이려던 틀린 종류가 줄었는지, 다른 종류가 늘지 않았는지 본다.
 
    ```bash
-   python 1_capture_shots.py    # Enter = 한 장(약 7초, 손 빼기), q = 끝. 번호는 이어서 붙는다
-   python 2_crop_blobs.py       # 새 사진만 자른다
-   python 3_label_blobs.py      # 숫자 = 클래스, x = 제외, z = 되돌리기. 남은 contour부터 이어 한다
-   ```
-
-3. 라벨을 점검한다. 다른 물체가 섞인 칸은 그 npz를 맞는 `labels` 폴더로 옮기고 다시 실행한다.
-
-   ```bash
-   python 4_review_labels.py
-   ```
-
-4. D4 폴더에서 학습 파일을 다시 만들고 다시 학습한 뒤 평가한다. `2_train_maskrcnn.py`는 `model.pt`를 덮어쓴다.
-
-   ```bash
-   python 1_export_dataset.py
-   python 2_train_maskrcnn.py
    python 3_evaluate.py
    python 3b_per_class.py       # 클래스별 표
    python 5_score_curve.py      # 새 모델의 점수 곡선과 SCORE_MIN
    ```
 
-5. `results/summary.txt`·`results/per_class.txt`를 `results_v1`의 같은 파일과 비교한다. 줄이려던 틀린 종류가 줄었는지, 다른 종류가 늘지 않았는지 본다.
-
-- 라벨만 고칠 때는 2번을 건너뛰고 3번의 `4_review_labels.py`부터 한다.
+- 라벨만 고칠 때는 1\~3단계를 건너뛰고 0 → 4 → 5\~7단계를 한다.
 - SCORE_MIN만 바꿀 때는 다시 학습하지 않는다. `detector.py`만 고치고 `3_evaluate.py`를 다시 돌린다.
 - 사진을 더 찍으면 새 사진 일부가 검증용에 더해진다(묶음 4개마다 1개). 라벨을 고쳐 학습에 들어가는 사진이 바뀌어도 묶음이 밀려 검증용 사진이 바뀔 수 있다. 그래서 전후 숫자 차이가 작으면(오검출 몇 개) 같은 조건으로 다시 학습해도 생기는 차이(정리 7번) 안인지 먼저 본다.
 - 학습 시간은 처음 학습과 비슷하다(`2_train_maskrcnn.py`가 끝날 때 화면에 나온다). 사진이 늘면 그만큼 길어진다.

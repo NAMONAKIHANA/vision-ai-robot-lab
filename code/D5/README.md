@@ -89,7 +89,7 @@ python -m pip install torch torchvision --index-url https://download.pytorch.org
 1. 조의 D4 `results/` 그림과 `error_cases.csv`, `per_class.txt`에서 틀린 검출 하나를 찾고, D4 README 「틀린 검출 줄이기: 다시 찍기, 라벨 고치기, 다시 학습」 절의 표를 보고 할 일을 하나 고른다.
    - SCORE_MIN만 바꾸면 되는 조: 다시 학습하지 않는다. 바꿀 값은 실습 5에서 조 설정으로 정한다. 이 시간에는 D3 `python 4_review_labels.py`로 라벨에 다른 물체가 섞였는지만 보고, 실습 1의 t01·t02를 먼저 푼다.
    - 라벨을 고치거나 사진을 더 찍는 조: 2번으로 간다.
-2. D4 README 그 절의 「다시 찍고 다시 학습하는 순서」 1\~5번을 한다. 카메라는 조에 1대이므로 더 찍기(2번, 약 3분)를 먼저 끝내고 카메라를 넘긴다. 라벨만 고치는 조는 2번을 건너뛴다.
+2. D4 README 그 절의 「다시 찍고 다시 학습하는 순서」 0\~7단계를 한다(D4 슬라이드 107·108쪽과 같은 번호). 카메라는 조에 1대이므로 더 찍기(1단계, 약 3분)를 먼저 끝내고 카메라를 넘긴다. 라벨만 고치는 조는 1\~3단계를 건너뛴다.
 3. 끝나면 code/D4에 지난 모델 `model_v1.pt`와 새 `model.pt`가 있다. 실습 1의 3행 「조 model.pt 고르기」에서 이 둘도 후보로 넣는다. `results_v1/summary.txt`와 `results/summary.txt`의 오류 합(미검출 + 오분류 + 오검출)이 작은 쪽을 고른다. 사진을 더 찍었으면 검증용 사진도 늘어 두 숫자를 그대로 비교할 수 없으므로, 줄이려던 틀린 종류가 줄었는지를 함께 본다.
 
 진행 체크포인트: 다시 학습한 조는 code/D4에 `model_v1.pt`, `results_v1/`, 새 `results/summary.txt`가 있다. 다시 학습하지 않은 조는 `4_review_labels.py`의 review 그림을 열어 봤다.
