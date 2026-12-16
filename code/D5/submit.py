@@ -95,7 +95,7 @@ def check_file(path, image, how, found=""):
 
 
 def lab1():
-    print("실습 1. 역할 정하고 조 모델 고른 뒤 장면 찍기")
+    print("실습 1. 조 모델 고르고 장면 찍기")
     how = "python 1_capture_scene.py로 찍는다. 카메라 없이 만든 captures/sample은 세지 않는다"
     floor = read_image(CAP / "floor_depth.tiff", cv2.IMREAD_UNCHANGED)
     color = read_image(CAP / "scene_color.png", cv2.IMREAD_COLOR)
@@ -338,11 +338,18 @@ def lab5():
 
 EXTRAS = [  # (실습, 만들어지는 파일, 만드는 명령). 「모두 통과」에는 넣지 않는다
     ("실습 1", "captures/missing_where.png", "python 1b_missing_where.py"),
+    ("실습 1", "multi_frame.csv", "python 1c_multi_frame.py"),
     ("실습 2", "z_methods.csv", "python 2b_z_methods.py"),
     ("실습 2", "captures/check_view.png", "python 2c_check_view.py"),
+    ("실습 2", "cam_xyz.csv", "python 2d_cam_xyz.py"),
+    ("실습 2", "score_iou.csv", "python 2e_score_iou.py"),
     ("실습 3", "angle_steps.csv", "python 3b_angle_steps.py"),
+    ("실습 3", "top_surface.csv", "python 3c_top_surface.py"),
+    ("실습 3", "plane_tilt.csv", "python 3d_plane_tilt.py"),
+    ("실습 3", "captures/gripper_clear.png", "python 3e_gripper_clear.py"),
     ("실습 4", "target_size.json", "python 4b_target_size.py"),
     ("실습 4", "captures/runs_map.png", "python 4c_runs_map.py"),
+    ("실습 4", "live_loop.csv", "python 4d_live_loop.py"),
     ("실습 5", "score_sweep.csv", "python 6b_score_sweep.py"),
 ]
 
