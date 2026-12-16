@@ -94,8 +94,25 @@ def check_file(path, image, how, found=""):
         check(label, False, how)
 
 
+def check_detect_checks():
+    """검출 점검 세 가지(1d, 1e, 1f)의 결과 파일. 연습 결과는 captures/sample에 생겨 세지 않는다."""
+    roi = read_csv(Path("roi_check.csv"))
+    kinds = [r.get("kind") for r in roi]
+    check("roi_check.csv (작업 영역 판정)", bool(roi) and all(k in ("in", "edge", "out") for k in kinds),
+          f"물체 {len(roi)}개: 안 {kinds.count('in')}, 걸침 {kinds.count('edge')}, 밖 {kinds.count('out')}" if roi else
+          "python 1d_roi.py를 실행한다 (빈칸 1을 먼저 채운다)")
+    dup = Path("dup_pairs.csv")
+    pairs = read_csv(dup)
+    check("dup_pairs.csv (겹친 검출 쌍)", dup.is_file(), f"겹친 쌍 {len(pairs)}개, 그중 지움 {sum('지움' in (r.get('result') or '') for r in pairs)}개"
+          if dup.is_file() else "python 1e_duplicates.py를 실행한다 (빈칸 1을 먼저 채운다)")
+    rot = {r.get("angle"): r for r in read_csv(Path("rotate.csv"))}
+    ok = all(a in rot for a in ("0", "90", "180", "270"))
+    check("rotate.csv (0, 90, 180, 270)", ok, ", ".join(f"{a}° 짝 {rot[a].get('matched')}/{rot['0'].get('found')}" for a in ("90", "180", "270")) if ok else
+          "python 1f_rotate.py를 실행한다 (빈칸 1을 먼저 채운다)")
+
+
 def lab1():
-    print("실습 1. 조 모델 고르고 장면 찍기")
+    print("실습 1. 장면 찍고 검출 점검하기")
     how = "python 1_capture_scene.py로 찍는다. 카메라 없이 만든 captures/sample은 세지 않는다"
     floor = read_image(CAP / "floor_depth.tiff", cv2.IMREAD_UNCHANGED)
     color = read_image(CAP / "scene_color.png", cv2.IMREAD_COLOR)
@@ -116,6 +133,7 @@ def lab1():
         ok = color is not None and depth is not None
         detail = f"빈 픽셀 {empty_pct(depth):.1f}%" if ok else f"찍은 직후 보관한다: python 7_keep_scene.py save {name}. 연습_ 이름은 세지 않는다"
         check(f"scenes/{name} (scene_color.png, scene_depth.tiff)", ok, detail)
+    check_detect_checks()
 
 
 def object_ok(r):
@@ -339,6 +357,8 @@ def lab5():
 EXTRAS = [  # (실습, 만들어지는 파일, 만드는 명령). 「모두 통과」에는 넣지 않는다
     ("실습 1", "captures/missing_where.png", "python 1b_missing_where.py"),
     ("실습 1", "multi_frame.csv", "python 1c_multi_frame.py"),
+    ("실습 1", "speed.csv", "python 1g_speed.py"),
+    ("실습 1", "mask_edge.csv", "python 1h_mask_edge.py"),
     ("실습 2", "z_methods.csv", "python 2b_z_methods.py"),
     ("실습 2", "captures/check_view.png", "python 2c_check_view.py"),
     ("실습 2", "cam_xyz.csv", "python 2d_cam_xyz.py"),
