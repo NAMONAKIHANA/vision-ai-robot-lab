@@ -948,10 +948,38 @@ D4 시간표에는 따로 칸이 없고 활동 A1의 남는 시간에 표만 훑
 
 다시 찍고 다시 학습하는 순서:
 
-1. D4 폴더에서 지금 결과를 남긴다. `cp model.pt model_v1.pt`, `mv results results_v1`, `mv error_cases.csv error_cases_v1.csv`(`3b_per_class.py`는 이 파일이 있으면 새로 쓰지 않는다).
-2. D3 폴더에서 로봇을 홈 포즈에 두고 `python 1_capture_shots.py`로 더 찍는다. 이어지는 번호로 저장된다. 빈 작업대 사진(`floor_depth.tiff`)은 처음 찍은 것을 그대로 쓰므로 카메라 자세와 작업대 위치를 바꾸지 않는다.
-3. `python 2_crop_blobs.py`(새 사진만 자른다) → `python 3_label_blobs.py`(남은 contour부터 이어 한다) → `python 4_review_labels.py`(다른 물체가 섞인 칸은 그 npz를 맞는 폴더로 옮긴다).
-4. D4 폴더에서 `python 1_export_dataset.py` → `python 2_train_maskrcnn.py` → `python 3_evaluate.py`. 끝나면 `python 3b_per_class.py`로 클래스별 표를, `python 5_score_curve.py`로 새 모델의 점수 곡선과 SCORE_MIN을 다시 만든다.
+1. D4 폴더에서 지금 결과를 남긴다. 두 번째부터는 `_v1`을 `_v2`, `_v3`으로 바꾼다. `3b_per_class.py`는 `error_cases.csv`가 이미 있으면 새로 쓰지 않으므로 이름을 꼭 바꾼다.
+
+   ```bash
+   cp model.pt model_v1.pt
+   mv results results_v1
+   mv error_cases.csv error_cases_v1.csv
+   ```
+
+2. D3 폴더에서 로봇을 홈 포즈에 두고 더 찍은 뒤 자르고 라벨을 붙인다. 빈 작업대 사진(`floor_depth.tiff`)은 처음 찍은 것을 그대로 쓰므로 카메라 자세와 작업대 위치를 바꾸지 않는다. 촬영은 조에서 노트북 한 대로만 한다.
+
+   ```bash
+   python 1_capture_shots.py    # Enter = 한 장(약 7초, 손 빼기), q = 끝. 번호는 이어서 붙는다
+   python 2_crop_blobs.py       # 새 사진만 자른다
+   python 3_label_blobs.py      # 숫자 = 클래스, x = 제외, z = 되돌리기. 남은 contour부터 이어 한다
+   ```
+
+3. 라벨을 점검한다. 다른 물체가 섞인 칸은 그 npz를 맞는 `labels` 폴더로 옮기고 다시 실행한다.
+
+   ```bash
+   python 4_review_labels.py
+   ```
+
+4. D4 폴더에서 학습 파일을 다시 만들고 다시 학습한 뒤 평가한다. `2_train_maskrcnn.py`는 `model.pt`를 덮어쓴다.
+
+   ```bash
+   python 1_export_dataset.py
+   python 2_train_maskrcnn.py
+   python 3_evaluate.py
+   python 3b_per_class.py       # 클래스별 표
+   python 5_score_curve.py      # 새 모델의 점수 곡선과 SCORE_MIN
+   ```
+
 5. `results/summary.txt`·`results/per_class.txt`를 `results_v1`의 같은 파일과 비교한다. 줄이려던 틀린 종류가 줄었는지, 다른 종류가 늘지 않았는지 본다.
 
 - 라벨만 고칠 때는 2번을 건너뛰고 3번의 `4_review_labels.py`부터 한다.
