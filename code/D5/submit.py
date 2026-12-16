@@ -100,6 +100,9 @@ def check_detect_checks():
     check("roi_check.csv (작업 영역 판정)", bool(roi) and all(k in ("in", "edge", "out") for k in kinds),
           f"물체 {len(roi)}개: 안 {kinds.count('in')}, 걸침 {kinds.count('edge')}, 밖 {kinds.count('out')}" if roi else
           "python 1d_roi.py를 실행한다 (빈칸 1을 먼저 채운다)")
+    roi_px = read_source("2_pick_target.py", r"^ROI_PX[^=\n]*=\s*(\([^)\n]*\))")
+    check("2_pick_target.py의 ROI_PX (우리 작업대)", roi_px is not None, f"ROI_PX = {roi_px}" if roi_px else
+          "2_pick_target.py 맨 위 ROI_PX = None을 작업대 모서리 (u0, v0, u1, v1)로 고치고 python 1d_roi.py를 다시 실행한다")
     dup = Path("dup_pairs.csv")
     pairs = read_csv(dup)
     check("dup_pairs.csv (겹친 검출 쌍)", dup.is_file(), f"겹친 쌍 {len(pairs)}개, 그중 지움 {sum('지움' in (r.get('result') or '') for r in pairs)}개"

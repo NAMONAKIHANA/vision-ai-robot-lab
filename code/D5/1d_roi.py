@@ -7,8 +7,10 @@ ROI(Region of Interest)는 물체를 집을 수 있는 사진 속 사각형이�
 실행: python 1d_roi.py          (빈칸 1개를 채운 뒤. t17_roi_inside.py와 같은 줄이다. captures의 장면)
 연습: python 1d_roi.py sample   (captures/sample의 연습 장면. 가장자리 장면은 python 0_make_sample.py edge로 만든다)
 결과: 화면에 물체마다 판정, roi_check.csv, captures/roi.png (연습이면 captures/sample). 초록 = 안, 주황 = 걸침, 빨강 = 밖, 흰 사각형 = ROI
-ROI_PX를 비워 두면 사진 둘레 EDGE_PX를 뺀 사각형을 쓴다. 우리 작업대에 맞추려면 scene_color.png를 그림판으로 열어
-작업대 왼쪽 위, 오른쪽 아래 모서리의 픽셀 위치(그림판 왼쪽 아래 숫자)를 읽어 ROI_PX에 넣는다.
+ROI는 2_pick_target.py 맨 위 ROI_PX를 쓴다. None이면 여기서는 사진 둘레 EDGE_PX를 뺀 임시 사각형으로 판정만 보여 주고,
+2_pick_target.py는 사진 전체에서 목표를 고른다. 우리 작업대에 맞추려면 scene_color.png를 그림판으로 열어
+작업대 왼쪽 위, 오른쪽 아래 모서리의 픽셀 위치(그림판 왼쪽 아래 숫자)를 읽어 2_pick_target.py의 ROI_PX에 넣는다.
+그러면 2_pick_target.py도 「안」이 아닌 물체를 목표 후보에서 뺀다.
 """
 
 import csv
@@ -21,8 +23,7 @@ from detector import detect, device, load_model
 
 pick = importlib.import_module("2_pick_target")  # 장면 경로(CAP)와 결과 폴더(OUT_DIR)를 같이 쓴다
 
-ROI_PX: tuple[int, int, int, int] | None = None  # (u0, v0, u1, v1) px. 왼쪽 위 (u0, v0), 오른쪽 아래 (u1, v1). None이면 둘레 EDGE_PX를 뺀다
-EDGE_PX = 150  # ROI_PX가 None일 때 사진 둘레에서 빼는 폭(px, 약 30 mm). 작업대와 상관없는 임시값이다
+EDGE_PX = 150  # 2_pick_target.py의 ROI_PX가 None일 때 사진 둘레에서 빼는 폭(px, 약 30 mm). 작업대와 상관없는 임시값이다
 CSV_PATH = pick.OUT_DIR / "roi_check.csv"
 PNG_PATH = pick.CAP / "roi.png"
 COLORS = {"in": (0, 170, 0), "edge": (0, 140, 255), "out": (0, 0, 230)}  # BGR
@@ -53,7 +54,7 @@ def main() -> None:
     if color is None:
         raise SystemExit(f"{pick.COLOR_PATH.as_posix()}이 없습니다. 1_capture_scene.py(연습은 0_make_sample.py)를 먼저 실행하세요.")
     h, w = color.shape[:2]
-    roi = ROI_PX or (EDGE_PX, EDGE_PX, w - EDGE_PX, h - EDGE_PX)
+    roi = pick.ROI_PX or (EDGE_PX, EDGE_PX, w - EDGE_PX, h - EDGE_PX)
     dev = device()
     model, _ = load_model(dev)
     masks, labels, scores = detect(model, color, dev)
@@ -61,6 +62,8 @@ def main() -> None:
     cv2.rectangle(out, roi[:2], roi[2:], (255, 255, 255), 4)
     rows = []
     print(f"ROI (u0, v0, u1, v1) = {roi}  사진 {w} × {h} px")
+    if pick.ROI_PX is None:
+        print(f"2_pick_target.py의 ROI_PX가 None이라 임시 ROI(둘레 {EDGE_PX} px)로 판정만 보여 준다. 목표 고르기는 아직 사진 전체에서 한다")
     print(" #  클래스  점수   중심 u   중심 v  밖(%)  판정")
     for i, (mask, label, score) in enumerate(zip(masks, labels, scores)):
         kind, u, v, out_pct = judge(mask, roi)
