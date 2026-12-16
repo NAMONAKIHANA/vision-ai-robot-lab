@@ -315,8 +315,28 @@ def main():
     lab5_chain()
 
 
+EXTRAS = [  # (실습, 만들어지는 파일, 만드는 명령). 「모두 통과」에는 넣지 않는다
+    ("실습 1", "captures/do_timeline.png", "python 1a_do_timeline_png.py"),
+    ("실습 1", "captures/wait_sweep.csv", "python 1b_wait_sweep.py"),
+    ("실습 2", "captures/stage_spread.csv", "python 2a_stage_spread.py"),
+    ("실습 3", "captures/do_delay_sweep.csv", "python 3b_do_delay_sweep.py"),
+    ("실습 4", "captures/break_all.csv", "python 4c_break_all.py"),
+    ("실습 4", "captures/failure_table.csv", "python 4b_failure_table.py"),
+    ("실습 5", "captures/throughput.csv", "python 5b_throughput.py"),
+]
+
+
+def extras():
+    """더 해 보는 실습이 만든 파일이 있는지만 보여 준다. 없어도 남은 항목으로 세지 않는다."""
+    print("더 해 보기 (「모두 통과」와 상관없다)")
+    for lab, path, command in EXTRAS:
+        made = Path(path).exists()
+        print(f"  {'있음' if made else '없음'}  {lab} {path}{'' if made else '  ' + command + '로 만든다'}")
+
+
 if __name__ == "__main__":
     if not Path("submit.py").exists():
         raise SystemExit("터미널이 code/D8 폴더가 아닙니다. cd code/D8로 옮긴 뒤 다시 실행하세요.")
     main()
+    extras()
     print("모두 통과" if not missing else f"남은 항목 {len(missing)}개")
