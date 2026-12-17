@@ -1,7 +1,7 @@
 """D5 실습 1 — 찍은 장면과 그 결과를 이름을 붙여 보관하고, 나중에 다시 꺼내 쓴다.
 
 장면을 바꿔 찍으면 captures의 장면 파일이 덮어써진다. 보관해 두면 같은 장면으로 SCORE_MIN이나 model.pt만 바꿔 다시 실행할 수 있다.
-실행: python 7_keep_scene.py save 이름     (captures의 장면 파일과, 그 장면을 찍은 뒤 만든 target.png, target.json, objects.csv를 scenes/이름/에 복사한다)
+실행: python 7_keep_scene.py save 이름     (captures의 장면 파일과, 그 장면을 찍은 뒤 만든 target.png, target_mask.png, target.json, objects.csv를 scenes/이름/에 복사한다)
       python 7_keep_scene.py load 이름     (scenes/이름/의 장면 파일을 captures로 되돌린다)
       python 7_keep_scene.py table         (scenes/의 장면마다 찾은 물체 수와 목표 물체 값을 표로 보고 scenes/summary.csv로 저장한다)
 연습: 명령 끝에 sample을 붙인다 (python 7_keep_scene.py save 기준 sample). captures/sample의 연습 장면과 결과를 쓴다. 보관 폴더는 같다.
@@ -31,7 +31,7 @@ def save(name: str, practice: bool) -> None:
     dest = SCENES / name
     dest.mkdir(parents=True, exist_ok=True)
     scene_time = max((cap / f).stat().st_mtime for f in SCENE_FILES)
-    for src in [cap / f for f in (*SCENE_FILES, "target.png")] + [out / f for f in ("target.json", "objects.csv")]:
+    for src in [cap / f for f in (*SCENE_FILES, "target.png", "target_mask.png")] + [out / f for f in ("target.json", "objects.csv")]:
         if src.exists() and (src.name in SCENE_FILES or src.stat().st_mtime >= scene_time):
             shutil.copy2(src, dest / src.name)
         else:

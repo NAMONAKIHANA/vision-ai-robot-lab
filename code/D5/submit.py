@@ -109,16 +109,8 @@ def check_roi_dup():
           if dup.is_file() else "python 1e_duplicates.py를 실행한다 (빈칸 1을 먼저 채운다)")
 
 
-def check_rotate():
-    """검출 점검(1f)의 결과 파일. 연습 결과는 captures/sample에 생겨 세지 않는다."""
-    rot = {r.get("angle"): r for r in read_csv(Path("rotate.csv"))}
-    ok = all(a in rot for a in ("0", "90", "180", "270"))
-    check("rotate.csv (0, 90, 180, 270)", ok, ", ".join(f"{a}° 짝 {rot[a].get('matched')}/{rot['0'].get('found')}" for a in ("90", "180", "270")) if ok else
-          "python 1f_rotate.py를 실행한다 (빈칸 1을 먼저 채운다)")
-
-
 def lab1():
-    print("실습 1. 장면 찍고 검출 점검하기")
+    print("실습 1. 장면 찍고 보관하기")
     how = "python 1_capture_scene.py로 찍는다. 카메라 없이 만든 captures/sample은 세지 않는다"
     floor = read_image(CAP / "floor_depth.tiff", cv2.IMREAD_UNCHANGED)
     color = read_image(CAP / "scene_color.png", cv2.IMREAD_COLOR)
@@ -139,7 +131,6 @@ def lab1():
         ok = color is not None and depth is not None
         detail = f"빈 픽셀 {empty_pct(depth):.1f}%" if ok else f"찍은 직후 보관한다: python 7_keep_scene.py save {name}. 연습_ 이름은 세지 않는다"
         check(f"scenes/{name} (scene_color.png, scene_depth.tiff)", ok, detail)
-    check_rotate()
 
 
 def object_ok(r):
@@ -337,7 +328,6 @@ EXTRAS = [  # (실습, 만들어지는 파일, 만드는 명령). 「모두 통�
     ("실습 1", "mask_edge.csv", "python 1h_mask_edge.py"),
     ("실습 2", "z_methods.csv", "python 2b_z_methods.py"),
     ("실습 2", "captures/check_view.png", "python 2c_check_view.py"),
-    ("실습 3", "angle_steps.csv", "python 3b_angle_steps.py"),
     ("실습 3", "pick_order.json", "python 5_pick_order.py"),
     ("실습 3", "plane_tilt.csv", "python 3d_plane_tilt.py"),
     ("실습 3", "captures/gripper_clear.png", "python 3e_gripper_clear.py"),

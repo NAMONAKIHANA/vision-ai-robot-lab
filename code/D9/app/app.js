@@ -193,8 +193,9 @@ function showTarget(data) {
     ["점수", fmt(found.score, 2)],
     ["베이스 X", `${fmt(base.x_mm)} mm`],
     ["베이스 Y", `${fmt(base.y_mm)} mm`],
-    ["윗면 Z", `${fmt(base.z_mm)} mm`],
-    ["손목 rz", data.grip_rz_deg === null || data.grip_rz_deg === undefined ? "돌리지 않음" : `${fmt(data.grip_rz_deg)}°`],
+    ["가장 높은 곳 Z", `${fmt(base.z_mm)} mm`],
+    ["물체 높이", `${fmt(base.height_mm)} mm`],
+    ["손목 rz", `${fmt(data.grip_rz_deg)}°${base.yaw_base_deg === null ? " (둥근 물체, 돌리지 않음)" : ""}`],
     ["놓을 칸", data.slot ? data.slot.name : "—"],
   ];
   $("#target").replaceChildren(...facts.map(([k, v]) => el("div", {}, el("dt", { textContent: k }), el("dd", { textContent: v }))));
@@ -274,7 +275,7 @@ async function go() {
     state.real ? "로봇을 움직입니다" : "연습 로봇으로 실행합니다",
     state.real ? "확인을 누르면 로봇이 바로 움직입니다. 이 화면으로는 멈출 수 없습니다." : "연습 모드라 실제 로봇은 움직이지 않습니다.",
     [
-      `물체: ${p.base.name} (X ${fmt(p.base.x_mm)}, Y ${fmt(p.base.y_mm)}, 윗면 Z ${fmt(p.base.z_mm)} mm)`,
+      `물체: ${p.base.name} (X ${fmt(p.base.x_mm)}, Y ${fmt(p.base.y_mm)}, 가장 높은 곳 Z ${fmt(p.base.z_mm)} mm)`,
       `놓을 곳: ${p.slot.name} (X ${fmt(p.slot.x_mm)}, Y ${fmt(p.slot.y_mm)} mm)`,
       `경유점 6개, 예상 ${total.toFixed(1)} s · 2번에서 그리퍼 닫기, 5번에서 열기`,
       "끝나면 촬영 대기 자세로 돌아옵니다",

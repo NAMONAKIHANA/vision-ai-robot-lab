@@ -6,7 +6,7 @@
 from collections import namedtuple
 
 Pose = namedtuple("Pose", "x_mm y_mm z_mm rotation_deg")  # robot_io.Pose와 같은 이름의 값 묶음
-base = {"x_mm": 423.8, "y_mm": -34.4, "z_mm": 22.3}  # 연습 base_target.json
+base = {"x_mm": 423.8, "y_mm": -34.4, "z_mm": 22.3}  # 한 점으로 구한 연습 값(지금 base_target.json은 점 전체라 423.6, -34.7, 24.1)
 Z_MIN, Z_MAX = 30.0, 400.0  # mm. 연습 robot.json의 Z 작업 범위
 TOOL = (180.0, 0.0, 0.0)  # 도. 연습 robot.json의 tool_rotation_deg
 

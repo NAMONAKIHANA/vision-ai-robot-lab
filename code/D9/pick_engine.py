@@ -202,9 +202,9 @@ def _check_spots(move_path: ModuleType, target: dict, place: dict) -> None:
     """D8 1_pick_place.py와 같은 검사: 같은 자리, SAFE_Z."""
     if math.dist((target["x_mm"], target["y_mm"]), (place["x_mm"], place["y_mm"])) < move_path.SAME_SPOT_MM:
         raise SystemExit("물체와 놓을 곳이 같은 자리입니다. 물체를 집을 자리에 두고 다시 실행하세요. 연습 장면에서 멈췄으면 다른 장면 번호로 실행합니다(예: python 2_run_all.py 1).")
-    for label, spot in (("물체", target), ("놓을 곳", place)):
+    for label, spot in (("물체 가장 높은 곳", target), ("놓을 곳 윗면", place)):
         if spot["z_mm"] + move_path.DOWN_MM >= move_path.SAFE_Z_MM:
-            raise SystemExit(f"{label} 윗면 Z {spot['z_mm']:.1f} mm + DOWN_MM이 SAFE_Z_MM {move_path.SAFE_Z_MM:.0f} mm 이상입니다.")
+            raise SystemExit(f"{label} Z {spot['z_mm']:.1f} mm + DOWN_MM이 SAFE_Z_MM {move_path.SAFE_Z_MM:.0f} mm 이상입니다.")
 
 
 def _rows(move_path: ModuleType, path: list[tuple]) -> list[dict]:
