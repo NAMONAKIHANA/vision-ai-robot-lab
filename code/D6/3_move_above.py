@@ -6,7 +6,7 @@
         repeat   같은 자리로 다시 이동 (같은 base_target.json, 반복했을 때 흔들리는 정도)
         low      띄우는 높이를 50 mm로 낮춰 이동 (높이에 따라 ΔX, ΔY가 달라지는지)
         offset   offset.json의 dx_mm, dy_mm를 목표 X, Y에 더해 이동 (5_make_offset.py가 만든 보정값)
-- 이동은 robot_io.move_to 한 곳을 거친다. 안전 검사 5가지 중 하나라도 걸리면 움직이지 않는다
+- 이동은 robot_io.move_to 한 곳을 거친다. 이동 전 검사에 실패하면 출발하지 않는다. 제한 시간 초과는 실제 정지를 보장하지 않는다
 - 연습 파일(0_make_sample.py가 만든 것)로 계산한 base_target.json으로는 실습실 로봇을 움직이지 않는다
 필요: base_target.json (2_to_base.py), robot.json(1_save_home.py가 홈 포즈를 저장한 것)
 흐름: 홈 포즈에서 시작(아니면 홈으로 돌려놓고 멈춘다) → 물체 위로 이동 → 자로 잰 뒤 Enter → 곧게 올린 뒤 홈 포즈로 관절 이동

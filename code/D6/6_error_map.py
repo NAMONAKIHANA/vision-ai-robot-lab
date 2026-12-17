@@ -32,7 +32,7 @@ OUT_PATH = Path("captures") / "error_map.csv"
 MOVE_LOG = Path("captures") / "move_log.csv"
 MAX_ERROR_MM = 200.0  # 이보다 크면 잘못 옮겨 적은 값으로 보고 요약에서 뺀다
 SLOPE_NOTE_MM = 1.0  # 카메라에서 100 mm 멀어질 때 거리가 이만큼 이상 커지면 「자리에 따라 다르다」고 본다. 참고값이다(강사가 정한 기준이 아니다)
-BIAS_SHARE = 0.7  # 평균 치우침의 크기가 평균 거리의 이 비율 이상이면 「대부분 모든 자리에 같은 양」으로 본다. 참고값이다
+BIAS_SHARE = 0.7  # 평균 치우침의 크기가 평균 거리의 이 비율 이상이면 오차가 한 방향으로 몰렸다고 본다. 참고값이다
 RULER_STEP_MM = 0.5  # 자 눈금. 5회 거리 차가 이 값의 2배보다 작으면 모양을 가릴 수 없다
 # 연습 값: D5 연습 장면 0~4번의 베이스 X, Y, 가상의 ΔX, ΔY, 줄자로 잰 끝단 높이(mm). 5_make_offset.py의 연습 값과 같다. 자로 잰 값이 아니다
 SAMPLE_XY = [(423.8, -34.4), (457.5, -39.1), (463.3, -47.8), (512.0, 59.0), (484.0, 74.4)]
@@ -103,13 +103,13 @@ def filled(*lists: list) -> bool:
 
 
 def reading_lines(dx: list[float], dy: list[float], dist: np.ndarray, slope: float) -> list[str]:
-    """5회 거리의 모양을 읽는 줄. 평균 치우침(보정으로 지워지는 몫)과 카메라에서 멀수록 커지는 정도."""
+    """5회 거리의 모양을 읽는 줄. 평균 치우침의 크기과 카메라에서 멀수록 커지는 정도."""
     bias = math.hypot(float(np.mean(dx)), float(np.mean(dy)))
     share = bias / float(np.mean(dist)) if np.mean(dist) > 0 else 0.0
-    lines = [f"평균 치우침 ΔX {np.mean(dx):+.1f}  ΔY {np.mean(dy):+.1f} → 크기 {bias:.1f} mm = 평균 거리의 {share * 100:.0f}% (5_make_offset.py 보정으로 지워지는 몫)"]
+    lines = [f"평균 치우침 ΔX {np.mean(dx):+.1f}  ΔY {np.mean(dy):+.1f} → 크기 {bias:.1f} mm = 평균 거리의 {share * 100:.0f}% (보정 전의 비율, 감소율 아님)"]
     if float(np.max(dist) - np.min(dist)) < 2 * RULER_STEP_MM:
         return lines + [f"5회 거리 차가 자 눈금 {RULER_STEP_MM:g} mm의 2배보다 작아 자리에 따른 모양을 가릴 수 없다"]
-    lines.append("모든 자리에 같은 양: 이동 성분 t, 카메라 기울기(R의 X·Y축), cx·cy를 의심" if share >= BIAS_SHARE else f"치우침이 거리의 {BIAS_SHARE * 100:.0f}%보다 작다: 자리마다 다른 오차가 섞여 있어 보정으로 줄어드는 양이 작다")
+    lines.append("한 방향으로 치우침: 이동 성분 t, 카메라 기울기(R의 X·Y축), cx·cy를 의심" if share >= BIAS_SHARE else f"치우침이 거리의 {BIAS_SHARE * 100:.0f}%보다 작다: 자리마다 오차의 방향이 다른지 확인한다")
     lines.append(f"멀수록 커진다(기울기 {slope:+.1f} mm / 100 mm, 참고 기준 {SLOPE_NOTE_MM:g}): fx·fy, 카메라 Z축 둘레 회전(R)을 의심. 보정으로 못 지운다" if abs(slope) >= SLOPE_NOTE_MM else f"멀수록 커지는 모양은 약하다(기울기 {slope:+.1f} mm / 100 mm, 참고 기준 {SLOPE_NOTE_MM:g})")
     return lines
 

@@ -1,11 +1,11 @@
 """D6~D8 공용 — 로봇 이동 앞의 안전 검사와 로봇 연결. D7, D8도 이 파일을 그대로 쓴다.
 
-모든 이동은 move_to() 한 곳을 거친다. 아래 5가지 중 하나라도 걸리면 움직이지 않고 SafetyError로 멈춘다.
+직선 이동은 move_to()에서 1~4번을 먼저 검사한다. 이동 중에는 비상정지와 도착 제한 시간을 확인한다.
   1. 비상정지가 풀려 있는가 (이동 중에도 계속 본다)
   2. 목표 Z가 최저 허용 높이(z_min_mm) 이상인가
   3. 목표 X, Y, Z가 작업 범위(workspace_mm) 안인가
   4. 속도가 0보다 크고 상한(speed_max_mm_s) 이하인가
-  5. 제한 시간(timeout_s) 안에 도착하는가. 넘으면 SafetyError로 멈춘다
+  5. 제한 시간(timeout_s) 안에 도착하는가. 넘으면 정지를 요청하고 SafetyError로 대기를 끝낸다
      (실습실 로봇은 이동 중에 정지 명령을 받지 못한다. 이동 중 정지는 펜던트 비상정지로 한다)
 안전값은 robot.json에서 읽는다. 값이 하나라도 비어 있으면 움직이지 않는다.
 홈 포즈: 카메라가 로봇 손목에 달려 있어 사진은 늘 같은 자세(홈 포즈)에서 찍는다. 관절값과 끝단 자세를
@@ -209,7 +209,7 @@ def _wait_arrived(robot: Robot, limits: Limits) -> None:
             raise SafetyError("이동 중 비상정지가 눌렸습니다.")
         if time.monotonic() > deadline:
             robot.stop()
-            raise SafetyError(f"{limits.timeout_s:.0f} s 안에 도착하지 않아 로봇을 세웠습니다.")
+            raise SafetyError(f"{limits.timeout_s:.0f} s 내 도착 미확인. 정지를 요청했지만 정지 여부는 확인하지 못했습니다. 위험하면 즉시 펜던트 비상정지를 누르세요.")
         time.sleep(POLL_S)
 
 
