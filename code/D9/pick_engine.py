@@ -8,6 +8,7 @@
 - 놓을 곳: D7 place.json 점을 격자 첫 칸으로 두고 place_grid.json의 칸 수·간격으로 칸을 만든다. 쓴 칸은 captures/slots.json
 - pick_settings.json이 있으면 DOWN_MM, JAW_OFFSET_FROM_TOOL_X_DEG, WRIST_RZ_RANGE_DEG를 move_path 모듈 값 대신 쓴다(plan 동안만)
   jaw_symmetry_deg: 2지 그리퍼 180(D7 그대로), 3지 120. D7 fold_jaw_turn은 180° 고정이라, plan 동안 모듈의 fold_jaw_turn을 같은 식에 N°를 넣은 함수로 바꿔 끼운다
+  GRIP_DEPTH_MM: 있으면 2번(집는 높이)·5번(놓는 높이)을 윗면 + DOWN_MM 대신 윗면 − GRIP_DEPTH_MM(손가락 끝)으로 바꾼다. D7은 그리퍼가 없는 날이라 고치지 않는다
 실행: 앱(9_app.py)이 부른다. 단독 실행 없음
 읽는 파일: ../D6/base_target.json, ../D6/robot.json, ../D6/offset.json(있으면), ../D7/place.json, ../D7/2_move_path.py, ../D8/gripper_io.py, place_grid.json, pick_settings.json, captures/slots.json
 쓰는 파일: captures/slots.json, app_log.csv
@@ -15,6 +16,7 @@
 
 import contextlib
 import csv
+import dataclasses
 import importlib
 import importlib.util
 import json
@@ -38,6 +40,7 @@ LOG_HEADER = [
     "completed", "result", "wait_ok", "overrides",
 ]
 SETTING_KEYS = ("DOWN_MM", "JAW_OFFSET_FROM_TOOL_X_DEG", "WRIST_RZ_RANGE_DEG")
+FLOOR_CLEAR_MM = 5.0  # 집을 때 손가락 끝을 작업대에서 이만큼은 띄운다
 MISMATCH = "확인 번호가 맞지 않습니다. 경로를 다시 만든 뒤 새 확인 번호로 동작하세요. 로봇은 움직이지 않았습니다."
 
 _modules: dict[Path, ModuleType] = {}  # shortcut: 한 번 불러온 D6~D8 모듈은 앱을 다시 켜기 전까지 다시 읽지 않는다
@@ -207,6 +210,30 @@ def _check_spots(move_path: ModuleType, target: dict, place: dict) -> None:
             raise SystemExit(f"{label} Z {spot['z_mm']:.1f} mm + DOWN_MM이 SAFE_Z_MM {move_path.SAFE_Z_MM:.0f} mm 이상입니다.")
 
 
+def _grip_depth(settings: dict, target: dict) -> float | None:
+    """pick_settings.json의 GRIP_DEPTH_MM. 없으면 None. 물체 높이(base_target.json height_mm)에서 FLOOR_CLEAR_MM을 뺀 값보다 깊으면 멈춘다."""
+    depth = settings.get("GRIP_DEPTH_MM")
+    if depth is None:
+        return None
+    if not (isinstance(depth, (int, float)) and not isinstance(depth, bool) and depth > 0):
+        raise SystemExit("D9/pick_settings.json의 GRIP_DEPTH_MM은 0보다 큰 숫자여야 합니다.")
+    height = target.get("height_mm")
+    if not isinstance(height, (int, float)):
+        raise SystemExit("base_target.json에 height_mm(물체 높이)가 없습니다. D6 2_to_base.py를 다시 실행하세요.")
+    if depth > height - FLOOR_CLEAR_MM:
+        raise SystemExit(f"GRIP_DEPTH_MM {depth:g} mm가 물체 높이 {height:.1f} mm − {FLOOR_CLEAR_MM:g} mm보다 깊어 손가락이 작업대에 닿습니다.")
+    return float(depth)
+
+
+def _lower_to_depth(path: list[tuple], target: dict, spot: dict, depth: float) -> list[tuple]:
+    """2번·5번 경유점의 Z를 윗면 − depth로 바꾼다. 놓을 곳 윗면(place.json z)도 같은 물체 윗면이라 같은 깊이면 바닥이 작업대에 닿는다."""
+    tops = {GRIP_AT: target["z_mm"], RELEASE_AT: spot["z_mm"]}
+    return [
+        (name, dataclasses.replace(pose, z_mm=tops[n] - depth), speed) if n in tops else (name, pose, speed)
+        for n, (name, pose, speed) in enumerate(path, 1)
+    ]
+
+
 def _rows(move_path: ModuleType, path: list[tuple]) -> list[dict]:
     seconds = move_path.segment_seconds(path)
     return [
@@ -244,6 +271,10 @@ def _plan_inner(real: bool, cls_name: str | None, root: Path | None) -> dict:
         spot = {**place, **{k: slot[k] for k in ("x_mm", "y_mm", "z_mm")}}
         _check_spots(move_path, target, spot)
         path = move_path.grip_path(target, spot, limits)  # D8과 같은 손목 자세. 덮어쓴 JAW·손목 범위·턱 대칭이 여기 반영된다
+        depth = _grip_depth(settings, target)
+        if depth is not None:
+            path = _lower_to_depth(path, target, spot, depth)
+            used["GRIP_DEPTH_MM"] = depth
         try:
             move_path.check_path(path, limits)
         except robot_io.SafetyError as e:

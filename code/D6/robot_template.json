@@ -7,5 +7,6 @@
   "timeout_s": null,
   "tool_rotation_deg": null,
   "home_joints_deg": null,
-  "home_tool_pose": null
+  "home_tool_pose": null,
+  "tool_offset_mm": 0.0
 }

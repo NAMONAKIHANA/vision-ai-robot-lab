@@ -514,10 +514,11 @@ class App:
             return None, []
         view = _load(source, "robot_view_twin")
         dh, to_flange = view.load_dh(), np.eye(4)
+        to_flange[2, 3] = -limits.tool_offset_mm  # 손가락 끝 → 플랜지 (robot.json tool_offset_mm, 도구 Z축)
         if self.real and limits.home_joints_deg is not None:
             home = np.array(limits.home_joints_deg, dtype=float)  # 실습실: 저장한 관절값 그대로
-            if limits.home_pose is not None:  # 저장한 관절값·끝단 자세 한 쌍에서 끝단 → 플랜지(그리퍼 길이)를 구한다
-                to_flange = np.linalg.inv(view.pose_matrix(view.pose6(limits.home_pose))) @ view.link_frames(dh, home)[6]
+            if limits.home_pose is not None:  # 저장한 관절값·플랜지 자세 한 쌍으로 로봇이 보고한 플랜지 좌표계와 모델 플랜지 좌표계의 차이를 맞춘다
+                to_flange = to_flange @ np.linalg.inv(view.pose_matrix(view.pose6(limits.home_pose))) @ view.link_frames(dh, home)[6]
         else:
             home = None if limits.home_pose is None else view.practice_joints(dh, limits.home_pose)  # 연습 로봇은 관절값이 없어 끝단 자리에서 구한다
         if home is None:

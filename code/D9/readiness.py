@@ -431,6 +431,7 @@ def m11(root: Path, real: bool) -> dict:
 
 SETTING_RULES = (  # pick_settings.json 키: (맞는 값인지, 틀렸을 때 문장). 없는 키는 D7 2_move_path.py 값을 쓴다
     ("DOWN_MM", lambda v: _is_num(v) and v > 0, "DOWN_MM이 0보다 큰 숫자가 아닙니다."),
+    ("GRIP_DEPTH_MM", lambda v: _is_num(v) and v > 0, "GRIP_DEPTH_MM이 0보다 큰 숫자가 아닙니다."),
     ("JAW_OFFSET_FROM_TOOL_X_DEG", _is_num, "JAW_OFFSET_FROM_TOOL_X_DEG가 숫자가 아닙니다."),
     ("WRIST_RZ_RANGE_DEG", lambda v: isinstance(v, list) and len(v) == 2 and all(_is_num(a) for a in v) and v[0] < v[1], "WRIST_RZ_RANGE_DEG가 [작은 값, 큰 값] 숫자 2개가 아닙니다."),
     ("jaw_symmetry_deg", lambda v: _is_num(v) and v > 0, "jaw_symmetry_deg가 0보다 큰 숫자가 아닙니다 (2지 180, 3지 120)."),
@@ -438,8 +439,13 @@ SETTING_RULES = (  # pick_settings.json 키: (맞는 값인지, 틀렸을 때 �
 
 
 def m12(root: Path, real: bool) -> dict:
-    day, title = "D9", "하강·손목 설정 pick_settings.json"
-    fix = "강사와 실습실 그리퍼 값(DOWN_MM, 손목 범위, 턱 대칭)을 정해 `D9/pick_settings.json`에 적고 `practice`를 false로 바꾼다"
+    day, title = "D9", "그리퍼 길이·하강·손목 설정 (robot.json tool_offset_mm, pick_settings.json)"
+    fix = "강사와 실습실 그리퍼 값(GRIP_DEPTH_MM, 손목 범위, 턱 대칭)을 정해 `D9/pick_settings.json`에 적고 `practice`를 false로 바꾼다"
+    if real:  # 펜던트 TCP가 0이라 그리퍼 길이를 robot.json에 넣지 않으면 플랜지를 손가락 끝 자리로 보내 그리퍼가 작업대에 부딪힌다
+        robot, _ = _read_json(root / "D6/robot.json")
+        offset = (robot or {}).get("tool_offset_mm")
+        if not (_is_num(offset) and offset > 0):
+            return _result("M12", day, title, "fail", "D6/robot.json의 tool_offset_mm(플랜지 → 손가락 끝 mm)이 비어 있거나 0입니다.", "그리퍼를 단 뒤 플랜지 면에서 다 닫은 손가락 끝까지 자로 재어 `tool_offset_mm`에 적는다 (치구 60 mm면 237)")
     path = root / "D9/pick_settings.json"
     if not path.exists():
         return _result("M12", day, title, "warn", "pick_settings.json이 없어 D7 2_move_path.py의 DOWN_MM, 손목 범위와 2지 그리퍼(180°)로 경로를 만듭니다.", fix)
@@ -448,6 +454,8 @@ def m12(root: Path, real: bool) -> dict:
         return _result("M12", day, title, "fail", err, fix)
     if _practice_fail(real, data):
         return _result("M12", day, title, "fail", "연습 값입니다 (practice: true). 실습실 그리퍼로 정한 값이 아닙니다.", fix)
+    if real and data.get("GRIP_DEPTH_MM") is None:  # 그리퍼를 단 날에 없으면 손가락이 윗면 위 DOWN_MM에서 닫혀 허공을 집는다
+        return _result("M12", day, title, "fail", "GRIP_DEPTH_MM(윗면 아래로 손가락 끝이 내려가는 깊이)이 없습니다.", fix)
     bad = next((msg for key, good, msg in SETTING_RULES if data.get(key) is not None and not good(data[key])), "")
     if bad:
         return _result("M12", day, title, "fail", bad, fix)

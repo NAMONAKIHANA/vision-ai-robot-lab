@@ -524,7 +524,7 @@ python 3_move_above.py
 
 > 참고: 모드 인자는 소문자 `real` 하나만 쓴다. `Real`, `--real`처럼 다른 인자를 쓰면 연습 모드로 돌지 않고 「모드는 소문자 real만 쓴다」로 멈춘다. 연습은 인자 없이 실행한다.
 
-> 참고: robot.json은 실습 1에서 받았다. 코드는 실행한 폴더의 `robot.json`을 읽는다(`robot_io.py`의 `ROBOT_PATH`). ip, z_min_mm, workspace_mm, speed_max_mm_s, timeout_s, tool_rotation_deg 중 `null`인 칸이 있으면 실행하지 않고 강사에게 알린다. `home_joints_deg`, `home_tool_pose`는 `1_save_home.py real`이 채운 값이다. 강사에게 robot.json을 다시 받았다면 홈 포즈가 지워졌으니, 로봇이 홈 포즈에 서 있을 때 `python 1_save_home.py real`을 다시 실행한다.
+> 참고: robot.json은 실습 1에서 받았다. 코드는 실행한 폴더의 `robot.json`을 읽는다(`robot_io.py`의 `ROBOT_PATH`). ip, z_min_mm, workspace_mm, speed_max_mm_s, timeout_s, tool_rotation_deg 중 `null`인 칸이 있으면 실행하지 않고 강사에게 알린다. `tool_offset_mm`은 플랜지에서 공구 끝까지의 길이(mm)다. 그리퍼가 없는 D6\~D8은 0이고, `move_to()`가 이 값을 빼서 플랜지 자세를 로봇에 보낸다. `home_joints_deg`, `home_tool_pose`는 `1_save_home.py real`이 채운 값이다. 강사에게 robot.json을 다시 받았다면 홈 포즈가 지워졌으니, 로봇이 홈 포즈에 서 있을 때 `python 1_save_home.py real`을 다시 실행한다.
 
 3. 고장 8가지를 우리 조 목표로 연습 로봇에 보내 본다. 실습실 로봇은 쓰지 않는다(`real`이 없다). 연습 장면으로 하려면 뒤에 `sample`을 붙인다.
 
@@ -549,7 +549,7 @@ python 3_move_above.py real
 
 > 참고: 예상과 다르게 움직이면 바로 비상정지 버튼을 누른다. 끝단이 물체 위에 서면 휴대폰으로 사진을 찍어 파일 이름을 `first_move.jpg`로 바꿔 `captures/` 폴더에 넣는다(`3_move_above.py`는 사진을 저장하지 않는다). 같은 `trial` 이동이 실패해 다시 돌리면 `move_log.csv`에 줄이 하나 더 쌓인다. 5회 계산은 마지막 5줄만 쓴다. 도착하면 목표가 `captures/move_log.csv`에 한 줄 덧붙는다. 자로 잰 뒤 Enter를 누르면 `move_home`이 관절 이동으로 홈 포즈에 돌아온다. 실측 예: 관절이 최대 61° 움직이는 이동을 속도 5 °/s로 12.7 s에 마쳤고 도착 관절 오차는 0.01°였다.
 
-> 참고: 첫 이동 전에 강사가 로봇이 홈 포즈에 서 있는지, 끝단 설정(로봇 컨트롤러에 끝단 위치를 알려 주는 TCP 설정)과 CLEARANCE_MM 100 mm가 끝단에 맞는지 확인한다. 로봇은 조마다 1대다. 강사가 옆에서 지켜보는 조 순서는 수업 때 정한다.
+> 참고: 첫 이동 전에 강사가 로봇이 홈 포즈에 서 있는지, 펜던트의 TCP 설정(로봇 컨트롤러에 끝단 위치를 알려 주는 값)이 0(플랜지)인지, CLEARANCE_MM 100 mm가 끝단에 맞는지 확인한다. 공구 길이는 펜던트가 아니라 `robot.json`의 `tool_offset_mm`에 둔다. 로봇은 조마다 1대다. 강사가 옆에서 지켜보는 조 순서는 수업 때 정한다.
 
 > 참고: 실습실 robot.json 실측 예(강사 장비): z_min 38 mm, 작업 범위 X −280\~−80, Y 220\~320, Z 38\~220 mm, speed_max 20 mm/s, tool_rotation (180, 0, −60). 우리 장비 값은 강사가 안내한다. 기본값 SPEED_MM_S 20.0은 실습실 상한 20 mm/s와 같아 그대로 통과한다. 우리 speed_max_mm_s가 20보다 작으면 「속도 20 mm/s가 … 상한 … 이하여야 합니다」로 거부되니 SPEED_MM_S를 그 상한 이하로 낮춘다.
 

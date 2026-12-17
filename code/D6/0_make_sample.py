@@ -34,6 +34,7 @@ PRACTICE = {
         "tool_rotation_deg": [180.0, 0.0, 0.0],
         "home_joints_deg": None,
         "home_tool_pose": None,
+        "tool_offset_mm": 0.0,
     },
 }
 
