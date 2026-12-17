@@ -898,12 +898,11 @@ runs.csv의 z_mm 열 10개로 중앙값을 구하고, 중앙값에서 가장 먼
 
 ### 실물 측정: 내부 파라미터 파일 두기
 
-카메라를 연결한 노트북 한 대로 code/D6에서 실행하고, 만들어진 파일을 code/D5에 복사한다(D6에서 다시 쓴다). 이 파일이 없으면 `8_repeat_std.py`와 더 해 보기 `4_mm_error.py`가 멈춘다. 연습은 필요 없다.
+카메라를 연결한 노트북 한 대로 code/D6에서 실행한다. D5 코드는 `../D6/intrinsics.json`을 읽으므로 복사하지 않아도 된다(D6에서 다시 쓴다). 카메라가 없는 조원은 이 파일을 받아 자기 `code/D6`에 둔다. 이 파일이 없으면 `8_repeat_std.py`와 더 해 보기 `4_mm_error.py`가 멈춘다. 연습은 필요 없다.
 
 ```text
 cd ../D6
 python 1_save_intrinsics.py
-cp intrinsics.json ../D5/
 cd ../D5
 ```
 
@@ -1243,7 +1242,7 @@ python 6b_score_sweep.py 기준 닿음     # 고른 장면만
 | ModuleNotFoundError: No module named 'mecheye' (1_capture_scene.py) | MechEyeAPI를 깐 Python과 실행한 Python이 같은지 본다. 0. 준비의 설치 명령을 `python -m pip`로 다시 실행한다. D1에서 3.11을 새로 깔았으면 `py -3.11 -m pip install MechEyeAPI opencv-python numpy`, 실행도 `py -3.11 1_capture_scene.py`로 한다 |
 | 카메라 목록이 비어 있다 | D1 README 0-4 카메라 연결 확인. Mech-Eye Viewer가 아직 연결 중이면 끊는다 |
 | scenes/이름이 없다 (7_keep_scene.py load) | 먼저 `python 7_keep_scene.py save 이름`을 했는지. 이름은 기준, 닿음, 가장자리다. 폴더 이름에 한글이 있어 OpenCV로 직접 못 읽는다. 이 스크립트는 복사만 하므로 괜찮다 |
-| intrinsics.json이 없습니다 (4_mm_error.py, 8_repeat_std.py) | code/D6에서 `python 1_save_intrinsics.py`를 실행하고 만들어진 intrinsics.json을 code/D5에 복사한다 |
+| intrinsics.json이 없습니다 (4_mm_error.py, 8_repeat_std.py) | code/D6에서 `python 1_save_intrinsics.py`를 실행한다. D5는 `../D6/intrinsics.json`을 읽는다 |
 | target.json이 없습니다 (4_mm_error.py add) | 목표 물체가 보이는 장면으로 `2_pick_target.py`를 실행한 직후에 `add`한다. 실행이 목표 물체를 못 찾으면 target.json이 지워진다 |
 | inject.csv에 기준 줄이 없습니다 (6_inject.py) | 아무것도 건드리지 않은 장면으로 `python 6_inject.py 기준`을 먼저 실행한다 |
 | 연습 이름은 … 중 하나입니다 (6_inject.py sample) | 연습은 기준, 가림_절반, 가림_대부분, 어둡게, 밝게, 모르는물체 중 하나다. 뒤에 `@설명`은 붙여도 된다 |
