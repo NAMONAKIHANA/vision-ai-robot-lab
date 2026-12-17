@@ -2,7 +2,7 @@
 
 윗면이 카메라를 똑바로 보지 않으면 Z는 윗면 안에서도 달라지고, 그리퍼가 내려갈 방향도 수직이 아니다. 평면의 기울기 (a, b)로 기울어진 각을 구하고, 잔차 RMS로 평면이 얼마나 잘 맞는지 본다.
 같은 픽셀 아래 빈 작업대(floor_depth.tiff)에도 평면을 맞춰 「작업대 대비」 각을 낸다. 작업대 대비가 0°에 가까우면 물체 윗면은 작업대와 나란하다(물체가 평평하게 놓였다).
-윗면 고르는 방법은 3c_top_surface.py와 같다(TOP_BAND_MM).
+윗면은 마스크 안에서 높이(바닥 depth − 장면 depth)가 가장 큰 쪽의 TOP_BAND_MM 안에 있는 픽셀로 고른다.
 실행: python 3d_plane_tilt.py         (2_pick_target.py 빈칸 1, 2를 채운 뒤. captures의 장면. 내부 파라미터 intrinsics.json 필요)
 연습: python 3d_plane_tilt.py sample  (captures/sample의 연습 장면. 연습 작업대는 카메라에 대해 일부러 기울였고(약 6°) 물체는 작업대에 평평하게 놓았다. 그래서 윗면 각은 작업대 각과 비슷하고 작업대 대비는 0°에 가깝다. 1° 안쪽으로 남는 값은 연습 작업대 depth를 평면이 아닌 식으로 만들었기 때문이다 [추정])
 결과: 화면에 물체마다 윗면 기울기·작업대 기울기·작업대 대비·잔차 표, plane_tilt.csv(연습이면 captures/sample)
@@ -15,11 +15,37 @@ import importlib
 import cv2
 import numpy as np
 
+from detector import detect, device, load_model
 from mm_tools import load_k, to_mm
 
-top3c = importlib.import_module("3c_top_surface")  # 모델 물체 목록과 윗면 고르기를 그대로 쓴다
-pick = top3c.pick
+pick = importlib.import_module("2_pick_target")  # python 3d_plane_tilt.py sample이면 captures/sample
+TOP_BAND_MM = 3.0  # 윗면 높이에서 이만큼 안을 윗면으로 본다. 높이 계산의 depth 흔들림(바닥 한 번, 장면 한 번, 연습은 0.02 mm씩)보다 크고, 옆면과 바닥(높이 약 20 mm 이상 아래)은 거의 안 든다
 OUT_PATH = pick.OUT_DIR / "plane_tilt.csv"
+
+
+def scene_objects(depth: np.ndarray, color: np.ndarray) -> list[dict]:
+    """2_pick_target.py처럼 모델이 찾은 물체를 measure()로 잰 목록. 번호가 objects.csv와 같다."""
+    dev = device()
+    model, _ = load_model(dev)
+    masks, labels, _ = detect(model, color, dev)
+    objects = []
+    for mask, label in zip(masks, labels):
+        o = pick.measure(mask, depth)
+        if o is not None:
+            o["label"] = int(label)
+            objects.append(o)
+    return objects
+
+
+def top_pixels(o: dict, depth: np.ndarray, height: np.ndarray) -> tuple[np.ndarray, np.ndarray, float, int]:
+    """마스크 조각 안에서 윗면 픽셀의 (행 번호, 열 번호), 윗면 Z(중앙값), 띠 밖이라 뺀 픽셀 수."""
+    region = np.zeros(depth.shape, np.uint8)
+    cv2.drawContours(region, [o["contour"]], -1, 1, cv2.FILLED)
+    valid = (region > 0) & np.isfinite(depth) & (depth > 0) & np.isfinite(height)
+    h_top = float(np.percentile(height[valid], 95))  # 최댓값 대신 95% 값: 튀는 픽셀 하나에 윗면 높이가 끌려가지 않게
+    top = valid & (height >= h_top - TOP_BAND_MM)
+    ys, xs = np.nonzero(top)
+    return ys, xs, float(np.median(depth[top])), int(valid.sum() - top.sum())
 
 
 def fit_plane(pts: np.ndarray) -> tuple[float, float, float]:
@@ -58,8 +84,8 @@ def main() -> None:
     print("각도(°)는 평면 법선이 카메라 축에서 벗어난 각. 좌우·상하는 +u, +v 쪽으로 Z가 커질 때 +. 잔차 = 평면에서 점까지 Z 차이의 RMS")
     print(" #  클래스  높이(mm)  윗면(°)  좌우(°)  상하(°)  작업대(°)  작업대 대비(°)  윗면 잔차(mm)  점 수")
     rows = []
-    for i, o in enumerate(top3c.scene_objects(depth, color)):
-        ys, xs, _, _ = top3c.top_pixels(o, depth, height)
+    for i, o in enumerate(scene_objects(depth, color)):
+        ys, xs, _, _ = top_pixels(o, depth, height)
         top = fit_plane(points_mm(ys, xs, depth[ys, xs], k))
         under = fit_plane(points_mm(ys, xs, floor[ys, xs], k))  # 같은 픽셀 아래 빈 작업대
         h = float(np.median(height[ys, xs]))
