@@ -32,6 +32,7 @@ D9 시연에서 2단계 좌표변환은 오늘 만든 `2_to_base.py`와 robot.js
 - 로봇이 움직이는 단계는 이동 전에 출력되는 「목표」 줄을 먼저 보고, 검사 통과 후, 비상정지 옆 사람 확인 후에만 움직인다. 차례를 기다리는 조원은 t파일과 실물 측정을 한다.
 - 조 파일 4개(intrinsics.json, T_tool_cam.json, T_base_cam.json, robot.json)는 조가 같은 값으로 맞춰 쓴다. 로봇이 움직이는 동안 한 사람은 비상정지 옆에서 다른 일을 하지 않고 지켜본다.
 - 필수 단계를 표 순서대로 모두 끝낸 조는 표의 「더 해 보기」 행을 하고, 그래도 남으면 실습 끝의 「도전」을 한다.
+- 시간이 모자라면 로봇 차례가 필요한 행(`real` 이동)과 `submit.py` 맨 위 값 넣기를 먼저 한다. t파일과 실물 측정은 로봇이 움직이는 동안 비상정지를 맡지 않은 조원이 한다.
 - AI를 써도 된다. 실물 측정 값은 직접 잰다.
 
 ## 목차
@@ -66,7 +67,7 @@ code/
         submit.py      제출 확인. 자로 잰 값과 통과 기준을 넣는 곳 (5_make_offset.py, 6_error_map.py도 이 변수를 읽는다)
 ```
 
-> 참고: 연습 target.json이 없으면 D5 폴더에서 `python 0_make_sample.py`, `python 2_pick_target.py sample`로 연습 target.json(`code/D5/captures/sample/target.json`)을 먼저 만든다. 실제 D5 `target.json`은 건드리지 않는다. code/D3이 code/D5 옆에 있어야 하고, code/D5에 model.pt가 있어야 한다. model.pt는 D4에서 만든 것이거나 강사가 나눠 주는 예비 파일이고, 받은 파일은 code/D5 폴더에 `model.pt`라는 이름으로 둔다. model.pt를 끝내 못 받았으면 `2_pick_target.py`를 돌릴 수 없다. 이때 연습은 `code/D5/README.md`의 「실습 3. 빈칸 2 채우고 target.json 만들기」 안 「실행 결과」에 있는 「target.json 예시」 JSON을 그대로 `code/D5/captures/sample/target.json`으로 저장한 뒤(`captures/sample` 폴더가 없으면 만든다), 이 README의 실습 1(D6 폴더의 `0_make_sample.py`)부터 `python 2_to_base.py sample`로 이어 간다. 그 예시는 D5 연습 장면 0번 값이라 이 README의 연습 숫자(34.4, 423.8 등)와 같다. 실습실 로봇에 쓸 target.json은 이 방법으로 만들 수 없으니 model.pt와 함께 강사에게 받는다.
+> 참고: 연습 target.json이 없으면 D5 폴더에서 `python 0_make_sample.py`, `python 2_pick_target.py sample`로 연습 target.json(`code/D5/captures/sample/target.json`)을 먼저 만든다. 실제 D5 `target.json`은 건드리지 않는다. code/D3이 code/D5 옆에 있어야 하고, code/D5에 model.pt가 있어야 한다. model.pt는 D4에서 만든 것이거나 강사가 나눠 주는 예비 파일이고, 받은 파일은 code/D5 폴더에 `model.pt`라는 이름으로 둔다. model.pt를 끝내 못 받았으면 `2_pick_target.py`를 돌릴 수 없다. 이때 연습은 먼저 `code/D5`에서 `python 0_make_sample.py`를 실행해 연습 장면 사진(`captures/sample/scene_depth.tiff` 등)을 만든다(model.pt 없이 된다). 그다음 `code/D5/README.md`의 「실습 3. 빈칸 2 채우고 target.json 만들기」 안 「실행 결과」에 있는 「target.json 예시」 JSON을 그대로 `code/D5/captures/sample/target.json`으로 저장한 뒤(`captures/sample` 폴더가 없으면 만든다), 이 README의 실습 1(D6 폴더의 `0_make_sample.py`)부터 `python 2_to_base.py sample`로 이어 간다. 그 예시는 D5 연습 장면 0번 값이라 이 README의 연습 숫자(34.4, 423.8 등)와 같다. 실습실 로봇에 쓸 target.json은 이 방법으로 만들 수 없으니 model.pt와 함께 강사에게 받는다.
 
 > 준비: 오늘 코드는 numpy를 쓴다. `import numpy`에서 멈추면 `python -m pip install numpy`를 실행한다. D1에서 Python 3.11을 따로 깔았다면 `python`을 `py -3.11`로 바꿔 `py -3.11 -m pip install numpy`로 실행한다. D5 연습 target.json을 만들려면 torch도 필요하다. D4에서 쓴 설치 줄은 `python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128`이다.
 
@@ -178,7 +179,7 @@ cd code/D6
 python 0_make_sample.py
 ```
 
-3. 조에서 카메라를 연결한 노트북 한 대로 실습실 카메라의 내부 파라미터를 저장하고, intrinsics.json을 조원에게 나눈다.
+3. 조에서 카메라를 연결한 노트북 한 대로 실습실 카메라의 내부 파라미터를 저장하고, intrinsics.json을 조원에게 나눈다. 연습만 하는 노트북은 이 단계를 건너뛴다(연습 intrinsics.json은 2번에서 만들었다).
 
 ```bash
 python 1_save_intrinsics.py
@@ -953,7 +954,7 @@ D7의 `2_move_path.py`는 오늘 만든 `code/D6/offset.json`을 읽어 경유�
 1. `u = 827.1`일 때 초점거리를 두 배로 넣으면 X가 어떻게 달라질지 적는다. 돌아올 때도 두 배를 쓰면 원래 픽셀을 찾을 수 있을까?
 2. `t22_pixel_roundtrip.py`에서 X를 다시 가로 픽셀로 바꾸는 한 줄을 채운다. `python t22_pixel_roundtrip.py`를 실행한다.
 3. **출력 대조:** X가 34.4 mm와 17.2 mm로 다른데도 두 경우 모두 왕복 차이가 0.00 px다. 돌아올 때만 원래 초점거리를 쓰면 차이가 −93.55 px다.
-4. **변형:** 세 번째 조합에서 `u`를 452.9, 640.0, 827.1로 바꾼 세 줄을 비교한다. 오차의 부호가 바뀌는 지점을 찾는다. 중심 하나만 시험하면 어떤 오류가 보이지 않는지 설명한다. 실제 길이를 아는 두 표시가 있다면 무엇과 무엇을 비교할지도 적는다.
+4. **변형:** 세 번째 조합에서 `u`를 452.9, 640.0, 827.1로 바꾼 세 줄을 비교한다. 오차의 부호가 바뀌는 지점을 찾는다. 중심 하나만 시험하면 어떤 오류가 보이지 않는지 설명한다. 이어서 사본의 조합 목록에 `(1992.76, 1811.6)`을 추가한다. 실습 2 `4_fault_inject.py`의 「fx를 10% 크게」와 같은 고장이다. 양쪽 끝의 왕복 차이가 ±17.01 px인지 확인하고, 두 배 고장의 ±93.55 px와 비교한다. 실제 길이를 아는 두 표시가 있다면 무엇과 무엇을 비교할지도 적는다.
 
 ### t23. 깊이가 10 mm 틀리면 가로 위치도 10 mm 틀릴까?
 
@@ -987,6 +988,8 @@ R = np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1]])
 3. **출력 대조:** 다섯 자리로 보정하고 같은 자리에서 계산한 최대 거리는 4.00 mm다. 한 자리씩 빼고 그 자리에서 시험하면 1\~4번은 1.25 mm씩, 5번은 5.00 mm가 남는다.
 4. **변형:** 마지막 값을 +4로 바꾼 경우와 −6으로 바꾼 경우를 비교한다. 다섯 줄 중 어디가 가장 크게 바뀌었는지 적는다. 한 자리를 제외하는 것은 시험을 위한 구분이지, 불리한 측정값을 버리는 일이 아니다.
 
+실습 5 순서 7의 보정 이동 3회는 보정값을 구한 회 1\~3의 자리에서 다시 잰다. 그래서 「같은 다섯 자리로 계산한」 줄에 해당하는 확인이다. 보정에 쓰지 않은 자리의 시험은 D7 실습 4에서 한다. D7은 물체 자리를 새로 바꿔 5회를 돌고 이 `offset.json`을 더한 채 어긋남을 잰다.
+
 ### t27. 평균을 줄이는 선택과 최악의 한 번을 줄이는 선택
 
 1. t26의 원래 다섯 값을 쓴다. 목표에 0, −3, −1.5, −4 mm를 각각 더할 때 가장 멀리 벗어날 자리를 예상한다.
@@ -995,6 +998,8 @@ R = np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1]])
 4. **변형:** 다섯 값의 부호를 모두 바꾸고 후보의 부호도 바꾼다. 바뀌는 숫자와 그대로인 숫자를 구분한다. 조원 한 명은 평균 거리를, 다른 한 명은 최대 거리를 기준으로 후보를 고른 뒤 서로의 선택에서 불리한 숫자를 하나씩 찾는다.
 
 선택 기준에 따라 어느 자리에서 오차가 커지는지 출력에서 확인한다. 실제 보정 파일은 실습 5에서 만든 것을 유지한다. 연습 후보를 `offset.json`에 쓰지 않는다.
+
+−3.0 mm는 `5_make_offset.py`가 쓰는 평균 보정이다. 평균 거리도 최대 거리도 가장 작지 않지만, 거리 제곱의 합은 네 후보 중 가장 작다(0.0부터 차례로 65, 20, 31.25, 25). 한 회만 크게 벗어나면 평균 보정값도 그쪽으로 크게 바뀐다. 그런 회가 있으면 보정 전에 그 회의 사진과 측정 기록을 먼저 확인한다.
 
 ## 정리
 

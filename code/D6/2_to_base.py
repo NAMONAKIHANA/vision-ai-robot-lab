@@ -126,7 +126,7 @@ def height_mask(depth: np.ndarray, floor: np.ndarray, u: float, v: float) -> np.
 
 def mask_points(target: dict, k: dict, t_base_cam: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """마스크 안에서 depth가 있는 픽셀을 모두 베이스 좌표 점으로 바꾼다. (물체 점 3×N, 같은 픽셀의 빈 작업대 점 3×M)."""
-    how = "code/D5에서 python 2_pick_target.py를 다시 실행하세요(연습이면 sample을 붙입니다)."
+    how = "code/D5에서 python 2_pick_target.py를 다시 실행하세요(연습이면 sample을 붙입니다). 연습 장면 사진이 없으면 code/D5에서 python 0_make_sample.py를 먼저 실행합니다(model.pt 없이 됩니다)."
     if "mask" not in target and not PRACTICE_TARGET:
         raise SystemExit(f"target.json에 mask가 없습니다. 예전 D5 코드로 만든 파일입니다. {how}")
     depth_path = D5_DIR / target["depth"]

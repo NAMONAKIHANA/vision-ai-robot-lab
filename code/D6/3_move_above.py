@@ -65,7 +65,7 @@ def load_offset(real: bool) -> dict:
 def main() -> None:
     real, kind = parse_args(sys.argv[1:])
     if not BASE_PATH.exists():
-        raise SystemExit("base_target.json이 없습니다. 2_to_base.py를 먼저 실행하세요.")
+        raise SystemExit("base_target.json이 없습니다. 2_to_base.py를 먼저 실행하세요(연습은 python 2_to_base.py sample).")
     try:
         base = json.loads(BASE_PATH.read_text(encoding="utf-8"))
     except json.JSONDecodeError:
