@@ -508,31 +508,13 @@ class App:
 
     def _twin_joints(self, limits, poses: list, notes: list[str]) -> tuple[list | None, list]:
         """화면 속 HCR-3A(D3 robot_view.py)의 관절값: 촬영 대기 자세, 경유점마다. 그릴 수 없으면 None·[]와 이유 한 줄."""
-        source = self.root / "D3" / "robot_view.py"
-        if not (source.exists() and (self.root / "D3" / "robot_model" / "hcr3a.npz").exists()):
-            notes.append("D3 robot_view.py·robot_model/hcr3a.npz가 없어 로봇 모양을 그리지 않습니다.")
-            return None, []
-        view = _load(source, "robot_view_twin")
-        dh, to_flange = view.load_dh(), np.eye(4)
-        to_flange[2, 3] = -limits.tool_offset_mm  # 손가락 끝 → 플랜지 (robot.json tool_offset_mm, 도구 Z축)
-        if self.real and limits.home_joints_deg is not None:
-            home = np.array(limits.home_joints_deg, dtype=float)  # 실습실: 저장한 관절값 그대로
-            if limits.home_pose is not None:  # 저장한 관절값·플랜지 자세 한 쌍으로 로봇이 보고한 플랜지 좌표계와 모델 플랜지 좌표계의 차이를 맞춘다
-                to_flange = to_flange @ np.linalg.inv(view.pose_matrix(view.pose6(limits.home_pose))) @ view.link_frames(dh, home)[6]
-        else:
-            home = None if limits.home_pose is None else view.practice_joints(dh, limits.home_pose)  # 연습 로봇은 관절값이 없어 끝단 자리에서 구한다
+        home, joints, why = pick_engine.reach(self.root, self.real, limits, poses)
         if home is None:
-            notes.append("화면 속 로봇을 촬영 대기 자세로 놓지 못했습니다(자세가 없거나 팔이 닿지 않음).")
+            notes.append(why or "화면 속 로봇을 촬영 대기 자세로 놓지 못했습니다(자세가 없거나 팔이 닿지 않음).")
             return None, []
-        joints, near = [], home
-        for n, pose in enumerate(poses, 1):
-            flange = view.pose_matrix(view.pose6(pose)) @ to_flange  # 경유점은 끝단 자세, 모델은 플랜지를 맞춘다
-            near = next((j for s in [near, *view.PRACTICE_SEEDS] if (j := view.solve(dh, s, flange)) is not None), None)
-            if near is None:
-                notes.append(f"화면 속 HCR-3A의 팔이 경유점 {n}에 닿지 않습니다. 움직임은 경유점 {n - 1}까지만 보여 줍니다. 실제 로봇도 닿는지 확인하세요.")
-                break
-            joints.append(near.round(2).tolist())
-        return home.round(2).tolist(), joints
+        if why:
+            notes.append(f"화면 속 {why}. 움직임은 경유점 {len(joints)}까지만 보여 줍니다.")
+        return home, joints
 
     def twin_robot(self, _body: dict) -> dict:
         """화면 속 HCR-3A 모양(D3 robot_model/hcr3a.npz): DH 표와 링크 7개의 꼭짓점·삼각형(링크 좌표, mm). 화면이 처음 한 번 받는다."""

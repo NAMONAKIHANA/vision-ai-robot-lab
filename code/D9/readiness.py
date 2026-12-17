@@ -430,12 +430,29 @@ def m11(root: Path, real: bool) -> dict:
 
 
 SETTING_RULES = (  # pick_settings.json 키: (맞는 값인지, 틀렸을 때 문장). 없는 키는 D7 2_move_path.py 값을 쓴다
+    ("SAFE_Z_MM", lambda v: _is_num(v) and v > 0, "SAFE_Z_MM이 0보다 큰 숫자가 아닙니다."),
     ("DOWN_MM", lambda v: _is_num(v) and v > 0, "DOWN_MM이 0보다 큰 숫자가 아닙니다."),
     ("GRIP_DEPTH_MM", lambda v: _is_num(v) and v > 0, "GRIP_DEPTH_MM이 0보다 큰 숫자가 아닙니다."),
     ("JAW_OFFSET_FROM_TOOL_X_DEG", _is_num, "JAW_OFFSET_FROM_TOOL_X_DEG가 숫자가 아닙니다."),
     ("WRIST_RZ_RANGE_DEG", lambda v: isinstance(v, list) and len(v) == 2 and all(_is_num(a) for a in v) and v[0] < v[1], "WRIST_RZ_RANGE_DEG가 [작은 값, 큰 값] 숫자 2개가 아닙니다."),
     ("jaw_symmetry_deg", lambda v: _is_num(v) and v > 0, "jaw_symmetry_deg가 0보다 큰 숫자가 아닙니다 (2지 180, 3지 120)."),
 )
+
+
+def _grip_floor_error(root: Path, robot: dict) -> str:
+    """z_min_mm·작업 범위 Z 하한은 손가락 끝 기준이다. 둘 중 높은 값이 작업대 Z(base_target.json table_z_mm) + FLOOR_CLEAR_MM보다 높으면
+    윗면 아래로 집는 경로(GRIP_DEPTH_MM)가 막힌다. 그 문장을, 문제가 없거나 base_target.json이 없으면 빈 문자열."""
+    target, _ = _read_json(root / "D6/base_target.json")
+    table = (target or {}).get("table_z_mm")
+    z_low = ((robot.get("workspace_mm") or {}).get("z") or [None])[0]
+    if not (_is_num(table) and _is_num(robot.get("z_min_mm")) and _is_num(z_low)):
+        return ""
+    floor = max(robot["z_min_mm"], z_low)
+    clear = _load_module(Path(__file__).with_name("pick_engine.py")).FLOOR_CLEAR_MM
+    allowed = table + clear
+    if floor <= allowed:
+        return ""
+    return f"z_min_mm·작업 범위 Z 하한 중 높은 값 {floor:.1f} mm가 작업대 Z {table:.1f} mm + {clear:g} mm보다 높아 손가락이 윗면 아래로 내려가지 못합니다. {allowed:.1f} mm 이하로 낮춥니다."
 
 
 def m12(root: Path, real: bool) -> dict:
@@ -446,6 +463,9 @@ def m12(root: Path, real: bool) -> dict:
         offset = (robot or {}).get("tool_offset_mm")
         if not (_is_num(offset) and offset > 0):
             return _result("M12", day, title, "fail", "D6/robot.json의 tool_offset_mm(플랜지 → 손가락 끝 mm)이 비어 있거나 0입니다.", "그리퍼를 단 뒤 플랜지 면에서 다 닫은 손가락 끝까지 자로 재어 `tool_offset_mm`에 적는다 (치구 60 mm면 237)")
+        low = _grip_floor_error(root, robot)
+        if low:
+            return _result("M12", day, title, "fail", low, "강사가 `D6/robot.json`의 `z_min_mm`과 `workspace_mm.z` 하한을 손가락 끝 기준(작업대 Z + 5 mm)으로 낮춘다")
     path = root / "D9/pick_settings.json"
     if not path.exists():
         return _result("M12", day, title, "warn", "pick_settings.json이 없어 D7 2_move_path.py의 DOWN_MM, 손목 범위와 2지 그리퍼(180°)로 경로를 만듭니다.", fix)

@@ -6,11 +6,14 @@
   erase_object(...)      연습 장면에서 옮긴 물체를 바닥 depth와 바닥 색으로 지운다
 - 경로·검사·이동은 D7 2_move_path.py, D6 robot_io.py, D8 gripper_io.py를 파일 그대로 불러 쓴다(고치지 않는다)
 - 놓을 곳: D7 place.json 점을 격자 첫 칸으로 두고 place_grid.json의 칸 수·간격으로 칸을 만든다. 쓴 칸은 captures/slots.json
-- pick_settings.json이 있으면 DOWN_MM, JAW_OFFSET_FROM_TOOL_X_DEG, WRIST_RZ_RANGE_DEG를 move_path 모듈 값 대신 쓴다(plan 동안만)
+- pick_settings.json이 있으면 SAFE_Z_MM, DOWN_MM, JAW_OFFSET_FROM_TOOL_X_DEG, WRIST_RZ_RANGE_DEG를 move_path 모듈 값 대신 쓴다(plan 동안만)
+  그리퍼를 달면 플랜지가 그리퍼 길이만큼 높아져 D7의 SAFE_Z_MM 200에 팔이 닿지 않을 수 있다. 그때 SAFE_Z_MM을 낮춘다
+- 도달 검사: plan은 경유점마다 D3 robot_view.py의 HCR-3A 모델 역기구학으로 플랜지 자세(손가락 끝 − tool_offset_mm)를 풀어 본다.
+  하나라도 풀리지 않으면 경로를 만들지 않는다. 모델 기준이라 실물과 다를 수 있다
   jaw_symmetry_deg: 2지 그리퍼 180(D7 그대로), 3지 120. D7 fold_jaw_turn은 180° 고정이라, plan 동안 모듈의 fold_jaw_turn을 같은 식에 N°를 넣은 함수로 바꿔 끼운다
   GRIP_DEPTH_MM: 있으면 2번(집는 높이)·5번(놓는 높이)을 윗면 + DOWN_MM 대신 윗면 − GRIP_DEPTH_MM(손가락 끝)으로 바꾼다. D7은 그리퍼가 없는 날이라 고치지 않는다
 실행: 앱(9_app.py)이 부른다. 단독 실행 없음
-읽는 파일: ../D6/base_target.json, ../D6/robot.json, ../D6/offset.json(있으면), ../D7/place.json, ../D7/2_move_path.py, ../D8/gripper_io.py, place_grid.json, pick_settings.json, captures/slots.json
+읽는 파일: ../D6/base_target.json, ../D6/robot.json, ../D6/offset.json(있으면), ../D7/place.json, ../D7/2_move_path.py, ../D8/gripper_io.py, ../D3/robot_view.py, ../D3/robot_model/hcr3a.npz, place_grid.json, pick_settings.json, captures/slots.json
 쓰는 파일: captures/slots.json, app_log.csv
 """
 
@@ -39,7 +42,7 @@ LOG_HEADER = [
     "grip_z_mm", "place_x_mm", "place_y_mm", "expected_total_s", "actual_total_s", "do_on_waypoint", "do_off_waypoint",
     "completed", "result", "wait_ok", "overrides",
 ]
-SETTING_KEYS = ("DOWN_MM", "JAW_OFFSET_FROM_TOOL_X_DEG", "WRIST_RZ_RANGE_DEG")
+SETTING_KEYS = ("SAFE_Z_MM", "DOWN_MM", "JAW_OFFSET_FROM_TOOL_X_DEG", "WRIST_RZ_RANGE_DEG")
 FLOOR_CLEAR_MM = 5.0  # 집을 때 손가락 끝을 작업대에서 이만큼은 띄운다
 MISMATCH = "확인 번호가 맞지 않습니다. 경로를 다시 만든 뒤 새 확인 번호로 동작하세요. 로봇은 움직이지 않았습니다."
 
@@ -86,6 +89,45 @@ def _load_gripper_io(root: Path | None) -> ModuleType:
             raise SystemExit("D8/gripper_io.py가 없습니다. D8 폴더를 D9 옆에 두세요.")
         _modules[key] = _load_file(f"_d9_gripper_io_{len(_modules)}", d8 / "gripper_io.py", d9)
     return _modules[key]
+
+
+def _load_robot_view(root: Path | None) -> ModuleType | None:
+    """D3 robot_view.py(HCR-3A 모델·역기구학). robot_view.py나 robot_model/hcr3a.npz가 없으면 None."""
+    d3 = _dirs(root)[0] / "D3"
+    if not ((d3 / "robot_view.py").exists() and (d3 / "robot_model" / "hcr3a.npz").exists()):
+        return None
+    key = d3.resolve()
+    if key not in _modules:
+        _modules[key] = _load_file(f"_d9_robot_view_{len(_modules)}", d3 / "robot_view.py", d3)
+    return _modules[key]
+
+
+def reach(root: Path | None, real: bool, limits, poses: list) -> tuple[list | None, list, str]:
+    """D3 HCR-3A 모델 관절값: (촬영 대기 자세, 경유점마다, 못 푼 이유 한 줄). poses는 손가락 끝 자세.
+
+    플랜지 = 손가락 끝에서 tool_offset_mm만큼 도구 Z축으로 뺀 자리. 실습실은 저장한 촬영 대기 관절값·플랜지 자세 한 쌍으로
+    로봇이 보고한 플랜지 좌표계와 모델 플랜지 좌표계의 차이를 맞춘다. 연습 로봇은 관절값이 없어 촬영 대기 자세 자리에서 구한다.
+    촬영 대기 자세를 풀지 못해도 경유점은 시작 자세 여러 개로 풀어 본다. 경유점 n을 못 풀면 그 앞까지만 돌려준다."""
+    view = _load_robot_view(root)
+    if view is None:
+        return None, [], "D3 robot_view.py·robot_model/hcr3a.npz가 없어 HCR-3A 모델로 팔이 닿는지 보지 못합니다. D3 폴더를 D9 옆에 두세요."
+    dh, to_flange = view.load_dh(), np.eye(4)
+    to_flange[2, 3] = -limits.tool_offset_mm
+    if real and limits.home_joints_deg is not None:
+        home = np.array(limits.home_joints_deg, dtype=float)
+        if limits.home_pose is not None:
+            to_flange = to_flange @ np.linalg.inv(view.pose_matrix(view.pose6(limits.home_pose))) @ view.link_frames(dh, home)[6]
+    else:
+        home = None if limits.home_pose is None else view.practice_joints(dh, limits.home_pose)
+    joints, near = [], home
+    for n, pose in enumerate(poses, 1):
+        flange = view.pose_matrix(view.pose6(pose)) @ to_flange
+        seeds = view.PRACTICE_SEEDS if near is None else [near, *view.PRACTICE_SEEDS]
+        near = next((j for s in seeds if (j := view.solve(dh, s, flange)) is not None), None)
+        if near is None:
+            return (None if home is None else home.round(2).tolist()), joints, f"경유점 {n}(손가락 끝 Z {pose.z_mm:.1f} mm)에 HCR-3A 모델 팔이 닿지 않습니다"
+        joints.append(near.round(2).tolist())
+    return (None if home is None else home.round(2).tolist()), joints, ""
 
 
 def load_robot_io(root: Path | None = None) -> ModuleType:
@@ -279,6 +321,12 @@ def _plan_inner(real: bool, cls_name: str | None, root: Path | None) -> dict:
             move_path.check_path(path, limits)
         except robot_io.SafetyError as e:
             raise SystemExit(f"안전 검사: {e} 아무 경유점으로도 움직이지 않았습니다.") from None
+        _, _, why = reach(root, real, limits, [pose for _, pose, _ in path])
+        if why:
+            raise SystemExit(
+                f"도달 검사: {why}. 그리퍼 길이 {limits.tool_offset_mm:g} mm. pick_settings.json의 SAFE_Z_MM(지금 {move_path.SAFE_Z_MM:g} mm)을 낮추거나 "
+                "놓을 곳·물체를 로봇 가까이 둡니다. 아무 경유점으로도 움직이지 않았습니다."
+            )
         rows = _rows(move_path, path)
         grip = {"grip_rz_deg": round(path[0][1].rotation_deg[2], 1)}
     token = secrets.token_hex(4)
