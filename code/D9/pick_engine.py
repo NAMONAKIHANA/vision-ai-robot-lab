@@ -239,7 +239,7 @@ def _plan_inner(real: bool, cls_name: str | None, root: Path | None) -> dict:
         target = move_path.apply_offset(raw, offset)
         name = cls_name or target["name"]
         by_class = place.get("by_class") or {}
-        key = name if name in by_class else "single"
+        key = name if name in by_class else "default"  # 클래스별 놓을 곳이 없으면 앱 놓을 곳 화면·M11과 같은 이름
         slot = next_slot(root, key, move_path.choose_place(place, name))
         spot = {**place, **{k: slot[k] for k in ("x_mm", "y_mm", "z_mm")}}
         _check_spots(move_path, target, spot)

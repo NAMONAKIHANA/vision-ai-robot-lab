@@ -48,6 +48,7 @@
         <button type="button" role="tab" id="tab-calib" aria-controls="panel-calib" aria-selected="false" tabindex="-1">카메라 보정</button>
         <button type="button" role="tab" id="tab-grid" aria-controls="panel-grid" aria-selected="false" tabindex="-1">놓을 곳</button>
         <button type="button" role="tab" id="tab-test" aria-controls="panel-test" aria-selected="false" tabindex="-1">장비 테스트</button>
+        <button type="button" role="tab" id="tab-twin" aria-controls="panel-twin" aria-selected="false" tabindex="-1">디지털 트윈</button>
       </div>
 
       <section id="panel-run" role="tabpanel" aria-labelledby="tab-run" class="panel">
@@ -177,6 +178,19 @@
         </ul>
         <div id="test-notice" class="notice" role="status" hidden></div>
       </section>
+
+      <section id="panel-twin" role="tabpanel" aria-labelledby="tab-twin" class="panel" hidden>
+        <p class="lead">로봇 베이스 좌표(mm)로 그린 작업 장면입니다. 물체·카메라·툴 끝·경로·놓을 곳 칸이 실제 위치에 있는지 눈으로 봅니다.</p>
+        <p class="hint">끌면 돌리고, 휠로 확대, 오른쪽 버튼으로 옮깁니다. 로봇은 D3의 HCR-3A 모델(비공식)이고, 경로 재생은 화면 속 로봇만 움직입니다. 물체는 검출 사진의 넓이와 각도로 그린 근사 상자입니다.</p>
+        <div class="btn-row">
+          <button type="button" id="twin-reload" class="btn">다시 그리기</button>
+          <button type="button" id="twin-play" class="btn">경로 재생</button>
+          <button type="button" id="twin-robot" class="btn btn-quiet">로봇 자세 읽기 (움직이지 않음)</button>
+        </div>
+        <div id="twin-view" class="twin-view" role="img" aria-label="디지털 트윈: 로봇, 카메라, 물체, 경로, 놓을 곳의 3D 그림. 값은 아래 표에 있습니다."></div>
+        <table class="twin-legend"><caption class="hint">그림 속 위치 (베이스 좌표)</caption><tbody id="twin-legend"></tbody></table>
+        <div id="twin-notice" class="notice" role="status" hidden></div>
+      </section>
     </main>
   </div>
 
@@ -198,5 +212,7 @@
   </div>
 
   <script src="app.js"></script>
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+  <script type="module" src="twin.js"></script>
 </body>
 </html>

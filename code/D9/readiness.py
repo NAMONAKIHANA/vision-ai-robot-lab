@@ -1,12 +1,13 @@
-"""D9 준비 점검 — D1~D8 결과가 시연 앱에 필요한 모양으로 있는지 M1~M11 항목마다 본다. 파일만 읽고 아무것도 쓰지 않는다.
+"""D9 준비 점검 — D1~D8 결과가 시연 앱에 필요한 모양으로 있는지 M1~M12 항목마다 본다. 파일만 읽고 아무것도 쓰지 않는다.
 
 실행: python readiness.py          연습 모드. 연습 파일(practice: true)도 통과로 본다
       python readiness.py real     실습실 모드. D6~D8 연습 파일은 「연습 값」으로 실패한다
       (code/D9에서 실행한다. 점검 대상은 이 파일의 부모 폴더 code/ 아래 D4~D9)
-읽는 파일: D5/model.pt, D5/2_pick_target.py, D5/detector.py, D6/intrinsics.json, D6/T_base_cam.json, D6/robot.json,
-          D6/offset.json, D7/place.json, D7/2_move_path.py, D8/gripper_io.py, D9/place_grid.json
-점검 항목 함수 m1~m11은 {id, day, title, status, reason, fix} 딕셔너리 하나를 돌려준다. status는 'ok' | 'fail' | 'warn'.
-run_all(root, real)이 11개를 모아 주고, progress(root)는 날마다 python submit.py를 돌려 진도만 알려 준다(실행을 막지 않는다).
+읽는 파일: D5/model.pt, D5/2_pick_target.py, D5/detector.py, D5/captures/floor_depth.tiff(실습실 모드, 있는지만), D6/intrinsics.json,
+          D6/2_to_base.py, D6/T_base_cam.json, D6/robot.json, D6/offset.json, D7/place.json, D7/2_move_path.py, D8/gripper_io.py,
+          D9/place_grid.json, D9/pick_settings.json
+점검 항목 함수 m1~m12는 {id, day, title, status, reason, fix} 딕셔너리 하나를 돌려준다. status는 'ok' | 'fail' | 'warn'.
+run_all(root, real)이 12개를 모아 주고, progress(root)는 날마다 python submit.py를 돌려 진도만 알려 준다(실행을 막지 않는다).
 
 D9/place_grid.json 모양 (M11, pick_engine.py의 next_slot과 같다):
   {"practice": false,
@@ -171,6 +172,11 @@ def m2(root: Path, real: bool) -> dict:
     roi = _constant(path, "ROI_PX")
     if not (isinstance(roi, tuple) and len(roi) == 4 and all(_is_num(a) for a in roi)):
         return _result("M2", day, title, "fail", "ROI_PX가 None이거나 (u0, v0, u1, v1) 숫자 4개가 아닙니다.", fix)
+    if real and not (root / "D5/captures/floor_depth.tiff").exists():  # D6가 작업대 Z·물체 높이를 이 사진으로 구한다
+        return _result(
+            "M2", day, title, "warn", "빈 작업대 사진 D5/captures/floor_depth.tiff가 없습니다. 첫 촬영에서 빈 작업대를 먼저 찍습니다.",
+            "첫 촬영 전에 작업대 위 물체를 모두 치운다(D5 `1_capture_scene.py`가 빈 작업대부터 찍는다)",
+        )
     return _ok("M2", day, title, f"TARGET {_target(root)}, ROI_PX {roi}")
 
 
@@ -187,8 +193,11 @@ def m3(root: Path, real: bool) -> dict:
 
 
 def m4(root: Path, real: bool) -> dict:
-    day, title = "D6", "카메라 내부값 intrinsics.json"
+    day, title = "D6", "카메라 내부값 intrinsics.json, 2_to_base.py"
     fix = "D6 실습 1 `1_save_intrinsics.py`"
+    to_base = root / "D6/2_to_base.py"
+    if not to_base.exists() or _has_blank(to_base):
+        return _result("M4", day, title, "fail", "D6/2_to_base.py가 없거나 빈칸(____)이 남아 있습니다.", "D6 실습 2: 빈칸을 모두 채운다")
     data, err = _read_json(root / "D6/intrinsics.json")
     if data is None:
         return _result("M4", day, title, "fail", err, fix)
@@ -420,11 +429,37 @@ def m11(root: Path, real: bool) -> dict:
     return _ok("M11", day, title, f"클래스 {len(cases)}개의 모든 칸이 작업 범위 안입니다.")
 
 
-CHECKS = (m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11)
+SETTING_RULES = (  # pick_settings.json 키: (맞는 값인지, 틀렸을 때 문장). 없는 키는 D7 2_move_path.py 값을 쓴다
+    ("DOWN_MM", lambda v: _is_num(v) and v > 0, "DOWN_MM이 0보다 큰 숫자가 아닙니다."),
+    ("JAW_OFFSET_FROM_TOOL_X_DEG", _is_num, "JAW_OFFSET_FROM_TOOL_X_DEG가 숫자가 아닙니다."),
+    ("WRIST_RZ_RANGE_DEG", lambda v: isinstance(v, list) and len(v) == 2 and all(_is_num(a) for a in v) and v[0] < v[1], "WRIST_RZ_RANGE_DEG가 [작은 값, 큰 값] 숫자 2개가 아닙니다."),
+    ("jaw_symmetry_deg", lambda v: _is_num(v) and v > 0, "jaw_symmetry_deg가 0보다 큰 숫자가 아닙니다 (2지 180, 3지 120)."),
+)
+
+
+def m12(root: Path, real: bool) -> dict:
+    day, title = "D9", "하강·손목 설정 pick_settings.json"
+    fix = "강사와 실습실 그리퍼 값(DOWN_MM, 손목 범위, 턱 대칭)을 정해 `D9/pick_settings.json`에 적고 `practice`를 false로 바꾼다"
+    path = root / "D9/pick_settings.json"
+    if not path.exists():
+        return _result("M12", day, title, "warn", "pick_settings.json이 없어 D7 2_move_path.py의 DOWN_MM, 손목 범위와 2지 그리퍼(180°)로 경로를 만듭니다.", fix)
+    data, err = _read_json(path)
+    if data is None:
+        return _result("M12", day, title, "fail", err, fix)
+    if _practice_fail(real, data):
+        return _result("M12", day, title, "fail", "연습 값입니다 (practice: true). 실습실 그리퍼로 정한 값이 아닙니다.", fix)
+    bad = next((msg for key, good, msg in SETTING_RULES if data.get(key) is not None and not good(data[key])), "")
+    if bad:
+        return _result("M12", day, title, "fail", bad, fix)
+    shown = ", ".join(f"{key} {data[key]}" for key, _, _ in SETTING_RULES if data.get(key) is not None)
+    return _ok("M12", day, title, shown or "덮어쓰는 값이 없어 D7 2_move_path.py 값을 씁니다.")
+
+
+CHECKS = (m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12)
 
 
 def run_all(root: Path, real: bool) -> list[dict]:
-    """M1~M11을 순서대로 점검한 결과. root는 code/ 폴더, real이면 실습실 모드."""
+    """M1~M12를 순서대로 점검한 결과. root는 code/ 폴더, real이면 실습실 모드."""
     return [check(Path(root), real) for check in CHECKS]
 
 

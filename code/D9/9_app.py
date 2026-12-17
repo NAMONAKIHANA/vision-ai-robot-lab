@@ -10,8 +10,10 @@
 - 학생 파일은 사람이 「저장」을 누를 때만 쓴다: ../D6/T_base_cam.json(보정), ../D6/robot.json의 홈 필드(촬영 대기 자세), place_grid.json(놓을 곳 격자)
 """
 
+import csv
 import importlib.util
 import json
+import math
 import re
 import sys
 import threading
@@ -22,6 +24,7 @@ from datetime import datetime
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import ModuleType
+from typing import ClassVar
 from urllib.parse import urlparse
 
 import cv2
@@ -116,6 +119,35 @@ def board_photo(t_cam_board: np.ndarray, board: dict, k: np.ndarray = PRACTICE_K
             if (i + j) % 2 == 0:
                 cv2.fillConvexPoly(image, quad((i - 1) * s, (j - 1) * s, i * s, j * s), (0, 0, 0))
     return draw_board_axes(image, t_cam_board, k, s)
+
+
+def twin_objects(csv_path: Path, k: dict, t: np.ndarray, target_uv: tuple[float, float] | None) -> list[dict]:
+    """D5 objects.csv의 물체마다 베이스 좌표 (가운데 X, Y, 위Z), 크기, 긴 쪽 방향. depth가 없는 물체는 뺀다.
+
+    디지털 트윈 그림용 근사다: 크기는 √넓이(px)를 mm로 바꾼 한 변, 방향은 사진의 긴 쪽 각도를 베이스로 옮긴 것.
+    """
+    if not csv_path.exists():
+        return []
+
+    def to_base(u: float, v: float, z: float) -> np.ndarray:
+        return t[:3, :3] @ np.array([(u - k["cx"]) * z / k["fx"], (v - k["cy"]) * z / k["fy"], z]) + t[:3, 3]
+
+    out = []
+    with open(csv_path, encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            u, v, z_top, angle, area = (float(row[c]) for c in ("u", "v", "z_top_mm", "angle_deg", "area_px"))
+            if not math.isfinite(z_top):
+                continue
+            c = to_base(u, v, z_top)
+            a = math.radians(angle)
+            d = to_base(u + 10 * math.cos(a), v + 10 * math.sin(a), z_top) - c
+            out.append({
+                "no": int(row["no"]), "class": row["class"], "score": float(row["score"]),
+                "x_mm": round(float(c[0]), 1) + 0.0, "y_mm": round(float(c[1]), 1) + 0.0, "z_top_mm": round(float(c[2]), 1) + 0.0,
+                "size_mm": round(math.sqrt(area) * z_top / k["fx"], 1), "yaw_deg": round(math.degrees(math.atan2(d[1], d[0])), 1) + 0.0,
+                "target": target_uv is not None and abs(u - target_uv[0]) <= 1 and abs(v - target_uv[1]) <= 1,
+            })
+    return out
 
 
 def _read_json(path: Path) -> dict | None:
@@ -438,6 +470,78 @@ class App:
         note = " 쓴 칸 기록이 남아 있습니다. 칸 번호가 바뀌었으면 「칸 비우기」를 누르세요." if any(used.values()) else ""
         return {"ok": True, "reason": f"place_grid.json에 저장했습니다.{note}", **layout, "used": used}
 
+    # ---------- 디지털 트윈 ----------
+
+    def twin(self, _body: dict) -> dict:
+        """작업 범위, 로봇(촬영 대기 자세), 카메라, 물체, 경로, 놓을 곳 칸을 베이스 좌표(mm)로. 파일만 읽고 로봇에 접속하지 않는다."""
+        to_base = _load(self.root / "D6" / "2_to_base.py", "to_base_twin")
+        _, limits = self._robot()
+        notes, camera, objects = [], None, []
+        d5 = self.root / "D5" if self.real else self.root / "D5" / "captures" / "sample"
+        target = _read_json(self.target_path or d5 / "target.json")
+        try:
+            t, _ = to_base.load_extrinsic(self.root / "D6" / "T_base_cam.json")
+            k = to_base.load_intrinsics(self.root / "D6" / "intrinsics.json")
+            camera = {
+                "position": [round(float(a), 1) + 0.0 for a in t[:3, 3]], "look": [round(float(a), 4) + 0.0 for a in t[:3, 2]],
+                "up": [round(float(-a), 4) + 0.0 for a in t[:3, 1]], "fov_deg": round(math.degrees(2 * math.atan(k["cy"] / k["fy"])), 1),
+                "aspect": round(k["cx"] / k["cy"], 3),
+            }
+            objects = twin_objects(d5 / "objects.csv", k, t, (target["u"], target["v"]) if target else None)
+            names = readiness._class_names(self.root) or {}  # objects.csv의 class는 번호다. torch가 없으면 번호 그대로
+            for o in objects:
+                o["class"] = names.get(int(o["class"]), o["class"]) if o["class"].isdigit() else o["class"]
+        except SystemExit as e:
+            notes.append(f"카메라·물체를 그리지 못했습니다: {e}")
+        if not objects:
+            notes.append("검출한 물체가 없습니다. 「집어 옮기기」에서 「촬영하고 경로 만들기」를 먼저 누르세요.")
+        poses = pick_engine._latest.get("path", [])
+        path = [{"name": name, "x_mm": p.x_mm, "y_mm": p.y_mm, "z_mm": p.z_mm} for name, p, _ in poses]
+        h = limits.home_pose
+        home_joints, path_joints = self._twin_joints(limits, [p for _, p, _ in poses], notes)
+        return {
+            "ok": True, "real": self.real, "box": [list(axis) for axis in limits.workspace_mm],
+            "home": None if h is None else [h.x_mm, h.y_mm, h.z_mm, *h.rotation_deg], "home_joints": home_joints, "path_joints": path_joints,
+            "camera": camera, "objects": objects, "base_target": _read_json(self.root / "D6" / "base_target.json"),
+            "path": path, "slot": pick_engine._latest.get("slot"), "grid": self.grid_status({}), "notes": notes,
+        }
+
+    def _twin_joints(self, limits, poses: list, notes: list[str]) -> tuple[list | None, list]:
+        """화면 속 HCR-3A(D3 robot_view.py)의 관절값: 촬영 대기 자세, 경유점마다. 그릴 수 없으면 None·[]와 이유 한 줄."""
+        source = self.root / "D3" / "robot_view.py"
+        if not (source.exists() and (self.root / "D3" / "robot_model" / "hcr3a.npz").exists()):
+            notes.append("D3 robot_view.py·robot_model/hcr3a.npz가 없어 로봇 모양을 그리지 않습니다.")
+            return None, []
+        view = _load(source, "robot_view_twin")
+        dh, to_flange = view.load_dh(), np.eye(4)
+        if self.real and limits.home_joints_deg is not None:
+            home = np.array(limits.home_joints_deg, dtype=float)  # 실습실: 저장한 관절값 그대로
+            if limits.home_pose is not None:  # 저장한 관절값·끝단 자세 한 쌍에서 끝단 → 플랜지(그리퍼 길이)를 구한다
+                to_flange = np.linalg.inv(view.pose_matrix(view.pose6(limits.home_pose))) @ view.link_frames(dh, home)[6]
+        else:
+            home = None if limits.home_pose is None else view.practice_joints(dh, limits.home_pose)  # 연습 로봇은 관절값이 없어 끝단 자리에서 구한다
+        if home is None:
+            notes.append("화면 속 로봇을 촬영 대기 자세로 놓지 못했습니다(자세가 없거나 팔이 닿지 않음).")
+            return None, []
+        joints, near = [], home
+        for n, pose in enumerate(poses, 1):
+            flange = view.pose_matrix(view.pose6(pose)) @ to_flange  # 경유점은 끝단 자세, 모델은 플랜지를 맞춘다
+            near = next((j for s in [near, *view.PRACTICE_SEEDS] if (j := view.solve(dh, s, flange)) is not None), None)
+            if near is None:
+                notes.append(f"화면 속 HCR-3A의 팔이 경유점 {n}에 닿지 않습니다. 움직임은 경유점 {n - 1}까지만 보여 줍니다. 실제 로봇도 닿는지 확인하세요.")
+                break
+            joints.append(near.round(2).tolist())
+        return home.round(2).tolist(), joints
+
+    def twin_robot(self, _body: dict) -> dict:
+        """화면 속 HCR-3A 모양(D3 robot_model/hcr3a.npz): DH 표와 링크 7개의 꼭짓점·삼각형(링크 좌표, mm). 화면이 처음 한 번 받는다."""
+        path = self.root / "D3" / "robot_model" / "hcr3a.npz"
+        if not path.exists():
+            raise Reply("D3/robot_model/hcr3a.npz가 없습니다. 강사에게 D3 폴더를 다시 받으세요.")
+        data = np.load(path)
+        links = [{"v": data[f"v{i}"].round(1).ravel().tolist(), "f": data[f"f{i}"].ravel().tolist()} for i in range(7)]
+        return {"ok": True, "dh": data["dh"].tolist(), "links": links}
+
     # ---------- 그림 ----------
 
     def image_path(self, name: str) -> Path | None:
@@ -450,6 +554,7 @@ class App:
 
 GET_ROUTES = {
     "/api/state": App.state, "/api/readiness": App.check, "/api/progress": App.progress, "/api/calib": App.calib_status, "/api/grid": App.grid_status,
+    "/api/twin": App.twin, "/api/twin/robot": App.twin_robot,
 }
 POST_ROUTES = {
     "/api/prepare": App.prepare, "/api/execute": App.execute, "/api/home/go": App.go_home, "/api/home/save": App.save_home,
@@ -464,6 +569,7 @@ class Handler(SimpleHTTPRequestHandler):
     """정적 파일(app/)과 /api/. 다른 사이트에서 보낸 요청(로봇을 움직일 수 있다)은 Host·Origin·Content-Type으로 막는다."""
 
     app: App
+    extensions_map: ClassVar[dict[str, str]] = {**SimpleHTTPRequestHandler.extensions_map, ".js": "text/javascript"}  # Windows 레지스트리가 .js를 text/plain으로 주면 모듈 스크립트가 안 열린다
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, directory=str(APP_DIR), **kwargs)

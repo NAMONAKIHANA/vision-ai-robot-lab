@@ -264,3 +264,12 @@ dialog h2 { margin-bottom: 0.75rem; }
 
 body.real .practice-only { display: none !important; }
 body:not(.real) .real-only { display: none !important; }
+
+/* ---------- 디지털 트윈 ---------- */
+.twin-view { margin: 1rem 0 0.75rem; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; min-height: 380px; cursor: grab; }
+.twin-view canvas { display: block; }
+.twin-legend { border-collapse: collapse; margin-bottom: 1rem; }
+.twin-legend caption { text-align: left; margin-bottom: 0.3rem; }
+.twin-legend th, .twin-legend td { text-align: left; padding: 0.3rem 0.9rem 0.3rem 0; border-bottom: 1px solid var(--line); }
+#twin-notice { display: block; }
+#twin-notice[hidden] { display: none; }
