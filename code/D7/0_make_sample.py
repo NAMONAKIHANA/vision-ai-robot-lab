@@ -19,12 +19,12 @@ OFFSET_PATH = Path("../D6/offset.json")
 PRACTICE = {
     "practice": True,
     "name": "놓을 곳",
-    "x_mm": 680.0,
+    "x_mm": 500.0,
     "y_mm": 260.0,
     "z_mm": 40.0,
     "by_class": {
-        "상자": {"x_mm": 680.0, "y_mm": 260.0, "z_mm": 40.0},
-        "원통": {"x_mm": 650.0, "y_mm": -250.0, "z_mm": 40.0},
+        "상자": {"x_mm": 500.0, "y_mm": 260.0, "z_mm": 40.0},
+        "원통": {"x_mm": 500.0, "y_mm": -250.0, "z_mm": 40.0},
     },
 }
 PRACTICE_OFFSET = {"dx_mm": -4.52, "dy_mm": -0.64, "n": 5, "practice": True}  # D6 5_make_offset.py sample이 만드는 값과 같다. 자로 잰 값이 아니다

@@ -18,7 +18,7 @@ def ramp_seconds(distance, v, a):
     return 2 * (distance / a) ** 0.5
 
 
-for name, distance in [("2번 집는 높이", 157.7), ("4번 놓을 곳 위", 390.3), ("짧은 구간", 10.0)]:
+for name, distance in [("2번 집는 높이", 157.7), ("4번 놓을 곳 위", 304.1), ("짧은 구간", 10.0)]:
     plain = distance / V
     ramped = ramp_seconds(distance, V, A)
     print(f"{name} {distance:5.1f} mm: 거리÷속도 {plain:4.1f} s, 가속·감속 포함 {ramped:4.1f} s ({ramped - plain:+.1f} s)")

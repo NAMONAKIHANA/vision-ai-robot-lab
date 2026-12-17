@@ -7,12 +7,12 @@
 
 TIMEOUT_S = 60.0  # 연습 robot.json의 timeout_s
 SPEED = 20.0  # mm/s
-legs_mm = [157.7, 157.7, 393.7, 140.0, 140.0]  # 경로 표 2~6번 구간 거리 (mm)
+legs_mm = [155.9, 155.9, 306.0, 140.0, 140.0]  # 경로 표 2~6번 구간 거리 (mm)
 legs_s = [mm / SPEED for mm in legs_mm]
 longest = max(legs_s)
 print(f"가장 긴 구간 {longest:.1f} s (4번), 제한 시간 {TIMEOUT_S:.0f} s")
 # TODO(빈칸): 가장 긴 구간이 예상의 몇 배까지 느려져도 제한 시간 안인가. 제한 시간 ÷ 가장 긴 구간 시간
 margin = ____
 print(f"예상보다 {margin:.2f}배까지 느려져도 통과")
-for slow in (1.0, 2.0, 3.0, 3.1):
+for slow in (1.0, 2.0, 3.0, 4.0):
     print(f"  {slow:g}배 느리면 가장 긴 구간 {longest * slow:.1f} s → {'통과' if longest * slow <= TIMEOUT_S else '멈춤'}")

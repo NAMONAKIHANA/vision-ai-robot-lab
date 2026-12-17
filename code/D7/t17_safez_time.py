@@ -8,7 +8,7 @@
 NEAR_MM_S = 20.0  # 위아래 구간 속도
 PICK_Z_MM = 42.3  # 2번 집는 높이 Z (연습 값, t01과 같다)
 PLACE_Z_MM = 60.0  # 5번 놓는 높이 Z (연습 값, t01과 같다)
-HORIZONTAL_S = 19.7  # 4번 구간 예상 시간 (연습 값, t04와 같다)
+HORIZONTAL_S = 15.3  # 4번 구간 예상 시간 (연습 값, t04와 같다)
 
 previous = None
 for safe_z in (200.0, 250.0, 300.0):

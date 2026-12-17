@@ -19,7 +19,7 @@ import numpy as np
 move_path = importlib.import_module("2_move_path")
 robot_io = move_path.robot_io
 
-SPEEDS_MM_S = (20.0, 10.0, 7.0, 6.6, 6.5, 5.0, 3.0, 2.0)
+SPEEDS_MM_S = (20.0, 10.0, 7.0, 5.2, 5.12, 5.0, 3.0, 2.0)
 ACCEL_MM_S2 = 10.0  # 가정: 가속도. 올리는 데 v/A 초, 줄이는 데 v/A 초가 든다(t13)
 
 

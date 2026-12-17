@@ -27,7 +27,7 @@ AT_PICK_OK = [None, None, None, None, None]
 AT_PLACE_OK = [None, None, None, None, None]
 # 실습 4 분류 2회(클래스마다 1회): 5번(놓는 높이)에서 끝단이 그 클래스 놓을 곳 바로 위였나. 회 순서대로 2개. 예: [True, False]
 SORT_AT_PLACE_OK = [None, None]
-# 실습 5: 연습 로봇으로 설정 3가지(기본값, SAFE_Z_MM을 낮춘 값, 거기에 DOWN_MM을 40으로 키운 값)를 돌려 본 2~6번 예상 합계(s). 2_move_path.py 출력의 「예상 합계 2~6번」 값. 예: [49.5, 39.5, 35.5]
+# 실습 5: 연습 로봇으로 설정 3가지(기본값, SAFE_Z_MM을 낮춘 값, 거기에 DOWN_MM을 40으로 키운 값)를 돌려 본 2~6번 예상 합계(s). 2_move_path.py 출력의 「예상 합계 2~6번」 값. 예: [44.9, 34.9, 30.9]
 SPEED_PLAN_S = [None, None, None]
 # 실습 5: 줄자로 잰 물체 높이(mm). base_target.json의 z_mm(물체 윗면 Z)에서 빼서 작업대 면 Z를 구한다. 예: 45
 OBJECT_HEIGHT_MM = None

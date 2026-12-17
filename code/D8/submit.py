@@ -259,8 +259,8 @@ def lab4_restored(practice):
     place = read_json(PLACE_PATH)
     y = num(place.get("y_mm"))
     check("되돌림: D7 place.json y_mm가 -400이 아님", y is not None and y != -400, f"지금 y_mm {y:g}" if y is not None else "", fail="범위 밖" if y == -400 else "없음", how="D7 폴더에서 python 0_make_sample.py를 실행해 되돌린다")
-    restored = place.get("practice") is not True or (place.get("x_mm"), place.get("y_mm")) == (680.0, 260.0)
-    check("되돌림: D7 place.json이 연습 값 (X 680.0, Y 260.0)", bool(place) and restored, f"지금 X {place.get('x_mm')}, Y {place.get('y_mm')}", fail="범위 밖" if place else "없음", how="D7 폴더에서 python 0_make_sample.py를 실행한다 (실습실 값 파일이면 강사가 만든 사본으로 되돌린다)")
+    restored = place.get("practice") is not True or (place.get("x_mm"), place.get("y_mm")) == (500.0, 260.0)
+    check("되돌림: D7 place.json이 연습 값 (X 500.0, Y 260.0)", bool(place) and restored, f"지금 X {place.get('x_mm')}, Y {place.get('y_mm')}", fail="범위 밖" if place else "없음", how="D7 폴더에서 python 0_make_sample.py를 실행한다 (실습실 값 파일이면 강사가 만든 사본으로 되돌린다)")
     lab4_offset_restored(practice)
     check("되돌림: place.json by_class 두 자리", len(spots_of(place)) >= 2, how="python 3_sort_spots.py를 다시 실행한다")
 

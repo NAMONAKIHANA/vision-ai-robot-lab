@@ -5,8 +5,8 @@
 
 LEFT = 70  # 그림 왼쪽 여백 (px). 0 s가 이 좌표에 온다
 WIDTH = 900  # 0 s부터 total s까지의 가로 길이 (px)
-total = 51.9  # 그림의 가로 끝에 오는 시각 (s)
-events = {"DO 켬": 8.0, "DO 끔": 43.3}  # 연습 장면의 DO를 켠·끈 시각 (s)
+total = 47.3  # 그림의 가로 끝에 오는 시각 (s)
+events = {"DO 켬": 7.9, "DO 끔": 38.8}  # 연습 장면의 DO를 켠·끈 시각 (s)
 
 xs = {}
 for name, t in events.items():
