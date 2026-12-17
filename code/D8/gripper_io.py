@@ -1,17 +1,25 @@
-"""D8 — 그리퍼 자리 DO 신호. 실습실 셀에는 그리퍼가 없어 로봇 컨트롤러의 DO 하나를 켜고 끄는 것으로 대신한다.
+"""D8 — 그리퍼 DO 신호. 실습실 그리퍼는 JRT JEGK-4276P(3지 전동 그리퍼)다.
 
-  grip()     DO 켬   (그리퍼가 있으면 닫기 = 물체를 잡는다)
-  release()  DO 끔   (그리퍼가 있으면 열기 = 물체를 놓는다)
-- FakeGripper: 연습 그리퍼. 화면에 출력만 한다
-- RealGripper: 실습실 HCR-3A 컨트롤러 DO. 로봇과 같은 브리지 연결(robot.set_do)로 켜고 끈다. 펜던트 스크립트는 PC에 한 번만 접속하므로 DO용 연결을 따로 열지 않는다
-DO_NUMBER가 비어 있으면 실습실에서 실행하지 않는다.
+  grip()     닫기 = 물체를 잡는다. OPEN_DO 끔 → CLOSE_DO 켬
+  release()  열기 = 물체를 놓는다. CLOSE_DO 끔 → OPEN_DO 켬
+- JEGK는 그리퍼 입력 4개의 켬·끔 조합으로 미리 저장한 위치를 부른다. 출하 설정은 입력 1 = 다 열기(대기 1), 입력 3 = 닫기(파지 1)다.
+  그래서 DO 하나를 끄는 것으로는 열리지 않는다. 입력이 모두 꺼지면 「명령 없음」이다 [확인 필요: JEGK 전용 신호표를 못 찾아 같은 회사 공통 매뉴얼로 읽었다]
+- 두 DO를 함께 켜지 않는다(입력 1·3이 함께 켜지면 파지 3이라는 다른 명령이다 [확인 필요: 공통 매뉴얼 조합표]). 그래서 켜기 전에 다른 쪽을 먼저 끈다.
+  그 사이 잠깐 두 입력이 모두 꺼지는데, JEGK가 이것을 「명령 없음」으로 읽고 무시하는지는 [확인 필요]다
+- 신호를 동작 끝까지 켜 두어야 하는지(레벨) 한 번만 주면 되는지(펄스)는 자료에 없다 [확인 필요]. 둘 다에서 동작하도록 켠 DO는 다음 명령까지 켜 둔다
+- 그리퍼의 완료·에러 출력(대기 완료, 파지 완료, 에러)은 아직 읽지 않는다. 펜던트 브리지에 DI 읽기가 없어서 GRIP_WAIT_S만큼 기다린다
+- FakeGripper: 연습 그리퍼. 화면에 출력만 한다. 「DO 켬(닫기)·DO 끔(열기)」은 닫기·열기 명령을 줄여 쓴 말이다
+- RealGripper: 실습실 HCR-3A 컨트롤러 일반 DO. 로봇과 같은 브리지 연결(robot.set_do)로 켜고 끈다. 펜던트 스크립트는 PC에 한 번만 접속하므로 DO용 연결을 따로 열지 않는다
+OPEN_DO·CLOSE_DO가 비었거나 같거나, GRIP_WAIT_S가 JEGK_MOVE_S보다 짧거나, robot.json의 tool_offset_mm이 0이면 실습실에서 실행하지 않는다.
 """
 
 from typing import Protocol
 
-DO_NUMBER: int | None = None  # 그리퍼 자리로 쓸 DO 번호. 강사가 알려 주는 번호를 넣는다 (실습 3 시작 전에 받는다. 연습만 하는 실습 1, 2, 4는 비워 둔다)
-GRIP_WAIT_S = 0.5  # DO를 바꾼 뒤 다음 이동까지 기다리는 시간(s). 그리퍼가 있으면 다 닫히고 열리는 시간. 강사가 바꾸라고 하지 않으면 그대로 둔다
+OPEN_DO: int | None = None  # 그리퍼 입력 1(다 열기)에 물린 컨트롤러 일반 DO 번호(0~7). 강사가 알려 주는 번호를 넣는다 (실습 3 시작 전에 받는다. 연습만 하는 실습 1, 2, 4는 비워 둔다)
+CLOSE_DO: int | None = None  # 그리퍼 입력 3(닫기)에 물린 컨트롤러 일반 DO 번호(0~7). OPEN_DO와 달라야 한다
+GRIP_WAIT_S = 0.5  # DO를 바꾼 뒤 다음 이동까지 기다리는 시간(s). 0.5는 연습 가정값이다. 실습실에서는 JEGK_MOVE_S 이상으로 바꾼다
 FAKE_CLOSE_S = 0.4  # 연습 그리퍼가 DO를 바꾼 뒤 다 닫히거나 열리는 데 걸린다고 가정한 시간(s). 강의용 가정이고 실제 그리퍼의 값이 아니다. GRIP_WAIT_S가 이보다 짧으면 연습 그리퍼가 경고한다
+JEGK_MOVE_S = 1.3  # JEGK가 끝에서 끝까지 여닫는 시간(s). 76 mm ÷ (75.8 mm/s × 출하 속도 80%) = 1.25 s를 올림 [계산: 사양값, 실측 전]
 
 
 class Gripper(Protocol):
@@ -39,38 +47,46 @@ class FakeGripper:
 
 
 class RealGripper:
-    """실습실 HCR-3A 컨트롤러의 DO 하나. 로봇 연결(robot)의 set_do로 바꾼다.
+    """실습실 JEGK. 로봇 연결(robot)의 set_do로 HCR-3A 컨트롤러 일반 DO 두 개(열기·닫기)를 바꾼다.
 
     grip, release는 DO를 바꾼 뒤 바로 돌아온다. 기다리는 시간은 1_pick_place.py가 GRIP_WAIT_S로 정한다.
     disconnect는 DO를 바꾸지 않는다. 1_pick_place.py는 이동 중 멈춘 뒤에도 finally에서 disconnect를 부른다.
     robot은 1_pick_place.py가 gripper보다 오래 열어 둔다(robot.close가 gripper.disconnect 뒤에 온다).
     """
 
-    def __init__(self, robot, do_number: int) -> None:
+    def __init__(self, robot, open_do: int, close_do: int) -> None:
         self._robot = robot
-        self._do_number = do_number
+        self._open_do, self._close_do = open_do, close_do
 
     def grip(self) -> None:
-        self._robot.set_do(self._do_number, 1)
+        self._robot.set_do(self._open_do, 0)
+        self._robot.set_do(self._close_do, 1)
 
     def release(self) -> None:
-        self._robot.set_do(self._do_number, 0)
+        self._robot.set_do(self._close_do, 0)
+        self._robot.set_do(self._open_do, 1)
 
     def disconnect(self) -> None:
         pass
 
     def settled(self, wait_s: float) -> bool:
-        """실습실에는 그리퍼가 없어 확인할 것이 없다. 그리퍼를 달면 사양서의 여닫는 시간과 견주도록 고친다."""
-        return True
+        """wait_s가 JEGK가 끝에서 끝까지 여닫는 시간(사양 계산값) 이상인가. 완료 신호(DI)는 아직 읽지 않는다."""
+        return wait_s >= JEGK_MOVE_S
 
 
 def connect_gripper(real: bool, limits, robot) -> Gripper:
-    """real이 아니면 연습 그리퍼(robot은 쓰지 않는다). 실습실이면 robot과 같은 연결로 DO를 바꾼다. 연습 robot.json이나 빈 DO_NUMBER로는 실습실 DO를 바꾸지 않는다."""
+    """real이 아니면 연습 그리퍼(robot은 쓰지 않는다). 실습실이면 robot과 같은 연결로 DO를 바꾼다. 아래 값이 맞지 않으면 실습실 DO를 바꾸지 않는다."""
     if not real:
         print("연습 그리퍼로 실행합니다. 실습실 DO 신호는 바뀌지 않습니다.")
         return FakeGripper()
     if limits.practice:
         raise SystemExit("robot.json이 연습 파일입니다. 강사가 장비에서 확인한 robot.json으로 바꾸세요.")
-    if DO_NUMBER is None:
-        raise SystemExit("gripper_io.py의 DO_NUMBER가 비어 있습니다. 강사에게 DO 번호를 받아 DO_NUMBER에 넣으세요.")
-    return RealGripper(robot, DO_NUMBER)
+    if OPEN_DO is None or CLOSE_DO is None:
+        raise SystemExit("gripper_io.py의 OPEN_DO 또는 CLOSE_DO가 비어 있습니다. 강사에게 그리퍼 입력 1(열기)·3(닫기)에 물린 DO 번호를 받아 넣으세요.")
+    if OPEN_DO == CLOSE_DO:
+        raise SystemExit(f"OPEN_DO와 CLOSE_DO가 같은 DO {OPEN_DO}입니다. JEGK는 열기와 닫기가 다른 입력이라 서로 다른 DO 두 개가 필요합니다.")
+    if GRIP_WAIT_S < JEGK_MOVE_S:
+        raise SystemExit(f"GRIP_WAIT_S {GRIP_WAIT_S:g} s는 JEGK가 다 여닫는 시간 {JEGK_MOVE_S:g} s보다 짧습니다. GRIP_WAIT_S를 {JEGK_MOVE_S:g} 이상으로 바꾸세요.")
+    if not limits.tool_offset_mm > 0:
+        raise SystemExit("robot.json의 tool_offset_mm이 0입니다. 펜던트 TCP는 0이라, 그리퍼 길이를 넣지 않으면 플랜지를 손가락 끝 자리로 보내 그리퍼가 작업대에 부딪힙니다. 강사에게 그리퍼 길이를 받아 넣으세요.")
+    return RealGripper(robot, OPEN_DO, CLOSE_DO)

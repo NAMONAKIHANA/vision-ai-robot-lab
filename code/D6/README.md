@@ -524,7 +524,7 @@ python 3_move_above.py
 
 > 참고: 모드 인자는 소문자 `real` 하나만 쓴다. `Real`, `--real`처럼 다른 인자를 쓰면 연습 모드로 돌지 않고 「모드는 소문자 real만 쓴다」로 멈춘다. 연습은 인자 없이 실행한다.
 
-> 참고: robot.json은 실습 1에서 받았다. 코드는 실행한 폴더의 `robot.json`을 읽는다(`robot_io.py`의 `ROBOT_PATH`). ip, z_min_mm, workspace_mm, speed_max_mm_s, timeout_s, tool_rotation_deg 중 `null`인 칸이 있으면 실행하지 않고 강사에게 알린다. `tool_offset_mm`은 플랜지에서 공구 끝까지의 길이(mm)다. 그리퍼가 없는 D6\~D8은 0이고, `move_to()`가 이 값을 빼서 플랜지 자세를 로봇에 보낸다. `home_joints_deg`, `home_tool_pose`는 `1_save_home.py real`이 채운 값이다. 강사에게 robot.json을 다시 받았다면 홈 포즈가 지워졌으니, 로봇이 홈 포즈에 서 있을 때 `python 1_save_home.py real`을 다시 실행한다.
+> 참고: robot.json은 실습 1에서 받았다. 코드는 실행한 폴더의 `robot.json`을 읽는다(`robot_io.py`의 `ROBOT_PATH`). ip, z_min_mm, workspace_mm, speed_max_mm_s, timeout_s, tool_rotation_deg 중 `null`인 칸이 있으면 실행하지 않고 강사에게 알린다. `tool_offset_mm`은 플랜지에서 공구 끝까지의 길이(mm)다. 그리퍼가 없는 D6·D7은 0이고, `move_to()`가 이 값을 빼서 플랜지 자세를 로봇에 보낸다. 그리퍼는 D8부터 단다. 그때도 펜던트 TCP는 0으로 두고 그리퍼 길이는 이 값에만 넣는다. 그리퍼 DO·DI 번호와 전원 한도는 D8·D9에서 다룬다. `home_joints_deg`, `home_tool_pose`는 `1_save_home.py real`이 채운 값이다. 강사에게 robot.json을 다시 받았다면 홈 포즈가 지워졌으니, 로봇이 홈 포즈에 서 있을 때 `python 1_save_home.py real`을 다시 실행한다.
 
 3. 고장 8가지를 우리 조 목표로 연습 로봇에 보내 본다. 실습실 로봇은 쓰지 않는다(`real`이 없다). 연습 장면으로 하려면 뒤에 `sample`을 붙인다.
 

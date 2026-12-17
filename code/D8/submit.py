@@ -122,7 +122,7 @@ def lab1(practice):
     lab1_offset(practice)
     check("GRIP_AT = 1로 실행한 줄 (do_on_waypoint 1)", any(at(r, "do_on_waypoint") == 1 for r in practice), how="1_pick_place.py 맨 위 GRIP_AT를 1로 바꿔 python 1_pick_place.py를 실행한다. 끝나면 2로 되돌린다")
     slow = [r for r in practice if r.get("wait_ok") == "false" and at(r, "grip_wait_s") == 0.2]
-    check("GRIP_WAIT_S = 0.2로 실행한 줄 (wait_ok false)", bool(slow), how="gripper_io.py 맨 위 GRIP_WAIT_S를 0.2로 바꿔 python 1_pick_place.py를 실행한다. 끝나면 0.5로 되돌린다")
+    check("GRIP_WAIT_S = 0.2로 실행한 줄 (wait_ok false)", bool(slow), how="gripper_io.py 맨 위 GRIP_WAIT_S를 0.2로 바꿔 python 1_pick_place.py를 실행한다. 끝나면 연습 값 0.5로 되돌린다. 실습 3 전에 실습실 값 1.3으로 바꾼다")
     lab1_restored()
 
 

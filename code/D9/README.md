@@ -138,7 +138,7 @@ python 9_app.py real     # 실습실 모드: 카메라·HCR-3A·그리퍼. 강�
 | M6 | D6 `robot.json` | 강사에게 `robot.json`을 받는다 |
 | M7 | D6 `offset.json` (없으면 경고) | 보정 없이 진행한다. 만들려면 D6 실습 5 `5_make_offset.py` |
 | M8 | D7 `place.json` | D7 실습 1 `1_save_place.py` |
-| M9 | D8 `gripper_io.py`의 `DO_NUMBER` | D8 실습 1: 강사가 알려 준 DO 번호를 넣는다 |
+| M9 | D8 `gripper_io.py`의 `OPEN_DO`, `CLOSE_DO`, `GRIP_WAIT_S` | D8 실습 3: 강사가 알려 준 열기·닫기 DO 번호 두 개를 넣는다. 실습실 모드는 `GRIP_WAIT_S`가 `JEGK_MOVE_S`(1.3 s)보다 짧으면 실패 |
 | M10 | 촬영 대기 자세 (`robot.json`의 `home_joints_deg`, `home_tool_pose`) | 아래 「처음 한 번」 1 |
 | M11 | D9 `place_grid.json` | 아래 「처음 한 번」 7 |
 | M12 | 실습실 모드: `D6/robot.json`의 `tool_offset_mm`(그리퍼 길이)이 0보다 크고, `z_min_mm`·작업 범위 Z 하한이 작업대 Z + 5 mm 이하이고, `pick_settings.json`에 `GRIP_DEPTH_MM`이 있다. D9 `pick_settings.json`의 `DOWN_MM`, 손목 범위, `jaw_symmetry_deg` (없으면 경고) | 아래 「처음 한 번」 6. 강사와 실습실 그리퍼 값을 정해 적고 `practice`를 false로 바꾼다 |
@@ -518,7 +518,7 @@ D9    …  …  …  연습  …
 - 강사가 펜던트에서 브리지 스크립트(`robot/hcr_bridge.script`)를 실행해 두었다. 한 번 실행해 두면 노트북 스크립트가 끝난 뒤에도 다음 실행에 다시 접속한다. 안 되어 있으면 `real` 실행 중 「펜던트에서 브리지 스크립트를 실행하세요. 포트 12345에서 60 s 기다립니다.」가 나온다. 그때 강사에게 알리고, 60 s 안에 접속해야 한다
 - `real`을 실행하는 노트북은 D8 실습 3과 같은 한 대로 정했고, 조원이 서는 자리를 바꿔도 바꾸지 않는다. 브리지 스크립트는 안에 적힌 `PC_IP`의 노트북 한 대에만 접속한다
 - 처음 `real`을 실행할 때 Windows 방화벽 창이 뜨면 허용을 눌렀다. 취소하면 브리지가 접속하지 못한다
-- `gripper_io.py`의 `DO_NUMBER`에 강사가 알려 준 번호가 들어 있다 (D8 0. 준비 5번)
+- `gripper_io.py`의 `OPEN_DO`, `CLOSE_DO`에 강사가 알려 준 번호가 들어 있고 `GRIP_WAIT_S`가 1.3 이상이다 (D8 0. 준비 5번)
 - 비상정지 버튼 옆에 한 사람이 서 있고, 로봇이 움직이는 동안 다른 일을 하지 않는다
 - 강사가 펜던트에서 DO가 꺼져 있는 것을 확인했다
 - `demo_log.csv`와 D8 `run_log.csv`를 엑셀에서 닫았다 (열어 둔 채 실행하면 기록을 저장하지 못해 멈춘다)
@@ -763,7 +763,7 @@ D9    …  …  …  실습실  …
 | 펜던트에서 브리지 스크립트를 실행하세요 … 포트 12345에서 60 s 기다립니다 | 오류가 아니라 기다리는 중이다. 강사가 펜던트에서 `robot/hcr_bridge.script`를 실행하면 「브리지 연결됨」이 나온다. 이미 실행해 두었으면 바로 나온다 |
 | 로봇 연결 실패: 펜던트의 브리지 스크립트가 60 s 안에 접속하지 않았습니다 | 강사가 펜던트에서 스크립트를 실행했는지, 스크립트의 `PC_IP`가 이 노트북 IP인지 본다. 실행 노트북을 바꿨거나 방화벽 창에서 허용하지 않았으면 접속하지 못한다 |
 | 로봇 연결 실패: 로봇(…)의 상태 포트(…)가 응답하지 않습니다 / 연결을 거부했습니다 | 노트북이 로봇과 같은 네트워크에 연결돼 있는지, `robot.json`의 ip가 맞는지 강사에게 확인한다 |
-| gripper_io.py의 DO_NUMBER가 비어 있습니다 | 강사에게 DO 번호를 받아 D8 `gripper_io.py` 맨 위 `DO_NUMBER`에 넣는다 |
+| gripper_io.py의 OPEN_DO 또는 CLOSE_DO가 비어 있습니다 | 강사에게 DO 번호 두 개를 받아 D8 `gripper_io.py` 맨 위 `OPEN_DO`, `CLOSE_DO`에 넣는다 |
 | ModuleNotFoundError: No module named 'torch' | 0. 준비 4번의 설치 명령 |
 | 2_run_all.py가 run_log.csv에 기록을 남기지 않았습니다 | 바로 위 오류를 강사에게 보여 준다 |
 | demo_log.csv 파일이 없습니다 | 1_demo.py를 먼저 실행한다 |
