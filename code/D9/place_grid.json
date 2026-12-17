@@ -1,0 +1,8 @@
+{
+  "practice": true,
+  "by_class": {
+    "상자": {"nx": 3, "ny": 2, "dx_mm": -60.0, "dy_mm": 60.0},
+    "원통": {"nx": 3, "ny": 2, "dx_mm": -60.0, "dy_mm": -60.0}
+  },
+  "default": {"nx": 3, "ny": 2, "dx_mm": -60.0, "dy_mm": 60.0}
+}

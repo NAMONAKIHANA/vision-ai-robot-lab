@@ -270,7 +270,9 @@ python 1b_place_map.py 5      # 놓을 곳 윗면 Z를 5 mm로 바꿔 본다
 | `choose_place()` | 물체 이름이 `place.json`의 `by_class`에 있으면 그 클래스의 놓을 곳, 없으면 공통 놓을 곳을 돌려준다. 빈칸: 이름이 `by_class`에 있는 조건 |
 | `check_offset()` | 보정이 숫자이고 크기 √(dx²+dy²)가 `OFFSET_LIMIT_MM`(20 mm) 이하인지 본다. 넘으면 로봇에 연결하기 전에 멈춘다 |
 | `segment_seconds()` | 앞 경유점에서 오는 데 걸릴 예상 시간(거리 ÷ 속도)을 구한다. 1번은 시작 자세에 따라 달라 값이 없다 |
-| `gripper_rz_deg()` | 평행 그리퍼가 물체의 짧은 변을 물도록 돌릴 때의 TCP rz를 구한다. 짧은 변을 무는 방향 = `yaw_base_deg` + 90°이고, 그리퍼는 180° 돌려도 같으므로 돌릴 각도를 −90\~90° 안으로 접는다. 계산해서 출력만 하고 이동은 홈 자세 그대로다 |
+| `gripper_rz_deg()` | 평행 그리퍼가 물체의 짧은 변을 물도록 돌릴 때의 TCP rz를 구한다. 짧은 변을 무는 방향 = `yaw_base_deg` + 90°이고, 그리퍼는 180° 돌려도 같으므로 돌릴 각도를 −90\~90° 안으로 접는다. D7에서는 계산해서 출력만 하고 이동은 홈 자세 그대로다. D8부터는 `grip_path()`가 이 rz로 움직인다 |
+| `grip_rotation()` | 경로에 쓸 TCP 자세 (rx, ry, rz). rx, ry는 `tool_rotation_deg`, rz는 `gripper_rz_deg()` 값이다. 물체 각도가 없으면 `tool_rotation_deg` 그대로, rz가 `WRIST_RZ_RANGE_DEG` 밖이면 움직이기 전에 멈춘다 |
+| `grip_path()` | 그리퍼로 집는 경로. 1\~3번(집기)은 `grip_rotation()` 자세, 4\~6번(놓기)은 `tool_rotation_deg`로 되돌려 상자가 늘 같은 방향으로 놓인다. D7 실습은 쓰지 않고 D8 `1_pick_place.py`가 쓴다 |
 | `print_path()` | 경로 표와 구간별 예상 시간, 줄마다 「그리퍼가 있으면 TCP rz」를 화면에 출력한다 |
 | `check_path()` | 움직이기 전에 경유점을 모두 검사한다. 하나라도 검사에 실패하면 `SafetyError`(안전 검사에 실패했을 때 파이썬이 내는 오류 이름)로 멈춘다. D6 `robot_io`의 `check_pose()`로 검사 2\~4(최저 허용 높이, 작업 범위, 속도)를 한다 |
 | `main()` | 값 파일을 읽고 보정을 더하고 놓을 곳을 골라 경로를 만들어 출력·검사한 뒤 한 경유점씩 이동한다. `real`을 붙이면 실습실 로봇, 안 붙이면 연습 로봇이다. `nooffset`은 보정을 빼고, `as 원통`은 연습에서 물체 이름을 바꾸고, `real measure`는 2번에서 멈추고 Enter를 기다린다 |

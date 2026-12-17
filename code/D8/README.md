@@ -127,7 +127,7 @@ D9 시연에서는 `1_demo.py`가 오늘 완성한 `2_run_all.py`를 회마다 �
 | 파일 | 함수·상수 | 하는 일 |
 |---|---|---|
 | `1_pick_place.py` | `GRIP_AT`, `RELEASE_AT` | DO를 켜고 끌 경유점 번호. 각각 2, 5다 |
-| `1_pick_place.py` | `main()` | D7 `2_move_path.py`의 경로와 검사를 그대로 써서 경유점 6개를 지난다. 움직이기 전에 DO를 끄고, `GRIP_AT`에 도착하면 켜고 `RELEASE_AT`에 도착하면 끈다. 이동 중 멈추면 DO를 바꾸지 않는다 |
+| `1_pick_place.py` | `main()` | D7 `2_move_path.py`의 경로와 검사를 그대로 써서 경유점 6개를 지난다. D7과 달리 경로를 D7 `grip_path()`로 만든다: 1\~3번은 손목을 물체 각도에 맞춰 돌리고, 4\~6번은 원래 자세로 되돌려 놓는다. 두 rz를 「손목 자세:」 줄에 출력하고, 손목 범위 밖이면 움직이기 전에 멈춘다. 움직이기 전에 DO를 끄고, `GRIP_AT`에 도착하면 켜고 `RELEASE_AT`에 도착하면 끈다. 이동 중 멈추면 DO를 바꾸지 않는다 |
 | `1_pick_place.py` | `write_pick_log()` | 실행마다 `captures/pick_place_log.csv`에 물체·놓을 곳 자리, 예상 시간, DO를 켠·끈 경유점 번호, 완주 여부를 한 줄 더한다 |
 | `gripper_io.py` | `FakeGripper` | 연습 그리퍼. DO를 켜는 메서드와 끄는 메서드가 하나씩 있다. 각각 「DO 켬 (닫기)」「DO 끔 (열기)」를 출력만 하고 아무 신호도 바꾸지 않는다 |
 | `gripper_io.py` | `RealGripper` | 실습실 HCR-3A 컨트롤러의 DO 하나. 로봇과 같은 브리지 연결(`robot.set_do`)로 켜고 끈다. 펜던트 스크립트는 PC에 한 번만 접속하므로 DO용 연결을 따로 열지 않는다. `disconnect`는 DO를 바꾸지 않는다 |

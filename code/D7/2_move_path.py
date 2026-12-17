@@ -135,6 +135,33 @@ def gripper_rz_deg(yaw_base_deg: float, home_rotation: tuple[float, float, float
     return home_rz + fold_jaw_turn(yaw_base_deg + 90.0 - jaw_now)
 
 
+def grip_rotation(target: dict, limits) -> tuple[float, float, float]:
+    """경로에 쓸 TCP 자세 (rx, ry, rz). rx, ry는 robot.json의 tool_rotation_deg 그대로, rz는 그리퍼가 짧은 변을 무는 각도(gripper_rz_deg).
+
+    D8 1_pick_place.py와 D9 시연 앱이 쓴다. D7 실습은 출력만 하고 이 자세로 움직이지 않는다.
+    물체 각도가 없으면(yaw_base_deg가 None) tool_rotation_deg 그대로. rz가 손목 범위 밖이면 움직이기 전에 멈춘다.
+    """
+    rx, ry, rz = limits.tool_rotation_deg
+    yaw = target.get("yaw_base_deg")
+    if yaw is None:
+        return (rx, ry, rz)
+    home_rotation = limits.home_pose.rotation_deg if limits.home_pose else limits.tool_rotation_deg
+    grip_rz = gripper_rz_deg(yaw, home_rotation)
+    low, high = WRIST_RZ_RANGE_DEG
+    if not low <= grip_rz <= high:
+        raise SystemExit(f"손목 각도 rz {grip_rz:.1f}°가 손목 범위 {low:.0f}~{high:.0f}° 밖입니다. 물체를 조금 돌려 놓고 다시 찍으세요.")
+    return (rx, ry, grip_rz)
+
+
+def grip_path(target: dict, place: dict, limits) -> list[tuple]:
+    """그리퍼로 집는 경로. 1~3번(집기)은 grip_rotation 자세, 4~6번(놓기)은 tool_rotation_deg로 되돌린다.
+
+    집을 때 돌린 만큼 되돌려 놓으므로 상자는 놓을 곳에 늘 같은 방향으로 놓인다. 1번(SAFE_Z_MM 높이)에서 다 돌고 내려가므로 내려가는 동안에는 돌지 않는다.
+    """
+    pick = make_path(target, place, grip_rotation(target, limits))
+    return pick[:3] + make_path(target, place, limits.tool_rotation_deg)[3:]
+
+
 def segment_seconds(path: list[tuple]) -> list[float | None]:
     """앞 경유점에서 오는 데 걸릴 예상 시간 = 거리 ÷ 속도. 1번은 시작 자세에 따라 달라 None."""
     seconds: list[float | None] = [None]
