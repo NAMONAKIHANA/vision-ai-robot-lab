@@ -12,7 +12,7 @@ D9 시연의 3단계 모션에 오늘 정한 place.json과 경유점 6개를 쓴
 
 실습마다 이 순서로 한다.
 
-1. **t파일**(`t01`\~`t17`): 짧은 연습 파일이다. 빈칸 `____` 한 곳을 채우고 실행해 출력이 표의 「진행 체크포인트」와 같은지 본다. 로봇·카메라 없이 된다.
+1. **t파일**(`t01`\~`t18`): 짧은 연습 파일이다. 빈칸 `____` 한 곳을 채우고 실행해 출력이 표의 「진행 체크포인트」와 같은지 본다. 로봇·카메라 없이 된다.
 2. **실행 파일**(`0_`\~`3_`, 더 해 보기는 `1b_`\~`5b_`): t파일에서 채운 줄을 이어 쓴다. 무엇을 실행하는지는 실습 표에 있다. `cd code/D7`로 옮겨 실행한다.
 3. **실물 측정**: 우리 조 장비로 직접 잰 값으로 답한다. 로봇은 움직이지 않는다.
 4. `python submit.py`로 그 실습 항목이 「통과」인지 본다.
@@ -50,7 +50,7 @@ D9 시연의 3단계 모션에 오늘 정한 place.json과 경유점 6개를 쓴
 code/
   D5/   1_capture_scene.py, 2_pick_target.py …
   D6/   2_to_base.py, robot_io.py, robot.json, base_target.json …
-  D7/   0_make_sample.py, 1_save_place.py, 2_move_path.py, 3_fault_inject.py, 3_arrival_error.py, submit.py (제출 확인. 눈으로 보거나 자로 잰 값을 넣는 곳), t01_*.py ~ t17_*.py, 더 해 보기 1b_place_map.py, 2b_speed_sweep.py, 2c_path_view.py, 3b_segment_share.py, 4b_offset_effect.py, 5b_safez_tradeoff.py
+  D7/   0_make_sample.py, 1_save_place.py, 2_move_path.py, 3_fault_inject.py, 3_arrival_error.py, submit.py (제출 확인. 눈으로 보거나 자로 잰 값을 넣는 곳), t01_*.py ~ t18_*.py, 더 해 보기 1b_place_map.py, 2b_speed_sweep.py, 2c_path_view.py, 3b_segment_share.py, 4b_offset_effect.py, 5b_safez_tradeoff.py
 ```
 
 > 참고: D6 `base_target.json`이나 `robot.json`이 없으면 연습 파일을 먼저 만든다. `2_to_base.py sample`은 `../D5/captures/sample/target.json`이 있어야 하므로 순서는 D5 `python 0_make_sample.py`(`code/D3`가 옆에 있어야 한다) → D5 `python 2_pick_target.py sample` → D6 `python 0_make_sample.py` → D6 `python 1_save_home.py` → D6 `python 2_to_base.py sample`다. `1_save_home.py`는 연습이면 `real` 없이 실행하고, 이 파일이 `T_base_cam.json`을 만든다. 빠뜨리면 `2_to_base.py`가 「T_base_cam.json이 없습니다」로 멈춘다. D5 `2_pick_target.py`는 `code/D5`에 `model.pt`가 있어야 돈다. model.pt를 못 받았으면 연습은 `code/D5/README.md`의 「실습 3. 빈칸 2 채우고 target.json 만들기」 안 「실행 결과」에 있는 「target.json 예시」 JSON을 그대로 `code/D5/captures/sample/target.json`으로 저장하고(`captures/sample` 폴더가 없으면 만든다), 그다음 D6 `python 0_make_sample.py` → `python 1_save_home.py` → `python 2_to_base.py sample` 순서로 이어 간다(연습 장면 0번 값이다). 실습실 target.json은 이 방법으로 만들 수 없으니 model.pt와 함께 강사에게 받는다. 이 순서로 할 때 먼저 확인할 것은 셋이다.
@@ -833,7 +833,7 @@ t16 출력: `보정 끈: 평균 +4.64 mm, 표준편차 0.95 mm, 가장 큰 회 +
 
 목표: 우리 작업대에 맞는 경로 값을 정하고 이유를 말한다. 설정 3가지의 예상 합계를 비교하고 오늘 잰 어긋남을 정리해 D8, D9에 넘긴다. D8은 이 값을 그대로 쓴다.
 
-시간: 필수 71분 / 전체 103분 (도전 12분, 더 해 보기 20분 포함). 16:00–17:20 중 15분은 쉬는 시간이다.
+시간: 필수 71분 / 전체 106분 (도전 12분, 더 해 보기 23분 포함). 16:00–17:20 중 15분은 쉬는 시간이다.
 
 예제 코드: `t09_safe_z_range.py`, `2_move_path.py` (맨 위 조 설정 값 4개)
 
@@ -851,7 +851,8 @@ t16 출력: `보정 끈: 평균 +4.64 mm, 표준편차 0.95 mm, 가장 큰 회 +
 | 10 | D9에 넘길 값 확인 | — | 순서 8 (화면) | 어긋남 평균, 클래스 이름 두 개, 한 개 옮기는 시간을 화면에서 찾았다 | 5 |
 | 11 | `t17_safez_time.py` | 3 | 더 해 보기: 위아래 4구간 시간 = (2 × (SAFE_Z − 집는 Z) + 2 × (SAFE_Z − 놓는 Z)) ÷ `NEAR_MM_S` | 세 줄이 41.6 s → 51.6 s → 61.6 s이고 둘째, 셋째 줄에 「+10.0 s」가 붙는다 | 3 |
 | 12 | `5b_safez_tradeoff.py` | — | 빈칸 없음. 더 해 보기: 아래 「더 해 보기: SAFE_Z_MM 여유와 시간 맞바꾸기」 | `captures/safez_tradeoff.csv`가 있고 「물건에 걸린다」 줄 2개와 「거부」 줄 1개(450 mm)를 짚을 수 있다 | 17 |
-| 13 | 체크포인트 확인 | — | 강사가 조를 돌며 본다 | 위 1\~10행. 더 해 보기는 완료 조건에 넣지 않는다 | 3 |
+| 13 | `t18_reach_safez.py` | 3 | 더 해 보기 (D8·D9 미리 보기): 그리퍼를 달면 플랜지 Z = 손가락 끝 Z + 그리퍼 길이가 팔이 닿는 높이(`FLANGE_TOP_MM`) 이하인지 | 1, 3, 4, 6번이 「닿지 않는다」(플랜지 Z 437.0), 2, 5번이 「닿는다」이고 마지막 줄이 `SAFE_Z_MM 위쪽 끝 (그리퍼 237 mm): 147.6 mm`다 | 3 |
+| 14 | 체크포인트 확인 | — | 강사가 조를 돌며 본다 | 위 1\~10행. 더 해 보기는 완료 조건에 넣지 않는다 | 3 |
 
 필수 합계 3+5+4+10+8+10+5+10+8+5+3 = 71분. 로봇은 8번에서만 쓴다. 나머지는 로봇 없이 한다.
 
