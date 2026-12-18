@@ -12,8 +12,10 @@
   하나라도 풀리지 않으면 경로를 만들지 않는다. 모델 기준이라 실물과 다를 수 있다
   jaw_symmetry_deg: 2지 그리퍼 180(D7 그대로), 3지 120. D7 fold_jaw_turn은 180° 고정이라, plan 동안 모듈의 fold_jaw_turn을 같은 식에 N°를 넣은 함수로 바꿔 끼운다
   GRIP_DEPTH_MM: 있으면 2번(집는 높이)·5번(놓는 높이)을 윗면 + DOWN_MM 대신 윗면 − GRIP_DEPTH_MM(손가락 끝)으로 바꾼다. D7은 그리퍼가 없는 날이라 고치지 않는다
+- 집기 전 검사: 실습실 plan은 D8 grasp_check.py로 세 턱이 내려갈 자리가 비었는지 D5 장면 depth에서 본다. 걸리면 경로를 만들지 않는다. 연습 plan은 건너뛴다
 실행: 앱(9_app.py)이 부른다. 단독 실행 없음
 읽는 파일: ../D6/base_target.json, ../D6/robot.json, ../D6/offset.json(있으면), ../D7/place.json, ../D7/2_move_path.py, ../D8/gripper_io.py, ../D3/robot_view.py, ../D3/robot_model/hcr3a.npz, place_grid.json, pick_settings.json, captures/slots.json
+          실습실 plan은 ../D8/grasp_check.py와 그 파일이 읽는 ../D5/target.json(장면 depth·마스크), ../D6/intrinsics.json, ../D6/T_base_cam.json도 읽는다
 쓰는 파일: captures/slots.json, app_log.csv
 """
 
@@ -276,6 +278,20 @@ def _lower_to_depth(path: list[tuple], target: dict, spot: dict, depth: float) -
     ]
 
 
+def _grasp_check(root: Path | None, move_path: ModuleType, raw: dict, path: list[tuple]) -> None:
+    """D8 grasp_check.py로 세 턱이 내려갈 자리를 D5 장면 depth에서 본다. 걸리면 SystemExit. 턱 자리는 보정 전 물체 자리(raw)에서 본다."""
+    base, _, _, d8, d9 = _dirs(root)
+    key = (d8 / "grasp_check.py").resolve()
+    if key not in _modules:
+        if not key.exists():
+            raise SystemExit("D8/grasp_check.py가 없습니다. D8 폴더를 D9 옆에 두세요.")
+        _modules[key] = _load_file(f"_d9_grasp_check_{len(_modules)}", key, d9)
+    jaw = _load_gripper_io(root)
+    grip = path[GRIP_AT - 1][1]
+    jaw0_deg = grip.rotation_deg[2] + move_path.JAW_OFFSET_FROM_TOOL_X_DEG
+    _modules[key].check(base, raw["x_mm"], raw["y_mm"], grip.z_mm, jaw0_deg, jaw.JAW_OPEN_DIAMETER_MM, jaw.JAW_THICK_MM, jaw.JAW_WIDTH_MM)
+
+
 def _rows(move_path: ModuleType, path: list[tuple]) -> list[dict]:
     seconds = move_path.segment_seconds(path)
     return [
@@ -327,6 +343,8 @@ def _plan_inner(real: bool, cls_name: str | None, root: Path | None) -> dict:
                 f"도달 검사: {why}. 그리퍼 길이 {limits.tool_offset_mm:g} mm. pick_settings.json의 SAFE_Z_MM(지금 {move_path.SAFE_Z_MM:g} mm)을 낮추거나 "
                 "놓을 곳·물체를 로봇 가까이 둡니다. 아무 경유점으로도 움직이지 않았습니다."
             )
+        if real:
+            _grasp_check(root, move_path, raw, path)
         rows = _rows(move_path, path)
         grip = {"grip_rz_deg": round(path[0][1].rotation_deg[2], 1)}
     token = secrets.token_hex(4)

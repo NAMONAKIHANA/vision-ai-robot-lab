@@ -6,6 +6,7 @@
 - 경로, 검사, 조 설정 4개(SAFE_Z_MM, DOWN_MM, TRAVEL_MM_S, NEAR_MM_S)는 D7 2_move_path.py를 그대로 쓴다
 - 사진은 로봇이 홈 포즈에 있을 때 찍으므로(카메라가 손목에 달려 있다) 홈 포즈에서 출발하고 6번 뒤 홈 포즈로 돌아온다(D7과 같다). 로봇이 홈이 아니면 홈으로 돌려놓고 멈춘다
 - 움직이기 전에 DO를 끈다. 지난 실행이 DO를 켠 채 멈췄을 수 있다
+- 실습실(real)에서는 움직이기 전에 세 턱이 내려갈 자리가 비었는지 D5 장면 depth로 본다(grasp_check.py). 집는 높이보다 높은 것이 그 자리에 있으면 멈춘다. 연습은 건너뛴다
 - 이동 중 멈추면 DO를 바꾸지 않는다. 그리퍼가 있으면 공중에서 물체를 떨어뜨리기 때문이다
 - D6 offset.json이 있으면 물체 X, Y에 더해 보정한다(D7 apply_offset). 적용 전·후 값을 화면에 내고 로그에 남긴다
 - place.json에 by_class가 있으면 물체 클래스 이름으로 놓을 곳을 고른다(D7 choose_place). 이름이 by_class에 없으면 단일 자리를 쓰고 경고한다
@@ -13,6 +14,7 @@
 - 실습실(real)에서는 프로그램이 직접 재서 같은 줄에 남긴다: 1번 구간, 이동 2~6번, DO 켜진 시간, 홈 복귀 시간(실측). 표의 예상은 거리 ÷ 속도라서 가감속과 홈 복귀, 1번 구간이 빠져 있다
 - 연습 그리퍼는 DO를 바꾼 뒤 FAKE_CLOSE_S(gripper_io.py)보다 짧게 기다리면 경고한다. 로그의 wait_ok 열에 남는다
 필요: ../D7/2_move_path.py(빈칸 채운 것), ../D7/place.json, ../D6/robot_io.py, ../D6/robot.json, ../D6/base_target.json, 있으면 ../D6/offset.json
+      real이면 ../D5/target.json과 그 안의 장면 depth·마스크, ../D6/intrinsics.json, ../D6/T_base_cam.json
 """
 
 import csv
@@ -23,6 +25,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
+import grasp_check
 import gripper_io
 
 D7_DIR = Path("../D7")
@@ -175,6 +178,12 @@ def main() -> None:
     except robot_io.SafetyError as e:
         raise SystemExit(f"안전 검사: {e} 아무 경유점으로도 움직이지 않았습니다.") from None
     print("경로 검사 통과: 경유점 6개 모두 최저 허용 높이, 작업 범위, 속도, 제한 시간 안")
+    if real:
+        grip = path[GRIP_AT - 1][1]  # 집는 높이의 자세. 턱 자리는 보정 전 물체 자리(raw)에서 본다: 사진 속 점들과 같은 좌표다
+        jaw0_deg = grip.rotation_deg[2] + move_path.JAW_OFFSET_FROM_TOOL_X_DEG
+        print(grasp_check.check(Path(".."), raw["x_mm"], raw["y_mm"], grip.z_mm, jaw0_deg, gripper_io.JAW_OPEN_DIAMETER_MM, gripper_io.JAW_THICK_MM, gripper_io.JAW_WIDTH_MM))
+    else:
+        print("연습 실행: 집기 전 검사(세 턱이 내려갈 자리)는 건너뜁니다. 실습실 실행(real)에서만 D5 장면 depth로 봅니다.")
 
     seconds = [s for s in move_path.segment_seconds(path) if s is not None]  # 2~6번 예상 시간
     do_on_s = round(sum(seconds[1:4]) + gripper_io.GRIP_WAIT_S, 1)  # DO가 켜져 있을 예상 시간 = 3번+4번+5번 예상 + GRIP_WAIT_S
