@@ -3,11 +3,11 @@
 홈 포즈 = 사진을 찍을 때 로봇이 비켜 서 있는 자세. 카메라는 작업대 위에 고정돼 있어 로봇이 움직여도 카메라는 움직이지 않는다.
 그래서 T_base_cam은 홈 포즈와 상관없다. 다만 로봇 팔이 카메라 시야에 들어오면 사진과 depth에 팔이 찍힌다.
 강사가 펜던트로 팔이 화면에 보이지 않고 작업대 물체와 떨어진 자세를 잡아 두었다(D1 화면으로 확인). 이동은 늘 이 자세에서 시작하고 끝난다.
-고정 카메라의 T_base_cam.json은 이 코드가 만들지 않는다. 강사가 카메라 보정으로 만든 파일을 받아 쓴다.
+고정 카메라의 T_base_cam.json은 이 코드가 만들지 않는다. 조가 카메라 보정으로 만든다(D9 앱 「카메라 보정」 탭).
 고정 카메라 설치 전(카메라가 로봇 손목에 달려 있을 때, eye-in-hand)에는 앞 교과목에서 받은 손-눈 보정 결과 eye_in_hand.json을 code/D6에 두고 real로 실행한다.
 그러면 T_base_cam = T_base_tool(홈 포즈) @ T_flange_cam을 계산해 T_base_cam.json도 만든다("setup": "eye_in_hand"). 이때 홈 포즈는 사진을 찍는 자세이고 끝단이 수직으로 아래를 봐야 한다.
 T_flange_cam은 카메라 → 플랜지 행렬(mm)이다. 펜던트의 TCP 설정이 0이라 로봇이 보고하는 끝단 자세가 플랜지 자세이므로 T_tcp_cam이 아니라 이 값을 쓴다.
-고정 카메라를 설치하면 eye_in_hand.json을 지우고, 강사에게 새 T_base_cam.json을 받아 실습 1부터 다시 한다.
+고정 카메라를 설치하면 eye_in_hand.json을 지우고, 카메라 보정으로 새 T_base_cam.json을 만들어 실습 1부터 다시 한다.
 
 실행: python 1_save_home.py         연습 로봇이 서 있는 자세로 저장
       python 1_save_home.py real    실습실 로봇 (상태만 읽는다. 로봇은 움직이지 않고 펜던트 스크립트도 필요 없다)
@@ -103,7 +103,7 @@ def main() -> None:
     save_home(real, limits, joints, pose)
     if t_base_cam is not None:
         EXTRINSIC_PATH.write_text(json.dumps({"practice": False, "setup": "eye_in_hand", "date": date.today().isoformat(), "T_base_cam": t_base_cam.tolist()}, indent=2), encoding="utf-8")
-        print("저장: T_base_cam.json (손목 카메라, setup eye_in_hand). 고정 카메라를 설치하면 새 T_base_cam.json을 받아 실습 1부터 다시 합니다.")
+        print("저장: T_base_cam.json (손목 카메라, setup eye_in_hand). 고정 카메라를 설치하면 카메라 보정으로 새 T_base_cam.json을 만들어 실습 1부터 다시 합니다.")
 
 
 if __name__ == "__main__":

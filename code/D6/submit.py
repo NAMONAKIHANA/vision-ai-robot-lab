@@ -174,7 +174,7 @@ def lab1():
     print("실습 1. 내부 파라미터 저장하고 빈칸 1 채우기")
     check_group_file("intrinsics.json", "카메라 노트북 한 대가 python 1_save_intrinsics.py로 만들어 조원에게 나눈다", keys=("fx", "fy", "cx", "cy"))
     check_robot_json()
-    check_group_file("T_base_cam.json", "고정 카메라면 강사에게 받아 code/D6에 두고(실습 1 순서 1), 손목 카메라면 python 1_save_home.py real로 만든다", matrix="T_base_cam", setup="eye_to_hand")
+    check_group_file("T_base_cam.json", "고정 카메라면 D9 앱 「카메라 보정」 탭으로 만들고(실습 1 순서 1), 손목 카메라면 python 1_save_home.py real로 만든다", matrix="T_base_cam", setup="eye_to_hand")
 
 
 def check_base_target():
