@@ -6,11 +6,11 @@
         repeat   같은 자리로 다시 이동 (같은 base_target.json, 반복했을 때 흔들리는 정도)
         low      띄우는 높이를 50 mm로 낮춰 이동 (높이에 따라 ΔX, ΔY가 달라지는지)
         offset   offset.json의 dx_mm, dy_mm를 목표 X, Y에 더해 이동 (5_make_offset.py가 만든 보정값)
-- 이동은 robot_io.move_to 한 곳을 거친다. 안전 검사 5가지 중 하나라도 걸리면 움직이지 않는다
+- 이동은 robot_io.move_to 한 곳을 거친다. 이동 전 검사에 실패하면 출발하지 않는다. 제한 시간 초과는 실제 정지를 보장하지 않는다
 - 연습 파일(0_make_sample.py가 만든 것)로 계산한 base_target.json으로는 실습실 로봇을 움직이지 않는다
 필요: base_target.json (2_to_base.py), robot.json(1_save_home.py가 홈 포즈를 저장한 것)
 흐름: 홈 포즈에서 시작(아니면 홈으로 돌려놓고 멈춘다) → 물체 위로 이동 → 자로 잰 뒤 Enter → 곧게 올린 뒤 홈 포즈로 관절 이동
-      사진을 홈 포즈에서 찍었으므로 시작도 홈이어야 하고, 끝나면 다시 홈에 서 있어야 다음 촬영이 맞는다
+      사진은 로봇이 홈 포즈에 비켜 서 있을 때 찍는다. 그래서 시작도 홈이어야 하고, 끝나면 다시 홈에 서 있어야 다음 사진에 팔이 찍히지 않는다
 결과: 도착하면 captures/move_log.csv에 목표와 이동 종류(kind)를 한 줄 덧붙인다. 제출 파일이다
 """
 
@@ -65,7 +65,7 @@ def load_offset(real: bool) -> dict:
 def main() -> None:
     real, kind = parse_args(sys.argv[1:])
     if not BASE_PATH.exists():
-        raise SystemExit("base_target.json이 없습니다. 2_to_base.py를 먼저 실행하세요.")
+        raise SystemExit("base_target.json이 없습니다. 2_to_base.py를 먼저 실행하세요(연습은 python 2_to_base.py sample).")
     try:
         base = json.loads(BASE_PATH.read_text(encoding="utf-8"))
     except json.JSONDecodeError:
@@ -86,7 +86,7 @@ def main() -> None:
     try:
         if real:
             input("비상정지 버튼 옆에 한 사람이 서 있고 로봇 주변이 비었으면 Enter > ")
-        robot_io.require_home(robot, limits)  # 사진을 홈 포즈에서 찍었으니 시작도 홈이어야 한다
+        robot_io.require_home(robot, limits)  # 홈이 아니었으면 그 사이 찍은 사진에 팔이 찍혔을 수 있다
         robot_io.move_to(robot, limits, pose, SPEED_MM_S)
         append_log(real, base["name"], pose, clearance, kind)
         print("도착. 끝단 바로 아래와 물체 중심 표시 사이를 자로 잰다(실습 4).")

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>D9 시연 앱 — 집어 옮기기</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true">
+    <symbol id="i-ok" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9"/><path d="M5.5 10.3l3 3 6-6.6"/></symbol>
+    <symbol id="i-fail" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9"/><path d="M6.5 6.5l7 7M13.5 6.5l-7 7"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 20 20"><path d="M10 1.8l8.6 15.4H1.4z"/><path d="M10 7.5v4.6M10 14.6v.4"/></symbol>
+    <symbol id="i-wait" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9"/><path d="M10 5v5l3 2"/></symbol>
+    <symbol id="i-run" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9"/><path d="M8 6.5l5.5 3.5L8 13.5z"/></symbol>
+  </svg>
+
+  <header class="bar">
+    <div class="bar-title">
+      <h1>D9 시연 앱</h1>
+      <span id="mode" class="mode">모드 확인 중</span>
+    </div>
+    <p id="summary" class="bar-summary" aria-live="polite">준비 점검을 읽는 중입니다.</p>
+    <p id="busy" class="bar-busy" hidden>
+      <svg class="ic"><use href="#i-run"/></svg><span id="busy-text">실행 중</span>
+    </p>
+  </header>
+
+  <div class="layout">
+    <aside class="checks" aria-labelledby="checks-title">
+      <div class="checks-head">
+        <h2 id="checks-title">준비 점검</h2>
+        <button type="button" id="recheck" class="btn btn-quiet">다시 점검</button>
+      </div>
+      <p class="hint">빨간 항목은 실행 전에 고칩니다. 항목을 누르면 고치는 법이 보입니다.</p>
+      <ol id="check-list" class="check-list"></ol>
+      <details class="progress-box">
+        <summary>날마다 제출 점검(submit.py) 보기</summary>
+        <p class="hint">D1~D9의 submit.py를 차례로 돌립니다. 1분쯤 걸리고, 실행을 막지 않습니다.</p>
+        <button type="button" id="load-progress" class="btn btn-quiet">제출 점검 돌리기</button>
+        <ul id="progress-list" class="progress-list"></ul>
+      </details>
+    </aside>
+
+    <main class="work">
+      <div class="tabs" role="tablist" aria-label="작업 화면">
+        <button type="button" role="tab" id="tab-run" aria-controls="panel-run" aria-selected="true">집어 옮기기</button>
+        <button type="button" role="tab" id="tab-calib" aria-controls="panel-calib" aria-selected="false" tabindex="-1">카메라 보정</button>
+        <button type="button" role="tab" id="tab-grid" aria-controls="panel-grid" aria-selected="false" tabindex="-1">놓을 곳</button>
+        <button type="button" role="tab" id="tab-test" aria-controls="panel-test" aria-selected="false" tabindex="-1">장비 테스트</button>
+        <button type="button" role="tab" id="tab-twin" aria-controls="panel-twin" aria-selected="false" tabindex="-1">디지털 트윈</button>
+      </div>
+
+      <section id="panel-run" role="tabpanel" aria-labelledby="tab-run" class="panel">
+        <ol class="stages" id="stages" aria-label="실행 단계">
+          <li data-stage="촬영"><span class="st-name">촬영</span><span class="st-state">대기</span></li>
+          <li data-stage="검출"><span class="st-name">검출</span><span class="st-state">대기</span></li>
+          <li data-stage="좌표변환"><span class="st-name">좌표</span><span class="st-state">대기</span></li>
+          <li data-stage="경로"><span class="st-name">경로</span><span class="st-state">대기</span></li>
+          <li data-stage="동작"><span class="st-name">동작</span><span class="st-state">대기</span></li>
+        </ol>
+
+        <div class="run-controls">
+          <button type="button" id="prepare" class="btn btn-primary">촬영하고 경로 만들기</button>
+          <div class="scene-pick practice-only">
+            <label for="scene">연습 장면 번호</label>
+            <input id="scene" type="number" min="0" step="1" value="0" inputmode="numeric">
+            <button type="button" id="new-scene" class="btn btn-quiet">새 장면으로 시작</button>
+          </div>
+          <p class="moved">옮긴 물체 <strong id="moved">0</strong>개</p>
+        </div>
+
+        <div id="notice" class="notice" role="status" hidden></div>
+
+        <div class="run-grid">
+          <figure class="shot">
+            <img id="shot" alt="검출 결과 사진. 목표 물체가 주황색으로 표시됩니다." hidden>
+            <figcaption id="shot-caption">아직 찍지 않았습니다. 「촬영하고 경로 만들기」를 누르면 여기에 검출 결과가 나옵니다.</figcaption>
+          </figure>
+
+          <div class="facts">
+            <h3>목표 물체</h3>
+            <dl id="target" class="target"><div><dt>물체</dt><dd>—</dd></div></dl>
+            <h3>경로</h3>
+            <p id="overrides" class="hint" hidden></p>
+            <div class="table-wrap">
+              <table id="path" class="path">
+                <thead><tr><th scope="col">#</th><th scope="col">경유점</th><th scope="col" class="num">X mm</th><th scope="col" class="num">Y mm</th><th scope="col" class="num">Z mm</th><th scope="col" class="num">속도</th><th scope="col" class="num">예상 s</th><th scope="col">그리퍼</th></tr></thead>
+                <tbody><tr><td colspan="8" class="empty">경로를 만들면 경유점 6개가 나옵니다.</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="go" id="go-box">
+          <label class="estop">
+            <input type="checkbox" id="estop">
+            <span>비상정지 버튼 옆에 사람이 있고, 로봇 주변에 아무도 없습니다.</span>
+          </label>
+          <button type="button" id="go" class="btn btn-go" disabled>동작</button>
+          <button type="button" id="go-home" class="btn btn-quiet" hidden>촬영 대기 자세로 보내기</button>
+          <p id="go-why" class="hint">경로 검사를 통과하고 위 확인란을 체크하면 「동작」이 켜집니다.</p>
+        </div>
+      </section>
+
+      <section id="panel-calib" role="tabpanel" aria-labelledby="tab-calib" class="panel" hidden>
+        <p class="lead">보드를 로봇 플랜지에 붙이고, 펜던트로 자세를 바꿔 가며 찍습니다. 앱은 로봇을 움직이지 않습니다.</p>
+        <p class="hint practice-only">연습 모드: 「이 자세 찍기」는 모사 자세를 만듭니다. 계산까지 해 볼 수 있고, 저장은 실습실 모드에서만 합니다.</p>
+
+        <form id="board-form" class="board">
+          <fieldset>
+            <legend>보드</legend>
+            <label>안쪽 모서리 가로 수 <input name="cols" type="number" min="3" step="1" required></label>
+            <label>안쪽 모서리 세로 수 <input name="rows" type="number" min="3" step="1" required></label>
+            <label>칸 한 변 (mm) <input name="square_mm" type="number" min="0.1" step="0.1" required></label>
+            <button type="submit" class="btn btn-quiet">보드 값 저장</button>
+          </fieldset>
+          <p id="board-state" class="hint"></p>
+        </form>
+
+        <div class="pairs">
+          <p class="pairs-count"><strong id="pair-count">0</strong>쌍 찍음 · 계산은 3쌍부터, 회전축이 서로 다른 자세 10쌍 이상 권장</p>
+          <div class="btn-row">
+            <button type="button" id="shot-pair" class="btn btn-primary">이 자세 찍기</button>
+            <button type="button" id="solve" class="btn" disabled>계산</button>
+            <button type="button" id="clear-pairs" class="btn btn-quiet">처음부터 다시 찍기</button>
+          </div>
+          <div class="table-wrap" id="pair-wrap" hidden>
+            <table class="pairs-table">
+              <caption class="hint">사진의 축(빨강 X, 초록 Y, 파랑 Z)이 보드 첫 모서리에 붙어 있으면 보드를 제대로 찾은 것입니다. 사진을 누르면 크게 열립니다.</caption>
+              <thead><tr><th scope="col">쌍</th><th scope="col">사진</th><th scope="col">자세 다양성</th><th scope="col" class="num">흩어짐 mm</th><th scope="col" class="num">°</th><th scope="col"><span class="sr-only">빼기</span></th></tr></thead>
+              <tbody id="pair-rows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="calib-notice" class="notice" role="status" hidden></div>
+
+        <div id="calib-result" class="calib-result" hidden>
+          <h3>보정 결과</h3>
+          <p class="err">흩어짐 최대 <strong id="err-mm">—</strong> mm · <strong id="err-deg">—</strong>°</p>
+          <p class="hint">쌍마다 「플랜지 기준 보드 위치」를 다시 계산해 평균에서 벗어난 정도입니다(쌍별 값은 위 표). 합격 문턱은 아직 정하지 않았습니다(스펙 Q8). 크게 벗어난 쌍은 「빼기」 후 다시 계산해 보고 저장을 판단하세요.</p>
+          <button type="button" id="save-calib" class="btn btn-primary real-only">D6/T_base_cam.json에 저장</button>
+        </div>
+
+        <div class="home-save">
+          <h3>촬영 대기 자세</h3>
+          <p class="hint">카메라 시야를 가리지 않는 자세로 로봇을 옮긴 뒤 저장합니다. 촬영 전마다 이 자세인지 확인합니다.</p>
+          <button type="button" id="save-home" class="btn">지금 자세를 촬영 대기 자세로 저장</button>
+          <p id="saved-calib" class="hint"></p>
+        </div>
+      </section>
+
+      <section id="panel-grid" role="tabpanel" aria-labelledby="tab-grid" class="panel" hidden>
+        <p class="lead">D7에서 저장한 놓을 곳(place.json)이 첫 칸입니다. 클래스마다 칸 수와 간격을 정하면 물체를 한 칸씩 채워 놓습니다.</p>
+        <p class="hint">칸은 X 방향으로 한 줄(가로 칸 수)을 채운 뒤 Y 방향 다음 줄로 넘어갑니다. 간격이 음수면 반대 방향입니다. 값을 바꾸면 오른쪽 그림이 바로 바뀝니다.</p>
+        <p id="grid-file" class="hint"></p>
+        <div class="grid-layout">
+          <form id="grid-form" class="grid-form" novalidate>
+            <div id="grid-fields"></div>
+            <button type="submit" class="btn btn-primary">격자 저장</button>
+          </form>
+          <figure class="grid-view">
+            <svg id="grid-svg" role="img" aria-labelledby="grid-svg-label"><title id="grid-svg-label">놓을 곳 칸 배치(위에서 본 그림)</title></svg>
+            <figcaption id="grid-caption" class="hint">위에서 본 그림. 위쪽이 로봇 X+, 왼쪽이 Y+. 점선 사각형이 작업 범위, 채운 칸이 이미 쓴 칸입니다.</figcaption>
+          </figure>
+        </div>
+        <div id="grid-notice" class="notice" role="status" hidden></div>
+      </section>
+
+      <section id="panel-test" role="tabpanel" aria-labelledby="tab-test" class="panel" hidden>
+        <p class="lead">사람이 누를 때만 돕니다. 로봇 상태 읽기와 촬영은 로봇을 움직이지 않습니다.</p>
+        <ul class="tests">
+          <li><button type="button" class="btn" data-test="robot">로봇 상태 읽기</button><span>지금 끝단 자세와 관절값을 읽습니다.</span></li>
+          <li><button type="button" class="btn" data-test="camera">사진 한 장 찍기</button><span>카메라 연결을 확인합니다. 연습에서는 연습 장면을 새로 만듭니다.</span></li>
+          <li><button type="button" class="btn" data-test="gripper">그리퍼 열고 닫기</button><span>그리퍼가 열림 → 닫힘 → 열림으로 움직입니다. 손을 빼고 누르세요.</span></li>
+          <li><button type="button" class="btn" data-test="slots">놓을 곳 칸 비우기</button><span>격자의 쓴 칸을 모두 비웁니다. 실제 놓을 곳의 물체도 치우세요.</span></li>
+        </ul>
+        <div id="test-notice" class="notice" role="status" hidden></div>
+      </section>
+
+      <section id="panel-twin" role="tabpanel" aria-labelledby="tab-twin" class="panel" hidden>
+        <p class="lead">로봇 베이스 좌표(mm)로 그린 작업 장면입니다. 물체·카메라·툴 끝·경로·놓을 곳 칸이 실제 위치에 있는지 눈으로 봅니다.</p>
+        <p class="hint">끌면 돌리고, 휠로 확대, 오른쪽 버튼으로 옮깁니다. 로봇은 D3의 HCR-3A 모델(비공식)이고, 경로 재생은 화면 속 로봇만 움직입니다. 물체는 검출 사진의 넓이와 각도로 그린 근사 상자입니다.</p>
+        <div class="btn-row">
+          <button type="button" id="twin-reload" class="btn">다시 그리기</button>
+          <button type="button" id="twin-play" class="btn">경로 재생</button>
+          <button type="button" id="twin-robot" class="btn btn-quiet">로봇 자세 읽기 (움직이지 않음)</button>
+        </div>
+        <div id="twin-view" class="twin-view" role="img" aria-label="디지털 트윈: 로봇, 카메라, 물체, 경로, 놓을 곳의 3D 그림. 값은 아래 표에 있습니다."></div>
+        <table class="twin-legend"><caption class="hint">그림 속 위치 (베이스 좌표)</caption><tbody id="twin-legend"></tbody></table>
+        <div id="twin-notice" class="notice" role="status" hidden></div>
+      </section>
+    </main>
+  </div>
+
+  <dialog id="confirm" aria-labelledby="confirm-title">
+    <form method="dialog">
+      <h2 id="confirm-title">확인</h2>
+      <p id="confirm-text"></p>
+      <ul id="confirm-list" class="confirm-list"></ul>
+      <div class="btn-row end">
+        <button type="submit" value="cancel" class="btn btn-quiet" autofocus>취소</button>
+        <button type="submit" value="ok" id="confirm-ok" class="btn btn-go">확인</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="moving" class="moving" role="alert" hidden>
+    <svg class="ic"><use href="#i-warn"/></svg>
+    <p><strong>로봇이 움직이는 중입니다.</strong> 이 화면으로는 멈출 수 없습니다. 멈추려면 <strong>펜던트 비상정지</strong>를 누르세요.</p>
+  </div>
+
+  <script src="app.js"></script>
+  <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+  <script type="module" src="twin.js"></script>
+</body>
+</html>

@@ -27,7 +27,7 @@ AT_PICK_OK = [None, None, None, None, None]
 AT_PLACE_OK = [None, None, None, None, None]
 # 실습 4 분류 2회(클래스마다 1회): 5번(놓는 높이)에서 끝단이 그 클래스 놓을 곳 바로 위였나. 회 순서대로 2개. 예: [True, False]
 SORT_AT_PLACE_OK = [None, None]
-# 실습 5: 연습 로봇으로 설정 3가지(기본값, SAFE_Z_MM을 낮춘 값, 거기에 DOWN_MM을 40으로 키운 값)를 돌려 본 2~6번 예상 합계(s). 2_move_path.py 출력의 「예상 합계 2~6번」 값. 예: [49.5, 39.5, 35.5]
+# 실습 5: 연습 로봇으로 설정 3가지(기본값, SAFE_Z_MM을 낮춘 값, 거기에 DOWN_MM을 40으로 키운 값)를 돌려 본 2~6번 예상 합계(s). 2_move_path.py 출력의 「예상 합계 2~6번」 값. 예: [44.9, 34.9, 30.9]
 SPEED_PLAN_S = [None, None, None]
 # 실습 5: 줄자로 잰 물체 높이(mm). base_target.json의 z_mm(물체 윗면 Z)에서 빼서 작업대 면 Z를 구한다. 예: 45
 OBJECT_HEIGHT_MM = None
@@ -178,7 +178,7 @@ def lab2():
     codes = {r.get("fault") for r in faults}
     want = {f"F{i}" for i in range(7)}
     passed = ", ".join(r["fault"] for r in faults if r.get("stopped") == "0" and r.get("fault") != "F0")
-    detail = f"이동 전 검사를 통과한 고장: {passed or '없음'}" if want <= codes else "python 3_fault_inject.py를 실행한다(먼저 python 3_fault_inject.py list로 통과할 번호를 종이에 적는다)"
+    detail = f"이동 전 검사를 통과한 고장: {passed or '없음'}" if want <= codes else "python 3_fault_inject.py를 실행한다(먼저 python 3_fault_inject.py list로 통과할 번호를 먼저 정해 둔다)"
     check("captures/fault_log.csv (F0~F6)", want <= codes, detail)
 
 
@@ -290,6 +290,24 @@ def lab5():
         print(f"        조 설정으로 돈 1회(가장 나중 완주): 예상 {on[-1].get('expected_total_s')} s, 실제 {on[-1].get('actual_total_s')} s")
 
 
+EXTRAS = [  # (실습, 만들어지는 파일, 만드는 명령). 「모두 통과」에는 넣지 않는다
+    ("실습 1", "captures/place_map.png", "python 1b_place_map.py"),
+    ("실습 2", "captures/speed_sweep.png", "python 2b_speed_sweep.py"),
+    ("실습 2", "captures/path_view.png", "python 2c_path_view.py"),
+    ("실습 3", "captures/segment_share.csv", "python 3b_segment_share.py"),
+    ("실습 4", "captures/offset_effect.csv", "python 4b_offset_effect.py"),
+    ("실습 5", "captures/safez_tradeoff.csv", "python 5b_safez_tradeoff.py"),
+]
+
+
+def extras():
+    """더 해 보는 실습이 만든 파일이 있는지만 보여 준다. 없어도 남은 항목으로 세지 않는다."""
+    print("더 해 보기 (「모두 통과」와 상관없다)")
+    for lab, path, command in EXTRAS:
+        made = Path(path).exists()
+        print(f"  {'있음' if made else '없음'}  {lab} {path}{'' if made else '  ' + command + '로 만든다'}")
+
+
 if __name__ == "__main__":
     if not Path("submit.py").exists():
         raise SystemExit("터미널이 code/D7 폴더가 아닙니다. cd code/D7로 옮긴 뒤 다시 실행하세요.")
@@ -298,4 +316,5 @@ if __name__ == "__main__":
     lab3()
     lab4()
     lab5()
+    extras()
     print("모두 통과" if not missing else f"남은 항목 {len(missing)}개")

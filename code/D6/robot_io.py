@@ -1,22 +1,26 @@
 """D6~D8 공용 — 로봇 이동 앞의 안전 검사와 로봇 연결. D7, D8도 이 파일을 그대로 쓴다.
 
-모든 이동은 move_to() 한 곳을 거친다. 아래 5가지 중 하나라도 걸리면 움직이지 않고 SafetyError로 멈춘다.
+직선 이동은 move_to()에서 1~4번을 먼저 검사한다. 이동 중에는 비상정지와 도착 제한 시간을 확인한다.
   1. 비상정지가 풀려 있는가 (이동 중에도 계속 본다)
   2. 목표 Z가 최저 허용 높이(z_min_mm) 이상인가
   3. 목표 X, Y, Z가 작업 범위(workspace_mm) 안인가
   4. 속도가 0보다 크고 상한(speed_max_mm_s) 이하인가
-  5. 제한 시간(timeout_s) 안에 도착하는가. 넘으면 SafetyError로 멈춘다
+  5. 제한 시간(timeout_s) 안에 도착하는가. 넘으면 정지를 요청하고 SafetyError로 대기를 끝낸다
      (실습실 로봇은 이동 중에 정지 명령을 받지 못한다. 이동 중 정지는 펜던트 비상정지로 한다)
 안전값은 robot.json에서 읽는다. 값이 하나라도 비어 있으면 움직이지 않는다.
-홈 포즈: 카메라가 로봇 손목에 달려 있어 사진은 늘 같은 자세(홈 포즈)에서 찍는다. 관절값과 끝단 자세를
+홈 포즈: 카메라는 작업대 위에 고정돼 있다. 사진을 찍을 때 로봇 팔이 화면에 들어오지 않게 로봇은 늘 같은 자세(홈 포즈)에 비켜 선다. 관절값과 끝단 자세를
 robot.json의 home_joints_deg, home_tool_pose에 둔다(D6 1_save_home.py가 쓴다). move_home()은 저장한 관절값으로
 관절 이동한다. 직선 이동이 아니라서 작업 범위 검사 대신 관절값 비교로 도착을 확인한다.
+그리퍼 길이: 펜던트의 TCP(끝단 위치 설정)는 0으로 두어 로봇이 보고·받는 자세는 플랜지 자세다. robot.json의
+tool_offset_mm(플랜지 → 손가락 끝, 도구 Z축 방향 mm, 없으면 0)를 move_to()가 더하고 빼므로, 경로와 안전 검사 2·3은 손가락 끝 기준이다.
+robot.tool_pose()와 home_tool_pose는 플랜지 자세 그대로다(보정 보드도 플랜지에 단다).
 - FakeRobot: 연습 로봇. 이동 명령을 화면에 출력만 하고 바로 도착한 것으로 본다
 - RealRobot: 실습실 HCR-3A. 실제 로봇 API를 부르는 곳은 이 클래스 하나뿐이다
 연습 robot.json(0_make_sample.py가 만든 것, "practice": true)으로는 RealRobot에 연결하지 않는다.
 """
 
 import json
+import math
 import socket
 import threading
 import time
@@ -62,7 +66,8 @@ class Limits:
     timeout_s: float
     tool_rotation_deg: tuple[float, float, float]  # 끝단이 아래를 보는 자세. 뜻은 RealRobot이 정한다
     home_joints_deg: tuple[float, ...] | None = None  # 홈 포즈 관절값 6개(°). 아직 저장 전이면 None
-    home_pose: "Pose | None" = None  # 홈 포즈의 끝단 위치·자세. 아직 저장 전이면 None
+    home_pose: "Pose | None" = None  # 홈 포즈의 플랜지 위치·자세(펜던트 TCP 0). 아직 저장 전이면 None
+    tool_offset_mm: float = 0.0  # 플랜지 → 손가락 끝 거리(도구 Z축 방향). 그리퍼가 없으면 0
 
 
 @dataclass(frozen=True)
@@ -85,7 +90,7 @@ class Robot(Protocol):
     def close(self) -> None: ...
 
 
-# 연습 로봇이 처음 서 있는 자세. 0_make_sample.py의 연습 T_tool_cam.json과 곱하면 연습 T_base_cam이 나온다
+# 연습 로봇이 처음 서 있는 자세
 PRACTICE_HOME_POSE = Pose(450.0, 60.0, 285.0, (180.0, 0.0, 0.0))
 PRACTICE_HOME_JOINTS = (0.0, -90.0, 90.0, -90.0, -90.0, 0.0)
 
@@ -118,6 +123,9 @@ def load_limits(path: Path = ROBOT_PATH) -> Limits:
     if not (isinstance(rotation, list) and len(rotation) == 3 and all(isinstance(a, (int, float)) for a in rotation)):
         raise SystemExit("robot.json의 tool_rotation_deg가 비어 있습니다. 값을 추측해 넣지 말고 강사에게 실습실 robot.json을 받으세요(연습이면 python 0_make_sample.py).")
     home_joints, home_pose = _read_home(data)
+    offset = data.get("tool_offset_mm", 0.0)
+    if not (isinstance(offset, (int, float)) and not isinstance(offset, bool) and offset >= 0):
+        raise SystemExit("robot.json의 tool_offset_mm(플랜지에서 손가락 끝까지 mm)는 0 이상의 숫자여야 합니다. 그리퍼가 없으면 0입니다.")
     limits = Limits(
         practice=data.get("practice") is True,
         ip=data.get("ip"),
@@ -128,6 +136,7 @@ def load_limits(path: Path = ROBOT_PATH) -> Limits:
         tool_rotation_deg=(float(rotation[0]), float(rotation[1]), float(rotation[2])),
         home_joints_deg=home_joints,
         home_pose=home_pose,
+        tool_offset_mm=float(offset),
     )
     if limits.speed_max_mm_s <= 0 or limits.timeout_s <= 0:
         raise SystemExit("robot.json의 speed_max_mm_s와 timeout_s는 0보다 커야 합니다.")
@@ -148,8 +157,33 @@ def _read_home(data: dict) -> tuple[tuple[float, ...] | None, Pose | None]:
     return tuple(float(a) for a in joints), Pose(float(tool[0]), float(tool[1]), float(tool[2]), (float(tool[3]), float(tool[4]), float(tool[5])))
 
 
+def _tool_axis(pose: Pose) -> tuple[float, float, float]:
+    """도구 Z축(플랜지 → 손가락 끝 방향)의 베이스 성분. 자세는 R = Rz @ Ry @ Rx (D6 1_save_home.py pose_matrix와 같다)의 셋째 열."""
+    rx, ry, rz = (math.radians(a) for a in pose.rotation_deg)
+    return (
+        math.cos(rz) * math.sin(ry) * math.cos(rx) + math.sin(rz) * math.sin(rx),
+        math.sin(rz) * math.sin(ry) * math.cos(rx) - math.cos(rz) * math.sin(rx),
+        math.cos(ry) * math.cos(rx),
+    )
+
+
+def _along_tool(pose: Pose, mm: float) -> Pose:
+    ax, ay, az = _tool_axis(pose)
+    return Pose(pose.x_mm + mm * ax, pose.y_mm + mm * ay, pose.z_mm + mm * az, pose.rotation_deg)
+
+
+def to_flange(limits: Limits, tip: Pose) -> Pose:
+    """손가락 끝 자세 → 로봇에 보낼 플랜지 자세. 손가락 끝은 플랜지 중심축 위에 있다고 본다(옆으로 치우친 그리퍼는 따로 잰다)."""
+    return _along_tool(tip, -limits.tool_offset_mm)
+
+
+def to_tip(limits: Limits, flange: Pose) -> Pose:
+    """로봇이 보고한 플랜지 자세 → 손가락 끝 자세."""
+    return _along_tool(flange, limits.tool_offset_mm)
+
+
 def check_pose(limits: Limits, pose: Pose, speed_mm_s: float) -> None:
-    """검사 2~4. 걸리면 SafetyError. 숫자가 아닌 값(nan)도 작업 범위 검사에서 걸린다."""
+    """검사 2~4. pose는 손가락 끝 자세. 걸리면 SafetyError. 숫자가 아닌 값(nan)도 작업 범위 검사에서 걸린다."""
     if pose.z_mm < limits.z_min_mm:
         raise SafetyError(f"Z {pose.z_mm:.1f} mm가 최저 허용 높이 {limits.z_min_mm:.0f} mm보다 낮습니다.")
     for axis, value, (low, high) in zip("XYZ", (pose.x_mm, pose.y_mm, pose.z_mm), limits.workspace_mm):
@@ -160,11 +194,11 @@ def check_pose(limits: Limits, pose: Pose, speed_mm_s: float) -> None:
 
 
 def move_to(robot: Robot, limits: Limits, pose: Pose, speed_mm_s: float) -> None:
-    """안전 검사 5가지를 통과하면 pose로 직선 이동하고 도착을 기다린다."""
+    """안전 검사 5가지를 통과하면 손가락 끝이 pose에 오도록 직선 이동하고 도착을 기다린다. 로봇에는 플랜지 자세를 보낸다."""
     if not robot.estop_released():
         raise SafetyError("비상정지가 눌려 있습니다. 주변을 확인하고 해제한 뒤 다시 실행하세요.")
     check_pose(limits, pose, speed_mm_s)
-    robot.start_move(pose, speed_mm_s)
+    robot.start_move(to_flange(limits, pose), speed_mm_s)
     _wait_arrived(robot, limits)
 
 
@@ -175,7 +209,7 @@ def _wait_arrived(robot: Robot, limits: Limits) -> None:
             raise SafetyError("이동 중 비상정지가 눌렸습니다.")
         if time.monotonic() > deadline:
             robot.stop()
-            raise SafetyError(f"{limits.timeout_s:.0f} s 안에 도착하지 않아 로봇을 세웠습니다.")
+            raise SafetyError(f"{limits.timeout_s:.0f} s 내 도착 미확인. 정지를 요청했지만 정지 여부는 확인하지 못했습니다. 위험하면 즉시 펜던트 비상정지를 누르세요.")
         time.sleep(POLL_S)
 
 
@@ -211,7 +245,7 @@ def move_home(robot: Robot, limits: Limits) -> None:
         return
     if not robot.estop_released():
         raise SafetyError("비상정지가 눌려 있습니다. 주변을 확인하고 해제한 뒤 다시 실행하세요.")
-    now = robot.tool_pose()
+    now = to_tip(limits, robot.tool_pose())
     if now.z_mm < limits.z_min_mm:
         raise SafetyError(f"끝단 Z {now.z_mm:.1f} mm가 최저 허용 높이 {limits.z_min_mm:.0f} mm보다 낮아 홈으로 가지 않습니다. 강사가 펜던트로 끝단을 올리세요.")
     z_top = limits.workspace_mm[2][1]
@@ -228,11 +262,11 @@ def move_home(robot: Robot, limits: Limits) -> None:
 
 
 def require_home(robot: Robot, limits: Limits) -> None:
-    """사진은 홈 포즈에서 찍는다. 로봇이 홈 포즈가 아니면 홈으로 돌려놓고 멈춘다(그 사이 찍은 사진은 믿을 수 없다)."""
+    """사진은 로봇이 홈 포즈에 비켜 서 있을 때 찍는다. 로봇이 홈 포즈가 아니면 홈으로 돌려놓고 멈춘다(그 사이 찍은 사진에는 팔이 찍혔을 수 있다)."""
     if at_home(robot, limits):
         return
     move_home(robot, limits)
-    raise SafetyError("로봇이 홈 포즈가 아니었습니다. 홈 포즈로 돌려놓았으니 D5 촬영부터 다시 하세요. 사진을 홈 포즈에서 찍어야 T_base_cam이 맞습니다.")
+    raise SafetyError("로봇이 홈 포즈가 아니었습니다. 홈 포즈로 돌려놓았으니 D5 촬영부터 다시 하세요. 로봇 팔이 사진에 찍혔을 수 있습니다.")
 
 
 class FakeRobot:

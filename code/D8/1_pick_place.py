@@ -165,7 +165,9 @@ def main() -> None:
         if spot["z_mm"] + move_path.DOWN_MM >= move_path.SAFE_Z_MM:
             raise SystemExit(f"{label} 윗면 Z {spot['z_mm']:.1f} mm + DOWN_MM이 SAFE_Z_MM {move_path.SAFE_Z_MM:.0f} mm 이상입니다.")
 
-    path = move_path.make_path(target, place, limits.tool_rotation_deg)
+    path = move_path.grip_path(target, place, limits)  # 1~3번은 물체 각도에 맞춰 손목을 돌리고, 4~6번은 되돌린다
+    grip_rz, home_rz = path[0][1].rotation_deg[2], limits.tool_rotation_deg[2]
+    print(f"손목 자세: 집을 때(1~3번) rz {grip_rz:.1f}° ({grip_rz - home_rz:+.1f}°), 놓을 때(4~6번) rz {home_rz:.1f}°")
     print(f"경로: {target['name']} → 놓을 곳  (DO: {GRIP_AT}번 {path[GRIP_AT - 1][0]}에서 켬, {RELEASE_AT}번 {path[RELEASE_AT - 1][0]}에서 끔)")
     move_path.print_path(path)
     try:

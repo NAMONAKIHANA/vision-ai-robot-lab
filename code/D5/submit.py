@@ -21,7 +21,6 @@ SCENE_NAMES = ["기준", "닿음", "가장자리"]
 SCORE_MINS = ["0.3", "0.5", "0.7", "0.9"]
 INJECT_NAMES = ["기준", "가림_절반", "가림_대부분", "어둡게", "밝게", "모르는물체"]
 TRIALS = 10  # 실습 4의 시험 횟수. runs.csv의 앞 10줄이 실습 4다
-MM_POINTS = 5  # 실습 4의 줄자 눈금 점 수
 missing = []
 
 
@@ -94,8 +93,24 @@ def check_file(path, image, how, found=""):
         check(label, False, how)
 
 
+def check_roi_dup():
+    """검출 점검 둘(1d, 1e)의 결과 파일. 연습 결과는 captures/sample에 생겨 세지 않는다."""
+    roi = read_csv(Path("roi_check.csv"))
+    kinds = [r.get("kind") for r in roi]
+    check("roi_check.csv (작업 영역 판정)", bool(roi) and all(k in ("in", "edge", "out") for k in kinds),
+          f"물체 {len(roi)}개: 안 {kinds.count('in')}, 걸침 {kinds.count('edge')}, 밖 {kinds.count('out')}" if roi else
+          "python 1d_roi.py를 실행한다 (빈칸 1을 먼저 채운다)")
+    roi_px = read_source("2_pick_target.py", r"^ROI_PX[^=\n]*=\s*(\([^)\n]*\))")
+    check("2_pick_target.py의 ROI_PX (우리 작업대)", roi_px is not None, f"ROI_PX = {roi_px}" if roi_px else
+          "2_pick_target.py 맨 위 ROI_PX = None을 작업대 모서리 (u0, v0, u1, v1)로 고치고 python 1d_roi.py를 다시 실행한다")
+    dup = Path("dup_pairs.csv")
+    pairs = read_csv(dup)
+    check("dup_pairs.csv (겹친 검출 쌍)", dup.is_file(), f"겹친 쌍 {len(pairs)}개, 그중 지움 {sum('지움' in (r.get('result') or '') for r in pairs)}개"
+          if dup.is_file() else "python 1e_duplicates.py를 실행한다 (빈칸 1을 먼저 채운다)")
+
+
 def lab1():
-    print("실습 1. 역할 정하고 조 모델 고른 뒤 장면 찍기")
+    print("실습 1. 장면 찍고 보관하기")
     how = "python 1_capture_scene.py로 찍는다. 카메라 없이 만든 captures/sample은 세지 않는다"
     floor = read_image(CAP / "floor_depth.tiff", cv2.IMREAD_UNCHANGED)
     color = read_image(CAP / "scene_color.png", cv2.IMREAD_COLOR)
@@ -163,6 +178,7 @@ def check_summary():
 
 def lab2():
     print("실습 2. 빈칸 1 채우고 물체 표 만들기")
+    check_roi_dup()
     check_objects()
     check_depth_diff()
     check_summary()
@@ -194,14 +210,6 @@ def rotation_detail(before, after):
     return detail, False
 
 
-def check_order():
-    d = read_json(Path("pick_order.json"))
-    items = d.get("items") if isinstance(d.get("items"), list) else []
-    ok = bool(items) and isinstance(d.get("order"), list)
-    detail = f"집을 물체 {len(items)}개, ORDER {d.get('order')}" if ok else "python 5_pick_order.py를 실행한다 (빈칸을 채운 뒤, 목표 물체가 보이는 기준 장면으로)"
-    check("pick_order.json (집을 순서 목록)", ok, detail)
-
-
 def check_scene_targets():
     rows = scene_rows()
     lacking = [n for n in SCENE_NAMES if not (number((rows.get(n) or {}).get("z_mm"), 1, 5000) and number((rows.get(n) or {}).get("score"), 0, 1))]
@@ -223,7 +231,6 @@ def lab3():
     how = "물체를 약 90° 돌려 찍고 python 2_pick_target.py를 다시 실행한 뒤 cp target.json target_rot90.json"
     check("target_rot90.json (약 90° 돌린 뒤)", after is not None, detail or ("class, u, v, z_mm, angle_deg가 범위 밖이다. " + how if d else how),
           "범위 밖" if d and after is None else "없음", "통과(각도 변화 작음)" if warn else "통과")
-    check_order()
     check_scene_targets()
 
 
@@ -244,30 +251,10 @@ def check_runs(rows):
         check(f"runs.csv ({TRIALS}회)", False, f"{len(rows)}회. {how}" if rows else how, "범위 밖" if rows else "없음")
 
 
-def check_mm_points():
-    rows = read_csv(Path("mm_points.csv"))
-    good = [r for r in rows if all(to_float(r.get(k)) is not None for k in ("x_mm", "y_mm", "u", "v", "z_mm"))]
-    how = "점마다 목표 물체를 줄자 눈금 위에 놓고 python 1_capture_scene.py → python 2_pick_target.py → python 4_mm_error.py add p1 0 0 (p1~p5)"
-    ok = len(good) >= MM_POINTS
-    check(f"mm_points.csv (줄자 눈금 점 {MM_POINTS}개)", ok, f"{len(good)}점" if ok else f"{len(good)}점. {how}", "없음" if not good else "범위 밖")
-
-
-def check_mm_error():
-    d = read_json(CAP / "mm_error.json")
-    if not d:
-        check("captures/mm_error.json", False, "점 5개를 add한 뒤 python 4_mm_error.py를 실행한다")
-    elif d.get("practice") is not False:
-        check("captures/mm_error.json", False, "연습 값(practice: true)이다. 줄자 점을 add한 뒤 sample 없이 python 4_mm_error.py를 실행한다")
-    elif not (number(d.get("n"), MM_POINTS * (MM_POINTS - 1) // 2, 9999) and number(d.get("mean_abs_mm"), 0, 9999)):
-        check("captures/mm_error.json", False, f"점 쌍이 {d.get('n')}개다. 점 {MM_POINTS}개(쌍 10개)로 python 4_mm_error.py를 다시 실행한다", "범위 밖")
-    else:
-        check("captures/mm_error.json", True, f"점 쌍 {d['n']}개, 평균 |차이| {d['mean_abs_mm']} mm, 최대 {d.get('max_abs_mm')} mm")
-
-
 def check_intrinsics():
-    d = read_json(Path("intrinsics.json"))
+    d = read_json(Path("intrinsics.json")) or read_json(Path("../D6/intrinsics.json"))  # mm_tools.load_k와 같은 순서
     ok = bool(d) and d.get("practice") is not True and all(number(d.get(k), 0.001, 99999) for k in ("fx", "fy", "cx", "cy"))
-    detail = "" if ok else "code/D6에서 python 1_save_intrinsics.py를 실행하고 만들어진 intrinsics.json을 code/D5에 복사한다 (연습 값이면 실습실 카메라에서 다시 읽는다)"
+    detail = "" if ok else "code/D6에서 python 1_save_intrinsics.py를 실행한다. D5는 ../D6/intrinsics.json을 읽는다 (연습 값이면 실습실 카메라에서 다시 읽는다)"
     check("intrinsics.json (내부 파라미터)", ok, detail, "범위 밖" if d else "없음")
 
 
@@ -285,8 +272,6 @@ def lab4():
     print("실습 4. 물체 자리를 바꿔 10회 시험")
     check_runs(read_csv(Path("runs.csv"))[:TRIALS])
     check_intrinsics()
-    check_mm_points()
-    check_mm_error()
     check_repeat()
 
 
@@ -338,11 +323,17 @@ def lab5():
 
 EXTRAS = [  # (실습, 만들어지는 파일, 만드는 명령). 「모두 통과」에는 넣지 않는다
     ("실습 1", "captures/missing_where.png", "python 1b_missing_where.py"),
+    ("실습 1", "multi_frame.csv", "python 1c_multi_frame.py"),
+    ("실습 1", "speed.csv", "python 1g_speed.py"),
+    ("실습 1", "mask_edge.csv", "python 1h_mask_edge.py"),
     ("실습 2", "z_methods.csv", "python 2b_z_methods.py"),
     ("실습 2", "captures/check_view.png", "python 2c_check_view.py"),
-    ("실습 3", "angle_steps.csv", "python 3b_angle_steps.py"),
-    ("실습 4", "target_size.json", "python 4b_target_size.py"),
+    ("실습 3", "pick_order.json", "python 5_pick_order.py"),
+    ("실습 3", "plane_tilt.csv", "python 3d_plane_tilt.py"),
+    ("실습 3", "captures/gripper_clear.png", "python 3e_gripper_clear.py"),
+    ("실습 4", "captures/mm_error.json", "python 4_mm_error.py"),
     ("실습 4", "captures/runs_map.png", "python 4c_runs_map.py"),
+    ("실습 4", "live_loop.csv", "python 4d_live_loop.py"),
     ("실습 5", "score_sweep.csv", "python 6b_score_sweep.py"),
 ]
 

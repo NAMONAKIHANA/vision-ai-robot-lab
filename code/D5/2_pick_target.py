@@ -4,13 +4,16 @@
 실행: python 2_pick_target.py   (1_capture_scene.py를 먼저 실행한다)
 연습: python 2_pick_target.py sample   (카메라 없이. python 0_make_sample.py 번호로 만든 captures/sample의 연습 장면을 쓰고, 결과 파일도 모두 captures/sample 폴더에 쓴다. D6는 python 2_to_base.py sample로 그 target.json을 읽는다)
 준비: 조에서 고른 model.pt를 code/D5 폴더에 복사한다. TARGET을 목표 물체의 클래스 번호로 고친다.
-결과: 화면에 물체 표(점수 높은 순), captures/target.png, target.json
+결과: 화면에 물체 표(점수 높은 순), captures/target.png, captures/target_mask.png(목표 물체 마스크, D6가 읽는다), target.json
       objects.csv(물체 표, 실행할 때마다 덮어쓴다), runs.csv(실행마다 한 줄씩 덧붙인다. 제출 파일)
 - u, v: 마스크를 감싼 가장 작은 회전 사각형(minAreaRect)의 중심 (px)
-- Z: 마스크 안에서 depth 값이 있는 픽셀의 depth 중앙값 (mm, 카메라에서 물체 윗면까지 거리). 빈칸(%)은 마스크 안에서 depth가 빈 픽셀의 비율이다
+- Z: 마스크 안에서 depth 값이 있는 픽셀의 depth 중앙값 (mm, 카메라에서 물체 표면까지 거리). 빈칸(%)은 마스크 안에서 depth가 빈 픽셀의 비율이다
+- 위Z: 같은 픽셀 depth의 TOP_NEAR_PCT 백분위 (mm). 카메라에서 가장 가까운 쪽, 곧 물체의 가장 높은 곳 근처다. 윗면이 평평하지 않은 물체는 Z와 위Z가 크게 다르다
+  카메라가 비스듬하면 가까운 쪽 가장자리로 치우치므로, 로봇이 쓸 가장 높은 곳은 D6가 이 마스크의 점 전체를 베이스 좌표로 바꿔 다시 구한다(captures/target_mask.png)
 - 각도: 사각형 긴 변 방향, −90°~90° (화면에서 +는 시계 방향). D2와 같은 기준이다
 target.png: 물체마다 마스크 외곽선(검정)과 사각형·중심(회색), 목표 물체는 주황. 글자는 '#번호 클래스 각도'
 목표 물체를 못 찾으면 target.json을 만들지 않는다. 지난번 target.json도 지운다(옛 결과로 로봇이 움직이지 않게).
+ROI_PX를 정하면 외곽선이 ROI 사각형 안에 다 들어온 물체(1d_roi.py의 「안」)만 목표 후보로 남긴다. target.png에 흰 사각형으로 그린다.
 """
 
 import csv
@@ -29,16 +32,19 @@ sys.path.insert(0, str(D3_DIR))  # D3 폴더의 파일을 가져온다
 long_side_angle = importlib.import_module("find_objects").long_side_angle  # D2·D3와 같은 각도 기준
 
 TARGET = 1  # 목표 물체의 클래스 번호. 실행하면 model.pt의 클래스 번호와 이름이 화면에 나온다
+ROI_PX: tuple[int, int, int, int] | None = None  # 작업대 사각형 (u0, v0, u1, v1) px. None이면 사진 전체에서 고른다. 1d_roi.py도 이 값을 쓴다
 PRACTICE = len(sys.argv) > 1 and sys.argv[1] == "sample"  # 카메라 없이 연습: 실제 captures 파일과 target.json, objects.csv, runs.csv는 건드리지 않는다
 CAP = Path("captures/sample") if PRACTICE else Path("captures")
 OUT_DIR = CAP if PRACTICE else Path(".")  # target.json, objects.csv, runs.csv를 쓰는 폴더
 COLOR_PATH = CAP / "scene_color.png"
 DEPTH_PATH = CAP / "scene_depth.tiff"
 RESULT_PATH = CAP / "target.png"
+MASK_PATH = CAP / "target_mask.png"  # 목표 물체 마스크(가장 큰 조각을 채운 것). D6가 마스크 안 점 전체를 베이스 좌표로 바꾼다
 TARGET_PATH = OUT_DIR / "target.json"
 OBJECTS_PATH = OUT_DIR / "objects.csv"
 RUNS_PATH = OUT_DIR / "runs.csv"
 GRAY, ORANGE = (90, 90, 90), (0, 120, 255)  # BGR
+TOP_NEAR_PCT = 5  # 위Z: 마스크 안 depth의 이 백분위. 최솟값 대신 5%를 써서 튀는 픽셀 하나에 끌려가지 않는다
 
 
 def measure(mask: np.ndarray, depth: np.ndarray) -> dict | None:
@@ -61,11 +67,13 @@ def measure(mask: np.ndarray, depth: np.ndarray) -> dict | None:
         "u": u,
         "v": v,
         "z": float(np.median(depth[inside])),  # 중심 한 점 대신 마스크 안 중앙값
+        "z_top": float(np.percentile(depth[inside], TOP_NEAR_PCT)),  # 카메라에서 가장 가까운 쪽 = 가장 높은 곳 근처
         "angle": long_side_angle(w, h, angle),
         "area": cv2.contourArea(contour),
         "nan_pct": 100 * (1 - float(inside.sum()) / float(region.sum())),  # 조각 안에서 depth가 빈 픽셀 비율(%). 옆면·번들거리는 면이 크면 커진다
         "contour": contour,
         "rect": rect,
+        "region": region,
     }
 
 
@@ -73,9 +81,21 @@ def choose(objects: list[dict]) -> dict | None:
     """클래스가 TARGET인 물체 중 점수가 가장 높은 것. 없으면 None."""
     # TODO(빈칸 2): 클래스 번호 o["label"]가 TARGET과 같은 물체만 남기는 조건을 쓴다.
     candidates = [o for o in objects if ____]
-    if not candidates:
+    kept = [o for o in candidates if in_roi(o["contour"])]
+    if len(kept) < len(candidates):
+        print(f"ROI 밖이라 목표 후보에서 뺀 물체: {len(candidates) - len(kept)}개 (ROI_PX {ROI_PX})")
+    if not kept:
         return None
-    return max(candidates, key=lambda o: o["score"])
+    return max(kept, key=lambda o: o["score"])
+
+
+def in_roi(contour: np.ndarray) -> bool:
+    """외곽선 점이 모두 ROI_PX 안인가(왼쪽·위 경계는 안, 오른쪽·아래 경계는 밖). ROI_PX가 None이면 늘 True."""
+    if ROI_PX is None:
+        return True
+    u0, v0, u1, v1 = ROI_PX
+    pts = contour.reshape(-1, 2)
+    return bool(((pts[:, 0] >= u0) & (pts[:, 0] < u1) & (pts[:, 1] >= v0) & (pts[:, 1] < v1)).all())
 
 
 def label_y(x: int, y0: int, w: int, h: int, used: list[tuple[int, int, int]]) -> int:
@@ -89,6 +109,8 @@ def label_y(x: int, y0: int, w: int, h: int, used: list[tuple[int, int, int]]) -
 
 def draw(color: np.ndarray, objects: list[dict], target: dict | None) -> np.ndarray:
     out = color.copy()
+    if ROI_PX is not None:
+        cv2.rectangle(out, ROI_PX[:2], ROI_PX[2:], (255, 255, 255), 4)
     used = []  # 이미 쓴 글자 자리. 같은 물체를 두 번 찾으면 글자가 겹치므로 한 줄씩 아래·위로 옮긴다
     for i, o in enumerate(objects):
         line, width = (ORANGE, 5) if o is target else (GRAY, 3)
@@ -110,9 +132,9 @@ def save_objects(objects: list[dict]) -> None:
     """물체 표를 objects.csv로 저장한다 (제출 파일)."""
     with open(OBJECTS_PATH, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
-        w.writerow(["no", "class", "score", "u", "v", "z_mm", "angle_deg", "area_px", "nan_pct"])
+        w.writerow(["no", "class", "score", "u", "v", "z_mm", "z_top_mm", "angle_deg", "area_px", "nan_pct"])
         for i, o in enumerate(objects):
-            w.writerow([i, o["label"], round(o["score"], 2), round(o["u"], 1), round(o["v"], 1), round(o["z"], 1), round(o["angle"], 1), int(o["area"]), round(o["nan_pct"], 1)])
+            w.writerow([i, o["label"], round(o["score"], 2), round(o["u"], 1), round(o["v"], 1), round(o["z"], 1), round(o["z_top"], 1), round(o["angle"], 1), int(o["area"]), round(o["nan_pct"], 1)])
 
 
 def log_run(objects: list[dict], target: dict | None) -> None:
@@ -137,6 +159,7 @@ def main() -> None:
     if color.shape[:2] != depth.shape:
         raise SystemExit("컬러와 depth map 크기가 다릅니다. 강사에게 알려 주세요.")
     TARGET_PATH.unlink(missing_ok=True)  # 이번에 못 찾으면 지난 결과가 남지 않게 먼저 지운다
+    MASK_PATH.unlink(missing_ok=True)
 
     dev = device()
     model, classes = load_model(dev)
@@ -154,9 +177,9 @@ def main() -> None:
         objects.append(o)
 
     print(f"찾은 물체: {len(objects)}개  (SCORE_MIN={SCORE_MIN}, 클래스 {classes})")
-    print(" #  클래스  점수       u       v   Z(mm)  각도(°)  면적(px)  빈칸(%)")
+    print(" #  클래스  점수       u       v   Z(mm)  위Z(mm)  각도(°)  면적(px)  빈칸(%)")
     for i, o in enumerate(objects):
-        print(f"{i:2d} {o['label']:6d} {o['score']:5.2f} {o['u']:7.1f} {o['v']:7.1f} {o['z']:7.1f} {o['angle']:8.1f} {o['area']:9.0f} {o['nan_pct']:8.1f}")
+        print(f"{i:2d} {o['label']:6d} {o['score']:5.2f} {o['u']:7.1f} {o['v']:7.1f} {o['z']:7.1f} {o['z_top']:8.1f} {o['angle']:8.1f} {o['area']:9.0f} {o['nan_pct']:8.1f}")
 
     save_objects(objects)
     target = choose(objects)
@@ -174,12 +197,16 @@ def main() -> None:
         "u": round(target["u"], 1),
         "v": round(target["v"], 1),
         "z_mm": round(target["z"], 1),
+        "z_top_mm": round(target["z_top"], 1),
         "angle_deg": round(target["angle"], 1),
         "color": COLOR_PATH.as_posix(),
         "depth": DEPTH_PATH.as_posix(),
+        "mask": MASK_PATH.as_posix(),
     }
+    cv2.imwrite(str(MASK_PATH), target["region"] * 255)
     TARGET_PATH.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"목표 물체: #{k} {result['name']}  u {result['u']}  v {result['v']}  Z {result['z_mm']} mm  각도 {result['angle_deg']}°")
+    print(f"목표 물체: #{k} {result['name']}  u {result['u']}  v {result['v']}  Z {result['z_mm']} mm  각도 {result['angle_deg']}°  위Z {result['z_top_mm']} mm")
+    print("저장:", MASK_PATH.as_posix())
     print("저장:", TARGET_PATH.as_posix())
 
 
