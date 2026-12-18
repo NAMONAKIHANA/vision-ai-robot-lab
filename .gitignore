@@ -23,7 +23,6 @@ code/D5/repeat.csv
 code/D5/mm_points.csv
 code/D5/intrinsics.json
 code/D6/intrinsics.json
-code/D6/T_tool_cam.json
 code/D6/T_base_cam.json
 code/D6/robot.json
 code/D6/base_target.json

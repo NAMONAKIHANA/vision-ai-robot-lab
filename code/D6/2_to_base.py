@@ -8,8 +8,8 @@
 연습: python 2_to_base.py sample   (D5 python 2_pick_target.py sample이 captures/sample에 쓴 연습 target.json을 읽는다. 결과 base_target.json은 연습 파일(practice true)이 된다.
                                      model.pt 없이 D5 README의 target.json 예시를 저장해 쓰면 mask가 없으므로 높이로 그린 마스크를 쓴다)
 필요: ../D5/target.json과 그것이 가리키는 장면 depth·target_mask.png·floor_depth.tiff, intrinsics.json, T_base_cam.json
-      연습이면 0_make_sample.py가 intrinsics.json을, 이어서 1_save_home.py가 T_base_cam.json을 만든다.
-      실습실이면 1_save_intrinsics.py와 1_save_home.py real(홈 포즈에서 T_tool_cam으로 계산)이 만든다.
+      연습이면 0_make_sample.py가 intrinsics.json과 T_base_cam.json을 만든다.
+      실습실이면 1_save_intrinsics.py가 intrinsics.json을 만들고, T_base_cam.json은 강사가 카메라 보정으로 만든 파일을 받는다.
 결과: base_target.json
       x_mm, y_mm: 마스크 점들의 베이스 X, Y 중앙값(물체 가운데)
       z_mm: 마스크 점들의 베이스 Z TOP_PCT 백분위(물체의 가장 높은 곳). 끝단은 이보다 위에 세운다
@@ -63,17 +63,17 @@ def load_intrinsics(path: Path = INTRINSICS_PATH) -> dict:
 def load_extrinsic(path: Path = EXTRINSIC_PATH) -> tuple[np.ndarray, bool]:
     """카메라 → 로봇 베이스 4×4 행렬(이동 성분 mm)과 연습 파일 여부.
 
-    T_base_cam.json은 1_save_home.py가 만든다(T_base_tool(홈 포즈) @ T_tool_cam). 파일 모양이 다르면 이 함수만 고친다.
+    T_base_cam.json은 고정 카메라의 보정 결과다(연습 파일은 0_make_sample.py가 만든다). 파일 모양이 다르면 이 함수만 고친다.
     """
-    data = read_json(path, "code/D6 폴더에서 python 1_save_home.py를 실행하세요(연습이면 python 0_make_sample.py 다음에, 실습실이면 python 1_save_home.py real).")
+    data = read_json(path, "연습이면 code/D6 폴더에서 python 0_make_sample.py를 실행하고, 실습실이면 강사에게 T_base_cam.json을 받아 code/D6에 두세요.")
     t = np.array(data.get("T_base_cam"), dtype=float)
     if t.shape != (4, 4) or not np.allclose(t[3], [0, 0, 0, 1]):
         raise SystemExit("T_base_cam은 4×4 행렬이고 마지막 줄이 [0, 0, 0, 1]이어야 합니다.")
     r = t[:3, :3]
     if not np.allclose(r @ r.T, np.eye(3), atol=1e-3) or not np.isclose(np.linalg.det(r), 1.0, atol=1e-3):
-        raise SystemExit("T_base_cam의 방향 R(왼쪽 위 3×3)이 회전 행렬이 아닙니다. 숫자를 잘못 옮겼는지, T_tool_cam.json이 맞는지 확인하세요.")
+        raise SystemExit("T_base_cam의 방향 R(왼쪽 위 3×3)이 회전 행렬이 아닙니다. 손으로 고치지 말고 강사에게 T_base_cam.json을 다시 받으세요.")
     if np.abs(t[:3, 3]).max() < 10:
-        raise SystemExit("T_base_cam의 이동 성분이 모두 10보다 작습니다. 단위가 m이거나 손으로 고친 파일입니다. 손으로 고치지 말고 python 1_save_home.py를 다시 실행하세요.")
+        raise SystemExit("T_base_cam의 이동 성분이 모두 10보다 작습니다. 단위가 m이거나 손으로 고친 파일입니다. 손으로 고치지 말고 강사에게 T_base_cam.json을 다시 받으세요.")
     return t, data.get("practice") is True
 
 

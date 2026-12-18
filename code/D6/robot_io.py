@@ -8,12 +8,12 @@
   5. 제한 시간(timeout_s) 안에 도착하는가. 넘으면 정지를 요청하고 SafetyError로 대기를 끝낸다
      (실습실 로봇은 이동 중에 정지 명령을 받지 못한다. 이동 중 정지는 펜던트 비상정지로 한다)
 안전값은 robot.json에서 읽는다. 값이 하나라도 비어 있으면 움직이지 않는다.
-홈 포즈: 카메라가 로봇 손목에 달려 있어 사진은 늘 같은 자세(홈 포즈)에서 찍는다. 관절값과 끝단 자세를
+홈 포즈: 카메라는 작업대 위에 고정돼 있다. 사진을 찍을 때 로봇 팔이 화면에 들어오지 않게 로봇은 늘 같은 자세(홈 포즈)에 비켜 선다. 관절값과 끝단 자세를
 robot.json의 home_joints_deg, home_tool_pose에 둔다(D6 1_save_home.py가 쓴다). move_home()은 저장한 관절값으로
 관절 이동한다. 직선 이동이 아니라서 작업 범위 검사 대신 관절값 비교로 도착을 확인한다.
 그리퍼 길이: 펜던트의 TCP(끝단 위치 설정)는 0으로 두어 로봇이 보고·받는 자세는 플랜지 자세다. robot.json의
 tool_offset_mm(플랜지 → 손가락 끝, 도구 Z축 방향 mm, 없으면 0)를 move_to()가 더하고 빼므로, 경로와 안전 검사 2·3은 손가락 끝 기준이다.
-robot.tool_pose()와 home_tool_pose는 플랜지 자세 그대로다(카메라·보정 보드는 플랜지에 달려 있다).
+robot.tool_pose()와 home_tool_pose는 플랜지 자세 그대로다(보정 보드도 플랜지에 단다).
 - FakeRobot: 연습 로봇. 이동 명령을 화면에 출력만 하고 바로 도착한 것으로 본다
 - RealRobot: 실습실 HCR-3A. 실제 로봇 API를 부르는 곳은 이 클래스 하나뿐이다
 연습 robot.json(0_make_sample.py가 만든 것, "practice": true)으로는 RealRobot에 연결하지 않는다.
@@ -90,7 +90,7 @@ class Robot(Protocol):
     def close(self) -> None: ...
 
 
-# 연습 로봇이 처음 서 있는 자세. 0_make_sample.py의 연습 T_tool_cam.json과 곱하면 연습 T_base_cam이 나온다
+# 연습 로봇이 처음 서 있는 자세
 PRACTICE_HOME_POSE = Pose(450.0, 60.0, 285.0, (180.0, 0.0, 0.0))
 PRACTICE_HOME_JOINTS = (0.0, -90.0, 90.0, -90.0, -90.0, 0.0)
 
@@ -262,11 +262,11 @@ def move_home(robot: Robot, limits: Limits) -> None:
 
 
 def require_home(robot: Robot, limits: Limits) -> None:
-    """사진은 홈 포즈에서 찍는다. 로봇이 홈 포즈가 아니면 홈으로 돌려놓고 멈춘다(그 사이 찍은 사진은 믿을 수 없다)."""
+    """사진은 로봇이 홈 포즈에 비켜 서 있을 때 찍는다. 로봇이 홈 포즈가 아니면 홈으로 돌려놓고 멈춘다(그 사이 찍은 사진에는 팔이 찍혔을 수 있다)."""
     if at_home(robot, limits):
         return
     move_home(robot, limits)
-    raise SafetyError("로봇이 홈 포즈가 아니었습니다. 홈 포즈로 돌려놓았으니 D5 촬영부터 다시 하세요. 사진을 홈 포즈에서 찍어야 T_base_cam이 맞습니다.")
+    raise SafetyError("로봇이 홈 포즈가 아니었습니다. 홈 포즈로 돌려놓았으니 D5 촬영부터 다시 하세요. 로봇 팔이 사진에 찍혔을 수 있습니다.")
 
 
 class FakeRobot:

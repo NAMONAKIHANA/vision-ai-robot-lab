@@ -3,8 +3,8 @@
 실행: python 4_fault_inject.py        고장 8가지 × 사진 속 자리 5곳 (로봇 안 씀)
       python 4_fault_inject.py move   고장마다 우리 조 target.json 물체 위로 연습 로봇 이동을 시도 (실습실 로봇은 안 씀)
       python 4_fault_inject.py move sample   같은 일을 D5 연습 장면 target.json(captures/sample)으로
-필요: intrinsics.json, T_tool_cam.json, robot.json(홈 포즈가 들어 있는 것), 2_to_base.py의 빈칸 2곳을 채운 상태
-조 파일은 고치지 않는다. 틀린 값은 임시 폴더에만 쓴다. 멈추는 곳은 실제 코드(load_intrinsics, load_tool_cam, load_extrinsic, check_pose)가 정한다.
+필요: intrinsics.json, T_base_cam.json, robot.json, 2_to_base.py의 빈칸 2곳을 채운 상태
+조 파일은 고치지 않는다. 틀린 값은 임시 폴더에만 쓴다. 멈추는 곳은 실제 코드(load_intrinsics, load_extrinsic, check_pose)가 정한다.
 """
 
 import importlib
@@ -19,7 +19,6 @@ import numpy as np
 import robot_io
 
 to_base = importlib.import_module("2_to_base")
-home = importlib.import_module("1_save_home")
 
 CLEARANCE_MM = 100.0  # 3_move_above.py와 같은 띄우는 높이
 SPEED_MM_S = 20.0
@@ -54,17 +53,17 @@ def with_cell(t: np.ndarray, row: int, col: int, value: float) -> np.ndarray:
     return out
 
 
-# (이름, 함수(내부 파라미터 k, T_tool_cam) → 틀린 (k, T_tool_cam))
+# (이름, 함수(내부 파라미터 k, T_base_cam) → 틀린 (k, T_base_cam))
 FAULTS = [
     # TODO(빈칸): fx를 실제보다 10% 크게 넣는다. k["fx"] * 1.1
     ("fx를 10% 크게", lambda k, t: ({**k, "fx": ____}, t)),
-    ("T_tool_cam 보는 축 둘레 3° 틀림", lambda k, t: (k, t @ rot_z(3.0))),
+    ("T_base_cam 보는 축 둘레 3° 틀림", lambda k, t: (k, t @ rot_z(3.0))),
     ("fx가 0 (빈 값)", lambda k, t: ({**k, "fx": 0}, t)),
-    ("T_tool_cam 이동 성분이 m 단위", lambda k, t: (k, with_cell(with_cell(with_cell(t, 0, 3, t[0, 3] / 1000), 1, 3, t[1, 3] / 1000), 2, 3, t[2, 3] / 1000))),
-    ("T_tool_cam 숫자 한 칸을 잘못 옮김", lambda k, t: (k, with_cell(t, 0, 1, -0.9))),
-    ("T_tool_cam 이동 성분 X가 5 mm 틀림", lambda k, t: (k, with_shift(t, 5.0))),
-    ("T_tool_cam 방향 1° 틀림", lambda k, t: (k, t @ rot_x(1.0))),
-    ("T_tool_cam 행렬 방향이 반대", lambda k, t: (k, np.linalg.inv(t))),
+    ("T_base_cam 이동 성분이 m 단위", lambda k, t: (k, with_cell(with_cell(with_cell(t, 0, 3, t[0, 3] / 1000), 1, 3, t[1, 3] / 1000), 2, 3, t[2, 3] / 1000))),
+    ("T_base_cam 숫자 한 칸을 잘못 옮김", lambda k, t: (k, with_cell(t, 0, 1, -0.9))),
+    ("T_base_cam 이동 성분 X가 5 mm 틀림", lambda k, t: (k, with_shift(t, 5.0))),
+    ("T_base_cam 방향 1° 틀림", lambda k, t: (k, t @ rot_x(1.0))),
+    ("T_base_cam 행렬 방향이 반대", lambda k, t: (k, np.linalg.inv(t))),
 ]
 
 
@@ -86,20 +85,16 @@ def stop_reason(call) -> str | None:
     return None
 
 
-def load_chain(k: dict, t_tool_cam: np.ndarray, home_pose: robot_io.Pose, tmp: Path) -> tuple[dict, np.ndarray, str | None]:
-    """틀린 값을 임시 파일로 쓰고 실제 로더 3개에 통과시킨다. (k, T_base_cam, 멈춘 곳)."""
+def load_chain(k: dict, t_base_cam: np.ndarray, tmp: Path) -> tuple[dict, np.ndarray, str | None]:
+    """틀린 값을 임시 파일로 쓰고 실제 로더 2개에 통과시킨다. (k, T_base_cam, 멈춘 곳)."""
     (tmp / "intrinsics.json").write_text(json.dumps(k), encoding="utf-8")
-    (tmp / "T_tool_cam.json").write_text(json.dumps({"practice": True, "T_tool_cam": t_tool_cam.tolist()}), encoding="utf-8")
+    (tmp / "T_base_cam.json").write_text(json.dumps({"practice": True, "T_base_cam": t_base_cam.tolist()}), encoding="utf-8")
     why = stop_reason(lambda: to_base.load_intrinsics(tmp / "intrinsics.json"))
     if why:
         return k, np.eye(4), f"내부 파라미터 검사: {why}"
-    home.TOOL_CAM_PATH = tmp / "T_tool_cam.json"
-    why = stop_reason(home.load_tool_cam)
+    why = stop_reason(lambda: to_base.load_extrinsic(tmp / "T_base_cam.json"))
     if why:
-        return k, np.eye(4), f"T_tool_cam 검사: {why}"
-    t_base_cam = home.pose_matrix(home_pose) @ t_tool_cam
-    (tmp / "T_base_cam.json").write_text(json.dumps({"practice": True, "T_base_cam": t_base_cam.tolist()}), encoding="utf-8")
-    to_base.load_extrinsic(tmp / "T_base_cam.json")
+        return k, np.eye(4), f"T_base_cam 검사: {why}"
     return k, t_base_cam, None
 
 
@@ -124,16 +119,15 @@ def verdict(p_bad: np.ndarray, p_good: np.ndarray, limits: robot_io.Limits) -> s
     return "거부" if why else f"{shift_mm(p_bad, p_good):.1f}"
 
 
-def run_table(k: dict, t_tool_cam: np.ndarray, home_pose: robot_io.Pose, limits: robot_io.Limits) -> None:
-    t_good = home.pose_matrix(home_pose) @ t_tool_cam
+def run_table(k: dict, t_good: np.ndarray, limits: robot_io.Limits) -> None:
     spots = scenes(k, t_good)
     good = [to_base_xyz(u, v, z, k, t_good) for u, v, z in spots]
     print("틀리게 만든 값 → 어디서 멈추나, 안 멈추면 맞는 값과 몇 mm 다른가 (사진 속 자리 5곳의 베이스 X, Y 거리)")
     passed = []
     with tempfile.TemporaryDirectory() as d:
         for name, make in FAULTS:
-            k_bad, t_bad = make(k, t_tool_cam)
-            k_bad, t_base_bad, why = load_chain(k_bad, t_bad, home_pose, Path(d))
+            k_bad, t_bad = make(k, t_good)
+            k_bad, t_base_bad, why = load_chain(k_bad, t_bad, Path(d))
             if why:
                 print(f"[{name}] 멈춤 — {why}")
                 continue
@@ -144,17 +138,16 @@ def run_table(k: dict, t_tool_cam: np.ndarray, home_pose: robot_io.Pose, limits:
         print(f"검사를 통과한 고장의 어긋남은 최대 {max(passed):.1f} mm다. 코드 검사로는 못 잡고 자로 재야 알 수 있다.")
 
 
-def run_move(k: dict, t_tool_cam: np.ndarray, home_pose: robot_io.Pose, limits: robot_io.Limits, target_path: Path) -> None:
+def run_move(k: dict, t_good: np.ndarray, limits: robot_io.Limits, target_path: Path) -> None:
     """우리 조 target.json의 물체를 고장 값으로 변환해 연습 로봇에 보낸다. 안전 검사가 어디서 막는지 본다."""
     target = to_base.read_json(target_path, "code/D5 폴더에서 python 2_pick_target.py를 먼저 실행하세요(연습이면 python 2_pick_target.py sample).")
     u, v, z = target["u"], target["v"], target["z_mm"]
-    t_good = home.pose_matrix(home_pose) @ t_tool_cam
     p_good = to_base_xyz(u, v, z, k, t_good)
     print(f"우리 조 목표 물체: u {u}  v {v}  Z {z} mm → 맞는 베이스 좌표 X {p_good[0]:.1f}  Y {p_good[1]:.1f}  Z {p_good[2]:.1f} mm")
     with tempfile.TemporaryDirectory() as d:
         for name, make in FAULTS:
-            k_bad, t_bad = make(k, t_tool_cam)
-            k_bad, t_base_bad, why = load_chain(k_bad, t_bad, home_pose, Path(d))
+            k_bad, t_bad = make(k, t_good)
+            k_bad, t_base_bad, why = load_chain(k_bad, t_bad, Path(d))
             print(f"\n[{name}]")
             if why:
                 print(f"  멈춤: {why}. 로봇에 명령을 보내지 않았다.")
@@ -178,13 +171,11 @@ def main() -> None:
         raise SystemExit("터미널이 code/D6 폴더가 아닙니다. cd code/D6로 옮긴 뒤 다시 실행하세요.")
     limits = robot_io.load_limits()
     k = to_base.load_intrinsics()
-    t_tool_cam, _ = home.load_tool_cam()
-    home_pose = limits.home_pose or robot_io.PRACTICE_HOME_POSE
-    print("홈 포즈:", "robot.json에 저장한 값" if limits.home_pose else "연습 로봇의 처음 자세 (robot.json에 홈 포즈가 아직 없다)")
+    t_good, _ = to_base.load_extrinsic()
     if args:
-        run_move(k, t_tool_cam, home_pose, limits, Path("../D5/captures/sample/target.json") if args == ["move", "sample"] else to_base.TARGET_PATH)
+        run_move(k, t_good, limits, Path("../D5/captures/sample/target.json") if args == ["move", "sample"] else to_base.TARGET_PATH)
     else:
-        run_table(k, t_tool_cam, home_pose, limits)
+        run_table(k, t_good, limits)
 
 
 if __name__ == "__main__":

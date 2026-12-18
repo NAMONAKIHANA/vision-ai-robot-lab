@@ -10,7 +10,7 @@
 - 연습 파일(0_make_sample.py가 만든 것)로 계산한 base_target.json으로는 실습실 로봇을 움직이지 않는다
 필요: base_target.json (2_to_base.py), robot.json(1_save_home.py가 홈 포즈를 저장한 것)
 흐름: 홈 포즈에서 시작(아니면 홈으로 돌려놓고 멈춘다) → 물체 위로 이동 → 자로 잰 뒤 Enter → 곧게 올린 뒤 홈 포즈로 관절 이동
-      사진을 홈 포즈에서 찍었으므로 시작도 홈이어야 하고, 끝나면 다시 홈에 서 있어야 다음 촬영이 맞는다
+      사진은 로봇이 홈 포즈에 비켜 서 있을 때 찍는다. 그래서 시작도 홈이어야 하고, 끝나면 다시 홈에 서 있어야 다음 사진에 팔이 찍히지 않는다
 결과: 도착하면 captures/move_log.csv에 목표와 이동 종류(kind)를 한 줄 덧붙인다. 제출 파일이다
 """
 
@@ -86,7 +86,7 @@ def main() -> None:
     try:
         if real:
             input("비상정지 버튼 옆에 한 사람이 서 있고 로봇 주변이 비었으면 Enter > ")
-        robot_io.require_home(robot, limits)  # 사진을 홈 포즈에서 찍었으니 시작도 홈이어야 한다
+        robot_io.require_home(robot, limits)  # 홈이 아니었으면 그 사이 찍은 사진에 팔이 찍혔을 수 있다
         robot_io.move_to(robot, limits, pose, SPEED_MM_S)
         append_log(real, base["name"], pose, clearance, kind)
         print("도착. 끝단 바로 아래와 물체 중심 표시 사이를 자로 잰다(실습 4).")
