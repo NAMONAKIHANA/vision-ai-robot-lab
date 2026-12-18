@@ -450,10 +450,11 @@ def _grip_floor_error(root: Path, robot: dict) -> str:
     target, _ = _read_json(root / "D6/base_target.json")
     table = (target or {}).get("table_z_mm")
     z_low = ((robot.get("workspace_mm") or {}).get("z") or [None])[0]
-    if not (_is_num(table) and _is_num(robot.get("z_min_mm")) and _is_num(z_low)):
+    checks = root / "D8/grasp_check.py"  # FLOOR_CLEAR_MM이 여기 있다. 파일이 없으면 「경로」 단계가 알린다
+    if not (_is_num(table) and _is_num(robot.get("z_min_mm")) and _is_num(z_low) and checks.exists()):
         return ""
     floor = max(robot["z_min_mm"], z_low)
-    clear = _load_module(Path(__file__).with_name("pick_engine.py")).FLOOR_CLEAR_MM
+    clear = _load_module(checks).FLOOR_CLEAR_MM
     allowed = table + clear
     if floor <= allowed:
         return ""
@@ -481,6 +482,9 @@ def m12(root: Path, real: bool) -> dict:
         return _result("M12", day, title, "fail", "연습 값입니다 (practice: true). 실습실 그리퍼로 정한 값이 아닙니다.", fix)
     if real and data.get("GRIP_DEPTH_MM") is None:  # 그리퍼를 단 날에 없으면 손가락이 윗면 위 DOWN_MM에서 닫혀 허공을 집는다
         return _result("M12", day, title, "fail", "GRIP_DEPTH_MM(윗면 아래로 손가락 끝이 내려가는 깊이)이 없습니다.", fix)
+    jaw_length = _constant(root / "D8/gripper_io.py", "JAW_LENGTH_MM")
+    if real and not (_is_num(jaw_length) and jaw_length > 0):  # 없으면 실습실 「경로」 단계가 윗면 아래로 내려가지 않고 멈춘다
+        return _result("M12", day, title, "fail", "D8/gripper_io.py의 JAW_LENGTH_MM(벌린 턱 끝에서 턱 받침까지 mm)이 비어 있습니다.", "벌린 턱 끝에서 그 위로 가장 먼저 걸리는 곳(턱 받침이나 그리퍼 몸체 밑면)까지 자로 재어 D8 `gripper_io.py`의 `JAW_LENGTH_MM`에 넣는다")
     bad = next((msg for key, good, msg in SETTING_RULES if data.get(key) is not None and not good(data[key])), "")
     if bad:
         return _result("M12", day, title, "fail", bad, fix)

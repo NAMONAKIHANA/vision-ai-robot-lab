@@ -1,4 +1,4 @@
-"""D8 실습 1~4 — D7 경유점 6개를 지나며 2번에서 DO를 켜고 5번에서 끈다. 그리퍼가 없어 물체는 옮기지 않는다.
+"""D8 실습 1~4 — D7 경유점 6개를 지나며 2번에서 DO를 켜고 5번에서 끈다. gripper_io.py의 GRIP_DEPTH_MM을 넣으면 윗면 아래로 내려가 물체를 집어 옮긴다.
 
   홈 포즈 → 1 물체 위 → 2 집는 높이 [DO 켬] → 3 다시 물체 위 → 4 놓을 곳 위 → 5 놓는 높이 [DO 끔] → 6 다시 놓을 곳 위 → 홈 포즈
 실행: python 1_pick_place.py         연습 로봇과 연습 그리퍼 (화면 출력만. 아무것도 움직이지 않는다)
@@ -6,6 +6,8 @@
 - 경로, 검사, 조 설정 4개(SAFE_Z_MM, DOWN_MM, TRAVEL_MM_S, NEAR_MM_S)는 D7 2_move_path.py를 그대로 쓴다
 - 사진은 로봇이 홈 포즈에 있을 때 찍으므로(카메라가 손목에 달려 있다) 홈 포즈에서 출발하고 6번 뒤 홈 포즈로 돌아온다(D7과 같다). 로봇이 홈이 아니면 홈으로 돌려놓고 멈춘다
 - 움직이기 전에 DO를 끈다. 지난 실행이 DO를 켠 채 멈췄을 수 있다
+- 집는 깊이(gripper_io.py의 GRIP_DEPTH_MM): 비어 있으면 D7처럼 2번·5번이 윗면 + DOWN_MM이라 턱이 물체 위에서 닫힌다(집지 않는다). 숫자면 2번·5번이 윗면 − 깊이다.
+  깊이가 물체 높이 − 5 mm보다 깊거나(작업대) JAW_LENGTH_MM 이상이면(턱 받침) 움직이기 전에 멈춘다. 실습실(real)은 JAW_LENGTH_MM을 재서 넣기 전에는 윗면 아래로 내려가지 않는다
 - 실습실(real)에서는 움직이기 전에 세 턱이 내려갈 자리가 비었는지 D5 장면 depth로 본다(grasp_check.py). 집는 높이보다 높은 것이 그 자리에 있으면 멈춘다. 연습은 건너뛴다
 - 이동 중 멈추면 DO를 바꾸지 않는다. 그리퍼가 있으면 공중에서 물체를 떨어뜨리기 때문이다
 - D6 offset.json이 있으면 물체 X, Y에 더해 보정한다(D7 apply_offset). 적용 전·후 값을 화면에 내고 로그에 남긴다
@@ -140,6 +142,18 @@ def choose_spot(place: dict, name: str) -> tuple[dict, str]:
     return spot, name if name in by_class else "single"
 
 
+def lower_for_grip(path: list[tuple], raw: dict, target: dict, place: dict, real: bool) -> list[tuple]:
+    """gripper_io.py의 GRIP_DEPTH_MM이 숫자면 2번·5번을 윗면 아래로 내린 경로를 돌려준다. 비어 있으면 그대로다(윗면 위 DOWN_MM에서 닫는다)."""
+    depth = grasp_check.checked_depth(gripper_io.GRIP_DEPTH_MM, raw.get("height_mm"), gripper_io.JAW_LENGTH_MM, real)
+    if depth is None:
+        print(f"집는 깊이 없음: gripper_io.py의 GRIP_DEPTH_MM이 비어 있어 윗면 위 {move_path.DOWN_MM:g} mm에서 닫습니다. 물체를 집지 않습니다.")
+        return path
+    print(f"집는 깊이 {depth:g} mm: 2번과 5번에서 손가락 끝이 윗면 아래 {depth:g} mm까지 내려갑니다.")
+    if gripper_io.JAW_LENGTH_MM is None:  # 실습실 실행은 checked_depth가 이미 멈췄다
+        print("연습 실행: gripper_io.py의 JAW_LENGTH_MM이 비어 있어 턱 받침이 물체 윗면에 닿는지는 보지 않았습니다. 실습실 실행(real)은 이 값이 없으면 멈춥니다.")
+    return grasp_check.lower_to_depth(path, {GRIP_AT: target["z_mm"], RELEASE_AT: place["z_mm"]}, depth)
+
+
 def main() -> None:
     if sys.argv[1:] not in ([], ["real"]):
         raise SystemExit("모드는 real만 쓴다. 연습은 인자 없이 실행하세요: python 1_pick_place.py")
@@ -169,6 +183,7 @@ def main() -> None:
             raise SystemExit(f"{label} 윗면 Z {spot['z_mm']:.1f} mm + DOWN_MM이 SAFE_Z_MM {move_path.SAFE_Z_MM:.0f} mm 이상입니다.")
 
     path = move_path.grip_path(target, place, limits)  # 1~3번은 물체 각도에 맞춰 손목을 돌리고, 4~6번은 되돌린다
+    path = lower_for_grip(path, raw, target, place, real)
     grip_rz, home_rz = path[0][1].rotation_deg[2], limits.tool_rotation_deg[2]
     print(f"손목 자세: 집을 때(1~3번) rz {grip_rz:.1f}° ({grip_rz - home_rz:+.1f}°), 놓을 때(4~6번) rz {home_rz:.1f}°")
     print(f"경로: {target['name']} → 놓을 곳  (DO: {GRIP_AT}번 {path[GRIP_AT - 1][0]}에서 켬, {RELEASE_AT}번 {path[RELEASE_AT - 1][0]}에서 끔)")

@@ -141,7 +141,7 @@ python 9_app.py real     # 실습실 모드: 카메라·HCR-3A·그리퍼. 강�
 | M9 | D8 `gripper_io.py`의 `OPEN_DO`, `CLOSE_DO`, `GRIP_WAIT_S` | D8 실습 3: 강사가 알려 준 열기·닫기 DO 번호 두 개를 넣는다. 실습실 모드는 `GRIP_WAIT_S`가 `JEGK_MOVE_S`(1.3 s)보다 짧으면 실패 |
 | M10 | 촬영 대기 자세 (`robot.json`의 `home_joints_deg`, `home_tool_pose`) | 아래 「처음 한 번」 1 |
 | M11 | D9 `place_grid.json` | 아래 「처음 한 번」 7 |
-| M12 | 실습실 모드: `D6/robot.json`의 `tool_offset_mm`(그리퍼 길이)이 0보다 크고, `z_min_mm`·작업 범위 Z 하한이 작업대 Z + 5 mm 이하이고, `pick_settings.json`에 `GRIP_DEPTH_MM`이 있다. D9 `pick_settings.json`의 `DOWN_MM`, 손목 범위, `jaw_symmetry_deg` (없으면 경고) | 아래 「처음 한 번」 6. 강사와 실습실 그리퍼 값을 정해 적고 `practice`를 false로 바꾼다 |
+| M12 | 실습실 모드: `D6/robot.json`의 `tool_offset_mm`(그리퍼 길이)이 0보다 크고, `z_min_mm`·작업 범위 Z 하한이 작업대 Z + 5 mm 이하이고, `pick_settings.json`에 `GRIP_DEPTH_MM`이 있고, D8 `gripper_io.py`의 `JAW_LENGTH_MM`(벌린 턱 끝에서 턱 받침까지, 자로 잰 값)이 들어 있다. D9 `pick_settings.json`의 `DOWN_MM`, 손목 범위, `jaw_symmetry_deg` (없으면 경고) | 아래 「처음 한 번」 6. 강사와 실습실 그리퍼 값을 정해 적고 `practice`를 false로 바꾼다 |
 
 ### 처음 한 번: 실습실 설정 (실습실 모드, 강사와 함께)
 
@@ -209,7 +209,7 @@ python 9_app.py real     # 실습실 모드: 카메라·HCR-3A·그리퍼. 강�
 
 JEGK는 턱이 120° 간격인 3지 그리퍼라 `pick_settings.json`의 `jaw_symmetry_deg`가 120이다. 손목을 돌리는 양이 ±60° 안으로 접힌다. 2지 그리퍼로 바꾸면 180으로 고친다. 내보낸 `pick_settings.json`은 연습 값(`practice: true`)이라 실습실 모드에서는 M12가 실패한다.
 
-실습실 모드의 「경로」 단계는 D8 `grasp_check.py`로 세 턱이 내려갈 자리가 비었는지도 본다. 물체 가운데에서 턱 방향으로 55.95\~63.95 mm, 폭 14 mm인 자리 세 곳에 집는 높이보다 높은 점이 있으면 경로를 만들지 않고 「집기 전 검사: …」로 멈춘다. `GRIP_DEPTH_MM`을 넣으면 집는 높이가 물체 윗면보다 낮아지므로, 다 벌린 폭(111.9 mm)보다 넓은 물체가 여기서 걸린다. 연습 모드는 이 검사를 건너뛴다. 값과 메시지 표는 D8 README 「집기 전 검사: 세 턱이 내려갈 자리」에 있다.
+실습실 모드의 「경로」 단계는 D8 `grasp_check.py`로 세 턱이 내려갈 자리가 비었는지도 본다. 물체 가운데에서 턱 방향으로 55.95\~63.95 mm, 폭 14 mm인 자리 세 곳에 집는 높이보다 높은 점이 있으면 경로를 만들지 않고 「집기 전 검사: …」로 멈춘다. `GRIP_DEPTH_MM`을 넣으면 집는 높이가 물체 윗면보다 낮아지므로, 다 벌린 폭(111.9 mm)보다 넓은 물체가 여기서 걸린다. 연습 모드는 이 검사를 건너뛴다. `GRIP_DEPTH_MM`은 물체 높이 − 5 mm보다 깊으면 「작업대에 닿습니다」, D8 `gripper_io.py`의 `JAW_LENGTH_MM`(벌린 턱 끝에서 턱 받침까지) 이상이면 「턱 받침이 물체 윗면에 닿습니다」로 멈춘다. 실습실 모드는 `JAW_LENGTH_MM`을 재서 넣기 전에는 경로를 만들지 않는다. 값과 메시지 표는 D8 README 「집기 전 검사: 세 턱이 내려갈 자리」에 있다.
 
 ### 안전
 
@@ -768,6 +768,8 @@ D9    …  …  …  실습실  …
 | 로봇 연결 실패: 로봇(…)의 상태 포트(…)가 응답하지 않습니다 / 연결을 거부했습니다 | 노트북이 로봇과 같은 네트워크에 연결돼 있는지, `robot.json`의 ip가 맞는지 강사에게 확인한다 |
 | gripper_io.py의 OPEN_DO 또는 CLOSE_DO가 비어 있습니다 | 강사에게 DO 번호 두 개를 받아 D8 `gripper_io.py` 맨 위 `OPEN_DO`, `CLOSE_DO`에 넣는다 |
 | 집기 전 검사: 턱 n(…° 방향) 자리에 … | 로봇은 움직이지 않았다. 물체가 넓으면 다른 물체로 바꾸고, 옆 물체는 치운 뒤 「촬영하고 경로 만들기」를 다시 누른다. 메시지별 할 일은 D8 README 「집기 전 검사: 세 턱이 내려갈 자리」 |
+| GRIP_DEPTH_MM … 작업대에 닿습니다 / 턱 받침이 물체 윗면에 닿습니다 | `pick_settings.json`의 `GRIP_DEPTH_MM`을 물체 높이 − 5 mm 이하, `JAW_LENGTH_MM`보다 작게 줄인다 |
+| D8 gripper_io.py의 JAW_LENGTH_MM이 비어 있습니다 | 벌린 턱 끝에서 그 위로 가장 먼저 걸리는 곳(턱 받침이나 그리퍼 몸체 밑면)까지 자로 재서 D8 `gripper_io.py`의 `JAW_LENGTH_MM`에 넣는다. 준비 점검 M12도 같은 것을 본다 |
 | ModuleNotFoundError: No module named 'torch' | 0. 준비 4번의 설치 명령 |
 | 2_run_all.py가 run_log.csv에 기록을 남기지 않았습니다 | 바로 위 오류를 강사에게 보여 준다 |
 | demo_log.csv 파일이 없습니다 | 1_demo.py를 먼저 실행한다 |
