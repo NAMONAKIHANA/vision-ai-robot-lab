@@ -125,8 +125,8 @@ def check_group_file(name, hint, keys=(), matrix=None, setup=None):
         return check(name, False, f"연습 파일이라 세지 않는다(practice가 false가 아님). {hint}")
     if matrix and not matrix_ok(data.get(matrix)):
         return check(name, False, f"{matrix}가 4×4 숫자 행렬이 아니다. {hint}", fail="범위 밖")
-    if setup and data.get("setup") != setup:
-        return check(name, False, f"고정 카메라 보정으로 만든 파일이 아니다(setup이 {setup}가 아님). {hint}", fail="범위 밖")
+    if setup and data.get("setup") not in (setup, "eye_in_hand"):  # eye_in_hand: 고정 카메라 설치 전 손목 카메라로 만든 파일
+        return check(name, False, f"보정 방식(setup)이 {setup}도 eye_in_hand도 아니다. {hint}", fail="범위 밖")
     if setup and not (isinstance(data.get("date"), str) and data["date"].strip()):
         return check(name, False, f"보정 날짜(date)가 없다. D9 점검(M5)에서 막힌다. {hint}", fail="범위 밖")
     bad = [k for k in keys if not is_num(data.get(k), 1e-6, 1e5)]
@@ -174,7 +174,7 @@ def lab1():
     print("실습 1. 내부 파라미터 저장하고 빈칸 1 채우기")
     check_group_file("intrinsics.json", "카메라 노트북 한 대가 python 1_save_intrinsics.py로 만들어 조원에게 나눈다", keys=("fx", "fy", "cx", "cy"))
     check_robot_json()
-    check_group_file("T_base_cam.json", "강사가 카메라 보정으로 만든 파일을 받아 code/D6에 둔다(실습 1 순서 1)", matrix="T_base_cam", setup="eye_to_hand")
+    check_group_file("T_base_cam.json", "고정 카메라면 강사에게 받아 code/D6에 두고(실습 1 순서 1), 손목 카메라면 python 1_save_home.py real로 만든다", matrix="T_base_cam", setup="eye_to_hand")
 
 
 def check_base_target():
