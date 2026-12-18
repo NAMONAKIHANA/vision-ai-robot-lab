@@ -43,14 +43,17 @@ D9 시연에서 2단계 좌표변환은 오늘 만든 `2_to_base.py`와 robot.js
 
 | 이 문서에 적힌 것 | 손목 카메라일 때 |
 |---|---|
-| 실습 1 순서 1: 강사에게 `T_base_cam.json`을 받는다 | 강사에게 `T_tool_cam.json`(카메라 → 끝단, 손-눈 보정 결과)과 `robot.json`을 받아 `code/D6`에 둔다. `T_base_cam.json`은 받지 않는다 |
-| 실습 1 순서 4: `python 1_save_home.py real`이 홈 포즈만 저장한다 | 같은 명령이 홈 포즈를 저장하고 `T_base_cam.json`도 만든다(`T_base_cam = T_base_tool(홈 포즈) @ T_tool_cam`, `"setup": "eye_in_hand"`). 「저장: T_base_cam.json (손목 카메라, setup eye_in_hand)」 줄이 나오는지 본다 |
+| 실습 1 순서 1: 강사에게 `T_base_cam.json`을 받는다 | 앞 교과목에서 받은 손-눈 보정 결과 `eye_in_hand.json`을 `code/D6`에 둔다. `robot.json`은 강사에게 받는다. `T_base_cam.json`은 받지 않고, `code/D6`에 있으면 지운다 |
+| 실습 1 순서 4: `python 1_save_home.py real`이 홈 포즈만 저장한다 | 같은 명령이 홈 포즈를 저장하고 `T_base_cam.json`도 만든다(`T_base_cam = T_base_tool(홈 포즈) @ T_flange_cam`, `"setup": "eye_in_hand"`). 「저장: T_base_cam.json (손목 카메라, setup eye_in_hand)」 줄이 나오는지 본다 |
 | 홈 포즈 = 로봇 팔이 화면에 들어오지 않게 비켜 선 자세 | 홈 포즈 = 사진을 찍는 자세. 카메라가 작업대를 수직으로 내려다본다. 로봇이 움직이면 카메라도 움직이므로 D5 사진은 로봇이 홈 포즈에 있을 때만 찍는다 |
 
+- `eye_in_hand.json`에서는 `T_flange_cam`(카메라 → 플랜지, mm)만 읽는다. 펜던트의 TCP 설정이 0이어야 맞는 값이다. 0이 아니면 실행하지 않고 강사에게 알린다.
+- `eye_in_hand.json`은 그 보정을 한 로봇과 카메라에만 맞는다. 보정한 뒤 카메라를 손목에서 뗐다 다시 달았거나 다른 조 로봇의 파일이면 쓰지 않는다. 강사가 다시 보정한다. 확실하지 않으면 `python 3_move_above.py real` 전에 강사에게 확인받고, 실습 3의 「이동 전 확인: 물체 높이 대조」를 반드시 한다.
+- `code/D6`에 고정 카메라로 만든 `T_base_cam.json`이 함께 있으면 `1_save_home.py real`은 아무것도 저장하지 않고 멈춘다. 카메라가 손목에 달려 있으면 `T_base_cam.json`을 지우고 다시 실행한다.
 - 끝단이 수직에서 2° 넘게 기울어 있으면 `1_save_home.py real`이 「끝단이 수직에서 … 기울어 있습니다」로 멈춘다. 강사가 펜던트로 맞춘 뒤 다시 실행한다.
 - 홈 포즈를 다시 저장하면 `T_base_cam.json`도 새로 만들어진다. 그 뒤에는 `2_to_base.py`부터 다시 실행한다.
 - 실습 2 「실물 측정 4: 카메라가 베이스에서 어디에 있나」의 답은 홈 포즈에 선 손목 카메라의 위치다.
-- 이렇게 만든 `T_base_cam.json`과 오늘 잰 오차, `offset.json`은 손목 카메라의 값이다. 고정 카메라를 설치하면 `T_tool_cam.json`을 지우고 강사에게 새 `T_base_cam.json`을 받아 실습 1부터 다시 한다. 그 전에 아래 「카메라를 다시 설치한 뒤 다시 할 일」을 먼저 한다. D9 점검은 고정 카메라 파일만 통과한다.
+- 이렇게 만든 `T_base_cam.json`과 오늘 잰 오차, `offset.json`은 손목 카메라의 값이다. 고정 카메라를 설치하면 `eye_in_hand.json`을 지우고 강사에게 새 `T_base_cam.json`을 받아 실습 1부터 다시 한다. 그 전에 아래 「카메라를 다시 설치한 뒤 다시 할 일」을 먼저 한다. D9 점검은 고정 카메라 파일만 통과한다.
 
 ## 카메라를 다시 설치한 뒤 다시 할 일
 
