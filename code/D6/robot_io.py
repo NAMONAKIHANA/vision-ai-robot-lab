@@ -125,7 +125,7 @@ def load_limits(path: Path = ROBOT_PATH) -> Limits:
     home_joints, home_pose = _read_home(data)
     offset = data.get("tool_offset_mm", 0.0)
     if not (isinstance(offset, (int, float)) and not isinstance(offset, bool) and offset >= 0):
-        raise SystemExit("robot.json의 tool_offset_mm(플랜지에서 손가락 끝까지 mm)는 0 이상의 숫자여야 합니다. 그리퍼가 없으면 0입니다.")
+        raise SystemExit("robot.json의 tool_offset_mm(플랜지에서 손가락 끝까지 mm)는 0 이상의 숫자여야 합니다. 연습 파일은 0, 실습실 파일은 robot_template.json의 값입니다.")
     limits = Limits(
         practice=data.get("practice") is True,
         ip=data.get("ip"),

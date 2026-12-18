@@ -233,7 +233,7 @@ code/
 - `eye_in_hand.json`: 앞 교과목에서 받은 손-눈 보정 결과다. 이 가운데 `T_flange_cam`(카메라 → 플랜지, 이동 성분 mm)만 쓴다. 4번의 `1_save_home.py real`이 이 값과 홈 포즈로 `T_base_cam.json`을 만든다. 그 보정을 한 로봇과 카메라에만 맞는다. 보정한 뒤 카메라를 손목에서 뗐다 다시 달았거나 다른 조 로봇의 파일이면 쓰지 않고 강사에게 알린다.
 - `robot.json`: 받지 않는다. 4번의 `1_save_home.py real`이 `robot_template.json`(로봇 IP 192.168.3.10, 속도 상한 20 mm/s, 제한 시간 60 s, 그리퍼 길이 `tool_offset_mm` 237 mm)으로 만든다. 홈 포즈와 끝단이 아래를 보는 자세(`tool_rotation_deg`)는 로봇에서 읽어 채우고, 최저 높이(`z_min_mm`)와 작업 범위(`workspace_mm`)는 홈 포즈에서 찍은 빈 작업대 depth로 계산해 채운다.
 
-> 참고: 우리 조 로봇 IP가 192.168.3.10이 아니면(펜던트 SW Configuration → Network에 나온다) `1_save_home.py real`이 「로봇 연결 실패」로 멈춘다. 그때는 `robot_template.json`의 `ip`를 우리 조 로봇 IP로 고치고 다시 실행한다. 그리퍼 길이 237 mm는 그리퍼 모델 JEGK-4276의 몸체 177 mm에 손가락 고정구 최대 길이 60 mm를 더한 값이다 [확인 필요: 실측]. 플랜지 면에서 다 닫은 손가락 끝까지 잰 값이 다르면 `robot.json`의 `tool_offset_mm`을 고치고 `python 1_save_home.py real`을 다시 실행한다.
+> 참고: 우리 조 로봇 IP가 192.168.3.10이 아니면(펜던트 SW Configuration → Network에 나온다) `1_save_home.py real`이 「로봇 연결 실패」로 멈춘다. 그때는 `robot_template.json`의 `ip`를 우리 조 로봇 IP로 고치고 다시 실행한다. 그리퍼 길이 237 mm는 그리퍼 모델 JEGK-4276의 몸체 177 mm에 손가락 고정구 최대 길이 60 mm를 더한 값이다 [확인 필요: 실측]. 그리퍼는 D8에서 달지만 그 전에도 237을 그대로 둔다. 손목 카메라가 플랜지 아래로 나와 있어 0으로 바꾸면 최저 높이까지 내려갈 때 카메라가 작업대나 물체에 닿을 수 있다. 그리퍼를 단 뒤 플랜지 면에서 다 닫은 손가락 끝까지 잰 값이 다르면 `robot.json`의 `tool_offset_mm`을 고치고 `python 1_save_home.py real`을 다시 실행한다.
 
 2. 연습 파일 3개를 만든다. 실습실 값 파일(practice가 false)이 이미 있으면 덮어쓰지 않는다.
 
@@ -607,7 +607,7 @@ python 3_move_above.py
 
 > 참고: 모드 인자는 소문자 `real` 하나만 쓴다. `Real`, `--real`처럼 다른 인자를 쓰면 연습 모드로 돌지 않고 「모드는 소문자 real만 쓴다」로 멈춘다. 연습은 인자 없이 실행한다.
 
-> 참고: robot.json은 실습 1에서 `1_save_home.py real`이 만들었다. 코드는 실행한 폴더의 `robot.json`을 읽는다(`robot_io.py`의 `ROBOT_PATH`). ip, z_min_mm, workspace_mm, speed_max_mm_s, timeout_s, tool_rotation_deg 중 `null`인 칸이 있으면 실행하지 않는다. 그때는 실습 1 순서 4를 다시 한다. `tool_offset_mm`은 플랜지에서 공구 끝까지의 길이(mm)다. 실습실 값은 그리퍼 길이 237 mm이고(`robot_template.json`), `move_to()`가 이 값을 빼서 플랜지 자세를 로봇에 보낸다. 그래서 최저 높이와 작업 범위는 플랜지가 아니라 손가락 끝에 적용된다. 그리퍼가 아직 달려 있지 않으면 로봇이 그 길이만큼 높이 머문다. 펜던트 TCP는 0으로 두고 그리퍼 길이는 이 값에만 넣는다. 그리퍼 DO·DI 번호와 전원 한도는 D8·D9에서 다룬다. `home_joints_deg`, `home_tool_pose`는 `1_save_home.py real`이 채운 값이다. robot.json을 지웠다면 로봇이 홈 포즈에 서 있을 때 `python 1_save_home.py real`을 다시 실행한다.
+> 참고: robot.json은 실습 1에서 `1_save_home.py real`이 만들었다. 코드는 실행한 폴더의 `robot.json`을 읽는다(`robot_io.py`의 `ROBOT_PATH`). ip, z_min_mm, workspace_mm, speed_max_mm_s, timeout_s, tool_rotation_deg 중 `null`인 칸이 있으면 실행하지 않는다. 그때는 실습 1 순서 4를 다시 한다. `tool_offset_mm`은 플랜지에서 공구 끝까지의 길이(mm)다. 실습실 값은 그리퍼 길이 237 mm이고(`robot_template.json`), `move_to()`가 이 값을 빼서 플랜지 자세를 로봇에 보낸다. 그래서 최저 높이와 작업 범위는 플랜지가 아니라 손가락 끝에 적용된다. 그리퍼는 D8에서 단다. 그 전에는 손가락 끝 자리가 비어 있어 플랜지가 목표보다 237 mm 위에 선다. 펜던트 TCP는 0으로 두고 그리퍼 길이는 이 값에만 넣는다. 그리퍼 DO·DI 번호와 전원 한도는 D8·D9에서 다룬다. `home_joints_deg`, `home_tool_pose`는 `1_save_home.py real`이 채운 값이다. robot.json을 지웠다면 로봇이 홈 포즈에 서 있을 때 `python 1_save_home.py real`을 다시 실행한다.
 
 3. 고장 8가지를 연습 로봇으로 확인한다. **목표 파일에 맞춰 한 줄만 실행한다.** 실습실 로봇에는 연결하지 않는다.
 
@@ -638,7 +638,7 @@ python 3_move_above.py real
 
 > 참고: 예상과 다르게 움직이면 바로 비상정지 버튼을 누른다. 끝단이 물체 위에 서면 휴대폰으로 사진을 찍어 파일 이름을 `first_move.jpg`로 바꿔 `captures/` 폴더에 넣는다(`3_move_above.py`는 사진을 저장하지 않는다). 같은 `trial` 이동이 실패해 다시 돌리면 `move_log.csv`에 줄이 하나 더 쌓인다. 5회 계산은 마지막 5줄만 쓴다. 도착하면 목표가 `captures/move_log.csv`에 한 줄 덧붙는다. 자로 잰 뒤 Enter를 누르면 `move_home`이 관절 이동으로 홈 포즈에 돌아온다. 실측 예: 관절이 최대 61° 움직이는 이동을 속도 5 °/s로 12.7 s에 마쳤고 도착 관절 오차는 0.01°였다.
 
-> 참고: 첫 이동 전에 강사가 로봇이 홈 포즈에 서 있는지, 펜던트의 TCP 설정(로봇 컨트롤러에 끝단 위치를 알려 주는 값)이 0(플랜지)인지, CLEARANCE_MM 100 mm가 끝단에 맞는지 확인한다. 공구 길이는 펜던트가 아니라 `robot.json`의 `tool_offset_mm`에 둔다. 로봇은 조마다 1대다. 강사가 옆에서 지켜보는 조 순서는 수업 때 정한다.
+> 참고: 첫 이동 전에 강사가 로봇이 홈 포즈에 서 있는지, 펜던트의 TCP 설정(로봇 컨트롤러에 끝단 위치를 알려 주는 값)이 0(플랜지)인지, CLEARANCE_MM 100 mm가 끝단에 맞는지 확인한다. 그리퍼를 달기 전에는 플랜지가 물체 윗면에서 CLEARANCE_MM + 237 mm 위에 서므로, 플랜지에서 물체까지가 그만큼 먼 것이 정상이다. 공구 길이는 펜던트가 아니라 `robot.json`의 `tool_offset_mm`에 둔다. 로봇은 조마다 1대다. 강사가 옆에서 지켜보는 조 순서는 수업 때 정한다.
 
 > 참고: 실습실 robot.json 실측 예(강사 장비): z_min 38 mm, 작업 범위 X −280\~−80, Y 220\~320, Z 38\~220 mm, speed_max 20 mm/s, tool_rotation (180, 0, −60). 우리 장비 값은 `1_save_home.py real`이 계산해 robot.json에 적는다(실습 1 순서 4). 기본값 SPEED_MM_S 20.0은 실습실 상한 20 mm/s와 같아 그대로 통과한다. 우리 speed_max_mm_s가 20보다 작으면 「속도 20 mm/s가 … 상한 … 이하여야 합니다」로 거부되니 SPEED_MM_S를 그 상한 이하로 낮춘다.
 
