@@ -1,12 +1,29 @@
 # D7 · 3단계 모션
 
-놓을 곳 좌표를 place.json에 저장한 뒤, 홈 포즈에서 출발해 물체 위 → 집는 높이 → 놓을 곳 위로 가는 경유점 6개를 지나고 홈 포즈로 돌아오는 경로를 만든다. 경유점은 로봇 끝단(로봇 손목 끝, 그리퍼가 붙는 점. TCP라고도 한다)이 차례로 지나가는 점이다. 경유점 6개의 위치와 속도를 한 줄씩 적은 표를 경로 표라고 부른다. 이 경로로 실습실 로봇을 5회 완주시킨다. 완주 = 경유점 6개를 모두 지나 홈 포즈로 돌아옴. 사진을 홈 포즈(카메라가 작업대를 수직으로 내려다보는 자세)에서 찍었으므로 출발도 복귀도 홈 포즈다. 오늘 끝단은 물체에 닿지 않는다. 그리퍼를 여닫는 출력 신호인 DO(디지털 출력, 로봇 컨트롤러가 켜고 끄는 신호)는 D8에서 쓴다. 여기서 3단계는 날 제목의 번호다. 프로그램이 도는 순서(촬영 1, 검출 2, 좌표변환 3, 모션+DO 4)에서는 모션이 4번이라 번호가 다르다.
+> 오늘 먼저: 카메라는 로봇 손목에 달려 있다(eye-in-hand). 카메라를 작업대 위에 고정한 뒤(eye-to-hand)에는 [카메라 설치 방식에 따라 다른 것](#카메라-설치-방식에-따라-다른-것)의 오른쪽 열을 따른다.
+
+놓을 곳 좌표를 place.json에 저장한 뒤, 홈 포즈에서 출발해 물체 위 → 집는 높이 → 놓을 곳 위로 가는 경유점 6개를 지나고 홈 포즈로 돌아오는 경로를 만든다. 경유점은 로봇 끝단(로봇 손목 끝, 그리퍼가 붙는 점. TCP라고도 한다)이 차례로 지나가는 점이다. 경유점 6개의 위치와 속도를 한 줄씩 적은 표를 경로 표라고 부른다. 이 경로로 실습실 로봇을 5회 완주시킨다. 완주 = 경유점 6개를 모두 지나 홈 포즈로 돌아옴. 사진은 로봇이 홈 포즈(사진을 찍는 자세. 카메라가 로봇 손목에 달려 있어 자세가 다르면 카메라 위치도 다르다)에 있을 때만 찍으므로 출발도 복귀도 홈 포즈다. 오늘 끝단은 물체에 닿지 않는다. 그리퍼를 여닫는 출력 신호인 DO(디지털 출력, 로봇 컨트롤러가 켜고 끄는 신호)는 D8에서 쓴다. 여기서 3단계는 날 제목의 번호다. 프로그램이 도는 순서(촬영 1, 검출 2, 좌표변환 3, 모션+DO 4)에서는 모션이 4번이라 번호가 다르다.
 
 D9 시연의 3단계 모션에 오늘 정한 place.json과 경유점 6개를 쓴다.
 
 오늘 더하는 것은 셋이다. 첫째, D6에서 자로 잰 오차로 만든 보정 `../D6/offset.json`(목표에 더할 값 dx_mm, dy_mm)을 물체 X, Y에 더해 경로를 만든다(`apply_offset`). 둘째, 물체 이름(클래스)마다 놓을 곳을 따로 정해 상자는 상자 자리로, 원통은 원통 자리로 옮긴다(`choose_place`, `place.json`의 `by_class`). 셋째, 값을 일부러 틀리게 넣어 이동 전 검사가 막는 고장과 못 막는 고장을 가려낸다(`3_fault_inject.py`). 보정이 얼마나 맞았는지는 자로 잰 도착 어긋남을 `captures/mm_error.json`에 남긴다. D9가 이 파일을 D2, D5, D6 오차와 나란히 읽는다.
 
 2부 · 비전알고리즘 기반 로봇 어플리케이션 · 12/21(월)
+
+## 카메라 설치 방식에 따라 다른 것
+
+이 문서는 카메라가 로봇 손목에 달린 지금 배치(eye-in-hand) 기준으로 쓰여 있다. 카메라를 작업대 위에 고정한 뒤(eye-to-hand)에는 오른쪽 열을 따른다. 어느 쪽 파일인지는 실습실 `../D6/T_base_cam.json`의 `setup` 값(`eye_in_hand` 또는 `eye_to_hand`)으로 확인한다. 이 표에 없는 순서와 명령은 두 방식이 같다.
+
+| 항목 | 지금: 손목 카메라 (eye-in-hand) | 설치한 뒤: 고정 카메라 (eye-to-hand) |
+|---|---|---|
+| `../D6/T_base_cam.json` | D6에서 `eye_in_hand.json`을 두고 `python 1_save_home.py real`로 만든 파일 | 조가 카메라 보정으로 만든 파일(D9 앱 「카메라 보정」 탭) |
+| 홈 포즈 | 사진을 찍는 자세. 카메라가 작업대를 수직으로 내려다본다 | 로봇 팔이 카메라 화면에 들어오지 않게 비켜 선 자세 |
+| D5 촬영(`1_capture_scene.py`) | 로봇이 홈 포즈에 있을 때만 찍는다. 다른 자세에서 찍으면 카메라 위치가 달라 물체 좌표가 틀린다 | 로봇을 홈 포즈에 두고 찍는다. 팔이 화면에 들어오면 사진에 찍힌다 |
+| 「로봇이 홈 포즈가 아니었습니다」로 멈췄을 때 | 그 사진은 다른 카메라 위치에서 찍힌 것이다. 로봇이 홈으로 돌아온 뒤 D5 촬영부터 다시 한다 | 팔이 사진에 찍혔을 수 있다. D5 촬영부터 다시 한다 |
+| 홈 포즈를 다시 저장했을 때 | `T_base_cam.json`도 새로 만들어진다. D5 촬영과 D6 `2_to_base.py`부터 다시 한다 | `T_base_cam.json`은 그대로다. 새 자세에서 팔이 화면에 안 들어오는지 확인한다 |
+
+- 카메라 보정은 두 방식 모두 필요하다. 손목 카메라의 보정(카메라 → 플랜지)은 앞 교과목에서 이미 했고 그 결과가 `eye_in_hand.json`이다. 고정 카메라의 보정(카메라 → 베이스)은 카메라를 설치한 뒤 조가 직접 한다(보정 보드를 로봇 플랜지에 달고 D9 앱 「카메라 보정」 탭).
+- 손목 카메라로 실습한 조는 고정 카메라를 설치한 뒤 다시 한다. 순서는 D6 실습 1\~5(새 `T_base_cam.json`과 `offset.json`) → 오늘 실습 1의 놓을 곳 저장(`place.json`) → 실습 3\~5의 완주와 측정이다. 손목 카메라로 만든 `offset.json`과 측정값은 고정 카메라 값과 섞어 쓰지 않는다.
 
 ## 실습 진행 방식
 
@@ -54,7 +71,7 @@ code/
   D7/   0_make_sample.py, 1_save_place.py, 2_move_path.py, 3_fault_inject.py, 3_arrival_error.py, submit.py (제출 확인. 눈으로 보거나 자로 잰 값을 넣는 곳), t01_*.py ~ t18_*.py, 더 해 보기 1b_place_map.py, 2b_speed_sweep.py, 2c_path_view.py, 3b_segment_share.py, 4b_offset_effect.py, 5b_safez_tradeoff.py
 ```
 
-> 참고: D6 `base_target.json`이나 `robot.json`이 없으면 연습 파일을 먼저 만든다. `2_to_base.py sample`은 `../D5/captures/sample/target.json`이 있어야 하므로 순서는 D5 `python 0_make_sample.py`(`code/D3`가 옆에 있어야 한다) → D5 `python 2_pick_target.py sample` → D6 `python 0_make_sample.py` → D6 `python 1_save_home.py` → D6 `python 2_to_base.py sample`다. `1_save_home.py`는 연습이면 `real` 없이 실행하고, 이 파일이 `T_base_cam.json`을 만든다. 빠뜨리면 `2_to_base.py`가 「T_base_cam.json이 없습니다」로 멈춘다. D5 `2_pick_target.py`는 `code/D5`에 `model.pt`가 있어야 돈다. model.pt를 못 받았으면 연습은 먼저 `code/D5`에서 `python 0_make_sample.py`로 연습 장면 사진을 만들고, `code/D5/README.md`의 「실습 3. 빈칸 2 채우고 target.json 만들기」 안 「실행 결과」에 있는 「target.json 예시」 JSON을 그대로 `code/D5/captures/sample/target.json`으로 저장하고(`captures/sample` 폴더가 없으면 만든다), 그다음 D6 `python 0_make_sample.py` → `python 1_save_home.py` → `python 2_to_base.py sample` 순서로 이어 간다(연습 장면 0번 값이다). 실습실 target.json은 이 방법으로 만들 수 없으니 model.pt와 함께 강사에게 받는다. 이 순서로 할 때 먼저 확인할 것은 셋이다.
+> 참고: D6 `base_target.json`이나 `robot.json`이 없으면 연습 파일을 먼저 만든다. `2_to_base.py sample`은 `../D5/captures/sample/target.json`이 있어야 하므로 순서는 D5 `python 0_make_sample.py`(`code/D3`가 옆에 있어야 한다) → D5 `python 2_pick_target.py sample` → D6 `python 0_make_sample.py` → D6 `python 1_save_home.py` → D6 `python 2_to_base.py sample`다. `1_save_home.py`는 연습이면 `real` 없이 실행하고, 이 파일이 `robot.json`에 홈 포즈를 저장한다. 빠뜨리면 이동할 때 「robot.json에 홈 포즈가 없습니다」로 멈춘다. 연습 `T_base_cam.json`은 D6 `0_make_sample.py`가 만든다. D5 `2_pick_target.py`는 `code/D5`에 `model.pt`가 있어야 돈다. model.pt를 못 받았으면 연습은 먼저 `code/D5`에서 `python 0_make_sample.py`로 연습 장면 사진을 만들고, `code/D5/README.md`의 「실습 3. 빈칸 2 채우고 target.json 만들기」 안 「실행 결과」에 있는 「target.json 예시」 JSON을 그대로 `code/D5/captures/sample/target.json`으로 저장하고(`captures/sample` 폴더가 없으면 만든다), 그다음 D6 `python 0_make_sample.py` → `python 1_save_home.py` → `python 2_to_base.py sample` 순서로 이어 간다(연습 장면 0번 값이다). 실습실 target.json은 이 방법으로 만들 수 없으니 model.pt와 함께 강사에게 받는다. 이 순서로 할 때 먼저 확인할 것은 셋이다.
 >
 > - D5 `2_pick_target.py`는 torch가 필요하다. `ModuleNotFoundError: No module named 'torch'`가 나면 D4 README 실습 1의 설치 명령을 실행한다: `python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128`
 > - D5 `2_pick_target.py`는 `code/D5` 폴더의 `model.pt`도 읽는다. D4에서 만든 `model.pt`를 `code/D5`에 복사하고(`copy ..\D4\model.pt .`), 없으면 강사가 나눠 주는 예비 `model.pt`를 `code/D5`에 `model.pt`라는 이름으로 둔다.
@@ -614,7 +631,7 @@ t13 출력:
 - `real`을 실행하는 노트북은 한 대로 정한다. 브리지 스크립트는 안에 적힌 `PC_IP`의 노트북 한 대에만 접속한다. 조원이 자리를 바꿔도 실행 노트북은 바꾸지 않는다
 - 처음 `real`을 실행할 때 Windows 방화벽 창이 뜨면 허용을 누른다. 취소하면 브리지가 접속하지 못한다
 - 비상정지 버튼 옆에 한 사람이 서 있다
-- 로봇이 홈 포즈에 있고, 사진도 홈 포즈에서 찍었다
+- 로봇이 홈 포즈에 있고, 사진도 로봇이 홈 포즈에 있을 때 찍었다
 - 경로 위에 사람이 없고, SAFE_Z_MM보다 높은 물건이 없다
 - base_target.json, place.json, offset.json, robot.json의 practice가 모두 false다. `nooffset` 실행은 offset.json을 읽지 않는다
 

@@ -8,7 +8,7 @@
   5. 제한 시간(timeout_s) 안에 도착하는가. 넘으면 정지를 요청하고 SafetyError로 대기를 끝낸다
      (실습실 로봇은 이동 중에 정지 명령을 받지 못한다. 이동 중 정지는 펜던트 비상정지로 한다)
 안전값은 robot.json에서 읽는다. 값이 하나라도 비어 있으면 움직이지 않는다.
-홈 포즈: 카메라는 작업대 위에 고정돼 있다. 사진을 찍을 때 로봇 팔이 화면에 들어오지 않게 로봇은 늘 같은 자세(홈 포즈)에 비켜 선다. 관절값과 끝단 자세를
+홈 포즈: 카메라는 로봇 손목에 달려 있다. 사진은 로봇이 늘 같은 자세(홈 포즈)에 있을 때 찍는다(고정 카메라를 설치한 뒤에는 팔이 화면에 들어오지 않게 비켜 선 자세). 관절값과 끝단 자세를
 robot.json의 home_joints_deg, home_tool_pose에 둔다(D6 1_save_home.py가 쓴다). move_home()은 저장한 관절값으로
 관절 이동한다. 직선 이동이 아니라서 작업 범위 검사 대신 관절값 비교로 도착을 확인한다.
 그리퍼 길이: 펜던트의 TCP(끝단 위치 설정)는 0으로 두어 로봇이 보고·받는 자세는 플랜지 자세다. robot.json의
@@ -98,7 +98,7 @@ PRACTICE_HOME_JOINTS = (0.0, -90.0, 90.0, -90.0, -90.0, 0.0)
 def _number(data: dict, key: str) -> float:
     value = data.get(key)
     if not isinstance(value, (int, float)) or isinstance(value, bool):
-        raise SystemExit(f"robot.json의 {key}가 비어 있거나 숫자가 아닙니다. 값을 추측해 넣지 말고 강사에게 실습실 robot.json을 받으세요(연습이면 python 0_make_sample.py).")
+        raise SystemExit(f"robot.json의 {key}가 비어 있거나 숫자가 아닙니다. 값을 추측해 넣지 말고 code/D6 폴더에서 python 1_save_home.py real을 다시 실행하세요(연습이면 python 0_make_sample.py).")
     return float(value)
 
 
@@ -109,19 +109,19 @@ def load_limits(path: Path = ROBOT_PATH) -> Limits:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError:
-        raise SystemExit(f"{path.as_posix()}이 깨져 있습니다. 파일을 지운 뒤 연습이면 python 0_make_sample.py를 다시 실행하고, 실습실이면 강사에게 robot.json을 다시 받으세요.") from None
+        raise SystemExit(f"{path.as_posix()}이 깨져 있습니다. 파일을 지운 뒤 연습이면 python 0_make_sample.py를 다시 실행하고, 실습실이면 python 1_save_home.py real을 다시 실행하세요.") from None
     box = data.get("workspace_mm") or {}
     workspace = []
     for axis in ("x", "y", "z"):
         pair = box.get(axis)
         if not (isinstance(pair, list) and len(pair) == 2 and all(isinstance(a, (int, float)) for a in pair)):
-            raise SystemExit(f"robot.json의 workspace_mm.{axis}가 비어 있습니다. 값을 추측해 넣지 말고 강사에게 실습실 robot.json을 받으세요(연습이면 python 0_make_sample.py).")
+            raise SystemExit(f"robot.json의 workspace_mm.{axis}가 비어 있습니다. 값을 추측해 넣지 말고 code/D6 폴더에서 python 1_save_home.py real을 다시 실행하세요(연습이면 python 0_make_sample.py).")
         if pair[0] >= pair[1]:
             raise SystemExit(f"robot.json의 workspace_mm.{axis}는 [최소, 최대] 순서여야 합니다: {pair}")
         workspace.append((float(pair[0]), float(pair[1])))
     rotation = data.get("tool_rotation_deg")
     if not (isinstance(rotation, list) and len(rotation) == 3 and all(isinstance(a, (int, float)) for a in rotation)):
-        raise SystemExit("robot.json의 tool_rotation_deg가 비어 있습니다. 값을 추측해 넣지 말고 강사에게 실습실 robot.json을 받으세요(연습이면 python 0_make_sample.py).")
+        raise SystemExit("robot.json의 tool_rotation_deg가 비어 있습니다. 값을 추측해 넣지 말고 code/D6 폴더에서 python 1_save_home.py real을 다시 실행하세요(연습이면 python 0_make_sample.py).")
     home_joints, home_pose = _read_home(data)
     offset = data.get("tool_offset_mm", 0.0)
     if not (isinstance(offset, (int, float)) and not isinstance(offset, bool) and offset >= 0):
@@ -262,11 +262,11 @@ def move_home(robot: Robot, limits: Limits) -> None:
 
 
 def require_home(robot: Robot, limits: Limits) -> None:
-    """사진은 로봇이 홈 포즈에 비켜 서 있을 때 찍는다. 로봇이 홈 포즈가 아니면 홈으로 돌려놓고 멈춘다(그 사이 찍은 사진에는 팔이 찍혔을 수 있다)."""
+    """사진은 로봇이 홈 포즈에 있을 때 찍는다. 로봇이 홈 포즈가 아니면 홈으로 돌려놓고 멈춘다(그 사이 찍은 사진은 다른 카메라 위치에서 찍혔거나 팔이 찍혔을 수 있다)."""
     if at_home(robot, limits):
         return
     move_home(robot, limits)
-    raise SafetyError("로봇이 홈 포즈가 아니었습니다. 홈 포즈로 돌려놓았으니 D5 촬영부터 다시 하세요. 로봇 팔이 사진에 찍혔을 수 있습니다.")
+    raise SafetyError("로봇이 홈 포즈가 아니었습니다. 홈 포즈로 돌려놓았으니 D5 촬영부터 다시 하세요. 홈 포즈가 아닐 때 찍은 사진은 쓰지 못합니다.")
 
 
 class FakeRobot:
@@ -575,9 +575,9 @@ class RealRobot:
 
 def _check_real(limits: Limits) -> None:
     if limits.practice:
-        raise SystemExit("robot.json이 연습 파일입니다. 강사가 장비에서 확인한 robot.json으로 바꾸세요.")
+        raise SystemExit("robot.json이 연습 파일입니다. code/D6 폴더에서 python 1_save_home.py real을 실행해 실습실 파일로 바꾸세요.")
     if not limits.ip:
-        raise SystemExit("robot.json의 ip가 비어 있습니다. 강사에게 실습실 robot.json을 받으세요.")
+        raise SystemExit("robot.json의 ip가 비어 있습니다. 펜던트 SW Configuration → Network에 나오는 로봇 IP를 넣으세요.")
 
 
 def _bridge_numbers(value, names: tuple[str, ...], what: str) -> tuple[float, ...]:

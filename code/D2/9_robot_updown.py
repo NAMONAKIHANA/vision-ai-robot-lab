@@ -3,7 +3,7 @@
 연습: python 9_robot_updown.py sample   연습 영상(captures/sample)과 연습 로봇. 이동 명령을 화면에 출력만 한다
       python 9_robot_updown.py          우리 조 사진(captures)과 연습 로봇
 확인: python 9_robot_updown.py check    실습실 로봇의 상태만 읽는다. 로봇은 움직이지 않는다. 상태 포트가 닫힌 로봇은 펜던트에서 브리지 스크립트를 실행해야 읽는다
-실행: python 9_robot_updown.py real     우리 조 사진과 실습실 로봇. 펜던트에서 브리지 스크립트를 실행해야 하고, Enter를 눌러야 움직인다
+실행: python 9_robot_updown.py real     우리 조 사진과 실습실 로봇. 펜던트에서 브리지 스크립트를 실행해야 하고, Enter를 눌러야 움직인다. 지금은 막혀 있다(아래 main의 안내)
 - 물체 수는 3_find_objects.py와 같은 계산으로 센다. 사진은 1_capture_pair.py로 찍은 captures의 사진이다. 카메라는 쓰지 않는다.
 - 로봇은 X, Y와 자세를 그대로 두고 Z만 DOWN_MM만큼 내렸다가 처음 Z로 올린다. 처음 Z보다 위로, 처음 Z − DOWN_MM보다 아래로는 가지 않는다.
 - 이동은 ../D6/robot_io.py의 move_to()를 거친다. 비상정지, 최저 높이, 범위, 속도, 제한 시간 검사에 걸리면 움직이지 않고 멈춘다.
@@ -161,6 +161,9 @@ def main() -> None:
         return
     if REAL and PRACTICE:
         raise SystemExit("real은 우리 조 사진으로만 실행합니다. sample을 빼고 python 9_robot_updown.py real로 실행하세요.")
+    if REAL:
+        # count_objects()와 CLEAR_MM은 카메라가 손목에 달려 있을 때만 끝단과 물체 사이를 잰다. 고정 카메라에서는 틀린 값으로 통과하므로 막는다
+        raise SystemExit("실습실 로봇 이동을 막아 두었습니다. 카메라를 작업대 위에 고정한 뒤로는 사진으로 끝단과 물체 사이 거리를 잴 수 없습니다. 강사에게 알리세요. 연습은 python 9_robot_updown.py로 합니다.")
     n, clear_mm = count_objects()
     check_count(n, clear_mm)
     if REAL:

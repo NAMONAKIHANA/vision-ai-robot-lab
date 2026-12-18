@@ -80,7 +80,7 @@ def connect_gripper(real: bool, limits, robot) -> Gripper:
         print("연습 그리퍼로 실행합니다. 실습실 DO 신호는 바뀌지 않습니다.")
         return FakeGripper()
     if limits.practice:
-        raise SystemExit("robot.json이 연습 파일입니다. 강사가 장비에서 확인한 robot.json으로 바꾸세요.")
+        raise SystemExit("robot.json이 연습 파일입니다. code/D6 폴더에서 python 1_save_home.py real을 실행해 실습실 파일로 바꾸세요.")
     if OPEN_DO is None or CLOSE_DO is None:
         raise SystemExit("gripper_io.py의 OPEN_DO 또는 CLOSE_DO가 비어 있습니다. 강사에게 그리퍼 입력 1(열기)·3(닫기)에 물린 DO 번호를 받아 넣으세요.")
     if OPEN_DO == CLOSE_DO:
