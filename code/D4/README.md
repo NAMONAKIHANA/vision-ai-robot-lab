@@ -33,6 +33,7 @@ D9 시연의 1단계 검출은 오늘 만든 model.pt로 물체를 찾는다.
 - [활동 A1. 틀린 검출 나누기 (17:15–17:30)](#활동-a1-틀린-검출-나누기-17151730)
 - [이론 확인. 실습 3의 시간표 밖 실습 (17:30–17:55)](#이론-확인-실습-3의-시간표-밖-실습-17301755)
 - [틀린 검출 줄이기: 다시 찍기, 라벨 고치기, 다시 학습 (시간표 밖)](#틀린-검출-줄이기-다시-찍기-라벨-고치기-다시-학습-시간표-밖)
+- [카메라 자세가 바뀌었을 때: 처음부터 다시 찍고 다시 학습 (시간표 밖)](#카메라-자세가-바뀌었을-때-처음부터-다시-찍고-다시-학습-시간표-밖)
 - [정리](#정리)
 - [잘 안 될 때](#잘-안-될-때)
 - [마무리](#마무리)
@@ -956,7 +957,7 @@ D4 시간표에는 따로 칸이 없고 활동 A1의 남는 시간에 표만 훑
    mv error_cases.csv error_cases_v1.csv
    ```
 
-1\~4단계는 `code/D3`에서 한다. 로봇은 홈 포즈에 둔다. 빈 작업대 사진(`floor_depth.tiff`)은 처음 찍은 것을 그대로 쓰므로 카메라 자세와 작업대 위치를 바꾸지 않는다. 촬영은 조에서 노트북 한 대로만 한다.
+1\~4단계는 `code/D3`에서 한다. 로봇은 홈 포즈에 둔다. 빈 작업대 사진(`floor_depth.tiff`)은 처음 찍은 것을 그대로 쓰므로 카메라 자세와 작업대 위치를 바꾸지 않는다. 촬영은 조에서 노트북 한 대로만 한다. 카메라 자세가 이미 바뀌었으면 이 순서 대신 아래 「카메라 자세가 바뀌었을 때」 순서로 한다.
 
 ```bash
 python 1_capture_shots.py    # 1. 더 찍기: Enter = 한 장(약 7초, 손 빼기), q = 끝. 번호는 이어서 붙는다
@@ -983,6 +984,82 @@ python 5_score_curve.py      #    새 모델의 점수 곡선과 SCORE_MIN
 - SCORE_MIN만 바꿀 때는 다시 학습하지 않는다. `detector.py`만 고치고 `3_evaluate.py`를 다시 돌린다.
 - 사진을 더 찍으면 새 사진 일부가 검증용에 더해진다(묶음 4개마다 1개). 라벨을 고쳐 학습에 들어가는 사진이 바뀌어도 묶음이 밀려 검증용 사진이 바뀔 수 있다. 그래서 전후 숫자 차이가 작으면(오검출 몇 개) 같은 조건으로 다시 학습해도 생기는 차이(정리 7번) 안인지 먼저 본다.
 - 학습 시간은 처음 학습과 비슷하다(`2_train_maskrcnn.py`가 끝날 때 화면에 나온다). 사진이 늘면 그만큼 길어진다.
+
+## 카메라 자세가 바뀌었을 때: 처음부터 다시 찍고 다시 학습 (시간표 밖)
+
+홈 포즈를 다시 정했거나(예: 그리퍼를 단 뒤) 카메라를 옮겼으면 카메라가 작업대를 보는 높이와 각도가 달라진다. 지난 빈 작업대 사진(`floor_depth.tiff`)으로는 새 사진의 물체를 바르게 자르지 못하고, 지난 사진으로 학습한 모델은 새 사진에서 덜 맞을 수 있다. 위 「틀린 검출 줄이기」의 순서는 카메라가 그대로일 때만 쓴다. 카메라 자세가 바뀌었으면 아래 순서로 사진부터 다시 한다.
+
+시작하기 전에:
+
+- 강사가 홈 포즈를 다시 정한 뒤에 시작한다. 카메라를 뗐다 붙였으면 강사에게 새 `eye_in_hand.json`을 받아 `code/D6`에 둔다.
+- 촬영하는 동안 로봇은 홈 포즈에 두고 그리퍼 턱은 다 벌린 채로 둔다. 손목 카메라와 그리퍼는 함께 움직인다. 빈 작업대 사진과 물체 사진에서 그리퍼가 같은 모양으로 보여야 그리퍼가 물체로 잘리지 않는다.
+- 1번을 2번보다 반드시 먼저 한다. `labels` 폴더가 남은 채로 새로 찍으면 번호가 같은 새 사진에 지난 라벨이 붙는다.
+- 터미널은 저장소 폴더(`code` 폴더가 보이는 곳)에서 시작한다.
+
+1. 지난 자료 옮기기. 지우지 않고 이름 뒤에 `_v1`을 붙인다. 없는 폴더나 파일은 「No such file」이 나오고 넘어간다.
+
+   ```bash
+   cd code/D3
+   mv captures captures_v1
+   mv blobs blobs_v1
+   mv labels labels_v1
+   mv excluded excluded_v1
+   cp shot_tags.csv shot_tags_v1.csv
+   git checkout shot_tags.csv   # 사진 종류 표를 머리줄만 있는 처음 상태로 되돌린다
+
+   cd ../D4
+   cp model.pt model_v1.pt
+   mv results results_v1
+   mv error_cases.csv error_cases_v1.csv
+
+   cd ../D5
+   mv captures captures_v1
+   ```
+
+2. 사진 찍고 라벨 붙이기 (`code/D3`). 장수는 D3 실습 2의 장수 식대로 한다. 80장이면 D3 시간표 기준으로 촬영에 약 70분, 자르기와 라벨링에 약 55분이 걸린다.
+
+   ```bash
+   cd ../D3
+   python 1_capture_shots.py    # 처음에 「작업대 위를 모두 치우고 Enter」를 묻는다: 빈 작업대를 새로 찍는다. 그다음 Enter = 한 장, q = 끝
+   python 2_crop_blobs.py       # 자르기
+   python 3_label_blobs.py      # 라벨 붙이기: 숫자 = 클래스, x = 제외, z = 되돌리기
+   python 4_review_labels.py    # 라벨 점검: review 그림에 섞인 npz는 맞는 labels 폴더로 옮기고 다시 실행
+   ```
+
+   첫 명령이 「작업대 위를 모두 치우고 Enter」를 묻지 않으면 `captures` 폴더가 옮겨지지 않은 것이다. q로 끝내고 1번을 다시 본다.
+
+3. 학습하고 평가하기 (`code/D4`). 학습 시간은 처음 학습과 비슷하다.
+
+   ```bash
+   cd ../D4
+   python 1_export_dataset.py   # 내보내기: 지난 dataset의 사진 파일은 스스로 지우고 새로 만든다
+   python 2_train_maskrcnn.py   # 학습: model.pt를 덮어쓴다
+   python 3_evaluate.py         # 평가: results/summary.txt
+   python 3b_per_class.py       # 클래스별 표 results/per_class.txt
+   python 5_score_curve.py      # 새 모델의 점수 곡선과 SCORE_MIN
+   ```
+
+   검증용 사진도 새로 찍은 것이라 `results_v1`의 숫자와 그대로 견주지 않는다. 새 `results/summary.txt`의 네 수와 `per_class.txt`를 본다.
+
+4. 검출과 좌표 다시 만들기 (`code/D5`, `code/D6`).
+
+   ```bash
+   cd ../D5
+   cp ../D4/model.pt model.pt   # 새 모델을 D5로 복사한다
+   python 1_capture_scene.py    # 빈 작업대를 새로 찍고, 이어서 물체 장면을 찍는다
+   python 2_pick_target.py      # 목표 물체 고르기: target.json
+   python 3_check_with_depth.py # depth로 검출 확인
+
+   cd ../D6
+   python 1_save_home.py real   # 홈 포즈, 작업 범위, T_base_cam.json을 새로 만든다
+   python 2_to_base.py          # 물체 위치를 로봇 베이스 좌표로: base_target.json
+   ```
+
+   이어서 D6 실습 2부터 순서대로 다시 한다.
+
+- D5의 조 설정값은 새 모델과 새 카메라 자세에 맞는지 다시 본다: `detector.py`의 `SCORE_MIN`, `2_pick_target.py`의 `ROI_PX`와 `TARGET`.
+- 연습 사진(`captures/sample`)도 `captures`와 함께 옮겨졌다. `sample`을 붙인 연습을 다시 하려면 D3와 D5에서 `python 0_make_sample.py`를 먼저 실행한다.
+- 지난 자료로 돌아가려면 새 폴더와 파일을 치우고 `_v1` 이름을 원래대로 바꾼다.
 
 ## 정리
 
