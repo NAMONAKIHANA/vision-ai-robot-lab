@@ -58,7 +58,7 @@
    ../D6/2_to_base.py에 빈칸(____)이 남아 있습니다. 해당 날의 빈칸을 먼저 채우세요. …
    ```
 
-3. 2단계 검출이 쓰는 `model.pt`가 `code/D5/model.pt`에 있는지 본다. D5\~D8에서 쓴 파일(D5 `model.pt`, D6 `intrinsics.json`·`T_base_cam.json`·`robot.json`, D7 `place.json`)이 그대로 있으면 된다. `model.pt`가 없으면 강사가 나눠 주는 파일을 `code/D5`에 `model.pt`라는 이름으로 둔다. D6, D7 파일이 없으면 연습 시연 전에 각 폴더에서 연습 파일을 만든다(`T_base_cam.json`은 D6 `1_save_home.py`가 만든다).
+3. 2단계 검출이 쓰는 `model.pt`가 `code/D5/model.pt`에 있는지 본다. D5\~D8에서 쓴 파일(D5 `model.pt`, D6 `intrinsics.json`·`T_base_cam.json`·`robot.json`, D7 `place.json`)이 그대로 있으면 된다. `model.pt`가 없으면 강사가 나눠 주는 파일을 `code/D5`에 `model.pt`라는 이름으로 둔다. D6, D7 파일이 없으면 연습 시연 전에 각 폴더에서 연습 파일을 만든다(연습 `T_base_cam.json`은 D6 `0_make_sample.py`가 만들고, 실습실 파일은 앱의 「카메라 보정」 탭이 만든다).
 
    ```bash
    cd code/D6
@@ -69,7 +69,7 @@
    cd ../D9
    ```
 
-   > 참고: 이 명령들은 연습 파일을 만든다. `1_save_home.py`는 연습이면 `real` 없이 실행하고, 이 파일이 `T_base_cam.json`을 만든다. 실습실 값으로 만든 파일이 이미 있으면 덮어쓰지 않는다. 실습 3 전에 연습 파일로 바꾼 노트북이면 D6, D7 파일을 실습실 값으로 되돌린다. 되돌리는 방법은 D8 README 「잘 안 될 때」의 「…이 연습 파일입니다」 행과 같다. 실습실 장비로 D5, D6, D7 `1_save_place.py`를 다시 실행하고, D6 `robot.json`이 연습 값이면 강사에게 실습실 파일을 받는다.
+   > 참고: 이 명령들은 연습 파일을 만든다. `1_save_home.py`는 연습이면 `real` 없이 실행하고, 이 파일이 `robot.json`에 홈 포즈를 저장한다. 연습 `T_base_cam.json`은 `0_make_sample.py`가 만든다. 실습실 값으로 만든 파일이 이미 있으면 덮어쓰지 않는다. 실습 3 전에 연습 파일로 바꾼 노트북이면 D6, D7 파일을 실습실 값으로 되돌린다. 되돌리는 방법은 D8 README 「잘 안 될 때」의 「…이 연습 파일입니다」 행과 같다. 실습실 장비로 D5, D6, D7 `1_save_place.py`를 다시 실행하고, D6 `robot.json`이 연습 값이면 강사에게 실습실 파일을 받는다.
 
 4. 연습 시연은 D5 환경(torch, opencv)이 있어야 한다. `ModuleNotFoundError: No module named 'torch'`가 나면 D4 README 실습 1의 설치 명령을 실행한다: `python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128`. `cv2`가 없다는 오류면 D1 README의 `python -m pip install MechEyeAPI opencv-python numpy`를 실행한다. 3.11을 따로 깔았으면 `python`을 `py -3.11`로 바꿔 쓴다.
 
@@ -423,7 +423,7 @@ D9    …  …  …  연습  …
 완주 …/8
 멈춘 단계: 1 촬영 0 · 2 검출 1 · 3 좌표변환 1 · 4 모션+DO 1
   2단계 검출: TARGET = 9이 model.pt의 클래스에 없습니다. 클래스: {1: '상자', 2: '원통', 3: '판'}  (1건)
-  3단계 좌표변환: T_base_cam.json이 없습니다. code/D6 폴더에서 python 1_save_home.py를 실행하세요(연습이면 python 0_make_sample.py 다음에, 실습실이면 python 1_save_home.py real).  (1건)
+  3단계 좌표변환: T_base_cam.json이 없습니다. 연습이면 code/D6 폴더에서 python 0_make_sample.py를 실행하고, 실습실이면 강사에게 T_base_cam.json을 받아 code/D6에 두세요.  (1건)
   4단계 모션+DO: 안전 검사: 경유점 4 놓을 곳 위: Y -400.0 mm가 작업 범위 -350~350 mm 밖입니다. 아무 경유점으로도 움직이지 않았습니다.  (1건)
 단계별 시간 (완주한 회, s): 촬영 평균 0.8 최대 0.9 · 검출 평균 5.3 최대 6.8 · 좌표변환 평균 0.3 최대 0.6 · 모션+DO 평균 1.1 최대 1.1
 가장 오래 걸린 단계: 검출
@@ -759,7 +759,7 @@ D9    …  …  …  실습실  …
 | ../D7/2_move_path.py에 빈칸(____)이 남아 있습니다 | D7 빈칸 1개를 먼저 채운다 (D8 4단계가 이 파일을 쓴다) |
 | ../D7/2_move_path.py가 없습니다 | code/D9를 code/D5\~D8 옆에 둔다. 폴더를 옮기지 않았는지 본다 |
 | place.json이 없습니다 | 연습이면 D7 폴더에서 `python 0_make_sample.py` (0. 준비 3번) |
-| T_base_cam.json이 없습니다 | 연습이면 D6 폴더에서 `python 0_make_sample.py` 다음에 `python 1_save_home.py` (0. 준비 3번). 실습실 값 파일이 없어졌으면 강사에게 알린다 |
+| T_base_cam.json이 없습니다 | 연습이면 D6 폴더에서 `python 0_make_sample.py` (0. 준비 3번). 실습실 값 파일이 없어졌으면 강사에게 알린다 |
 | 펜던트에서 브리지 스크립트를 실행하세요 … 포트 12345에서 60 s 기다립니다 | 오류가 아니라 기다리는 중이다. 강사가 펜던트에서 `robot/hcr_bridge.script`를 실행하면 「브리지 연결됨」이 나온다. 이미 실행해 두었으면 바로 나온다 |
 | 로봇 연결 실패: 펜던트의 브리지 스크립트가 60 s 안에 접속하지 않았습니다 | 강사가 펜던트에서 스크립트를 실행했는지, 스크립트의 `PC_IP`가 이 노트북 IP인지 본다. 실행 노트북을 바꿨거나 방화벽 창에서 허용하지 않았으면 접속하지 못한다 |
 | 로봇 연결 실패: 로봇(…)의 상태 포트(…)가 응답하지 않습니다 / 연결을 거부했습니다 | 노트북이 로봇과 같은 네트워크에 연결돼 있는지, `robot.json`의 ip가 맞는지 강사에게 확인한다 |

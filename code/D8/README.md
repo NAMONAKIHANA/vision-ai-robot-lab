@@ -71,7 +71,7 @@ D9 시연에서는 `1_demo.py`가 오늘 완성한 `2_run_all.py`를 회마다 �
    cd ../D8
    ```
 
-   > 참고: `1_save_home.py`는 연습이면 `real` 없이 실행한다. 이 파일이 `T_base_cam.json`을 만들고, 빠뜨리면 `2_to_base.py`가 「T_base_cam.json이 없습니다」로 멈춘다.
+   > 참고: `1_save_home.py`는 연습이면 `real` 없이 실행한다. 이 파일이 `robot.json`에 홈 포즈를 저장하고, 빠뜨리면 이동할 때 「robot.json에 홈 포즈가 없습니다」로 멈춘다. 연습 `T_base_cam.json`은 `0_make_sample.py`가 만든다.
 
 > 참고: D7 `place.json`이 없으면 D7 폴더에서 `python 0_make_sample.py`로 연습 파일을 먼저 만든다. 이 파일은 `place.json`(단일 자리 + `by_class` 상자·원통 두 자리)과 `../D6/offset.json`(연습 값 dx −4.52, dy −0.64 mm)도 함께 만든다. 아래 출력 예시는 이 상태다. D6에서 `5_make_offset.py sample`을 돌려 `offset.json`을 덮어써도 같은 값(dx −4.52, dy −0.64)이 나온다.
 

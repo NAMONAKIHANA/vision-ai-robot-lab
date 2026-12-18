@@ -66,6 +66,8 @@ def load_extrinsic(path: Path = EXTRINSIC_PATH) -> tuple[np.ndarray, bool]:
     T_base_cam.json은 고정 카메라의 보정 결과다(연습 파일은 0_make_sample.py가 만든다). 파일 모양이 다르면 이 함수만 고친다.
     """
     data = read_json(path, "연습이면 code/D6 폴더에서 python 0_make_sample.py를 실행하고, 실습실이면 강사에게 T_base_cam.json을 받아 code/D6에 두세요.")
+    if data.get("practice") is not True and data.get("setup") != "eye_to_hand":  # 손목 카메라 때 만든 파일로 실습실 로봇을 움직이지 않게 막는다
+        raise SystemExit('T_base_cam.json이 고정 카메라 보정으로 만든 파일이 아닙니다(setup이 "eye_to_hand"가 아닙니다). 강사에게 T_base_cam.json을 다시 받으세요.')
     t = np.array(data.get("T_base_cam"), dtype=float)
     if t.shape != (4, 4) or not np.allclose(t[3], [0, 0, 0, 1]):
         raise SystemExit("T_base_cam은 4×4 행렬이고 마지막 줄이 [0, 0, 0, 1]이어야 합니다.")

@@ -219,9 +219,9 @@ def m5(root: Path, real: bool) -> dict:
     if _practice_fail(real, data):
         return _result("M5", day, title, "fail", "연습 값입니다 (practice: true). 보정으로 만든 값이 아닙니다.", fix)
     if data.get("setup") != "eye_to_hand" and data.get("practice") is True:
-        return _result("M5", day, title, "warn", "연습 파일(eye-in-hand 방식)이라 실습실에서는 보정 화면에서 다시 만들어야 합니다.", fix)
+        return _result("M5", day, title, "warn", "연습 파일이라 실습실에서는 보정 화면에서 다시 만들어야 합니다.", fix)
     if data.get("setup") != "eye_to_hand":
-        return _result("M5", day, title, "fail", "`setup`이 \"eye_to_hand\"가 아닙니다. 지금 eye-in-hand 방식(1_save_home.py)으로 만든 파일입니다.", fix)
+        return _result("M5", day, title, "fail", "`setup`이 \"eye_to_hand\"가 아닙니다. 고정 카메라 보정으로 만든 파일이 아닙니다(예전 1_save_home.py가 만든 파일일 수 있습니다).", fix)
     if not (isinstance(data.get("date"), str) and data["date"].strip()):
         return _result("M5", day, title, "fail", "보정 날짜(`date`)가 없습니다.", fix)
     try:

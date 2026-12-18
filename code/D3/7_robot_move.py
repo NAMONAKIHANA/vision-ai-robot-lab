@@ -3,7 +3,7 @@
 연습: python 7_robot_move.py sample   연습 사진(captures/sample)과 연습 로봇. 이동 명령을 화면에 출력만 한다
       python 7_robot_move.py          우리 조 사진(captures)과 연습 로봇
 확인: python 7_robot_move.py check    실습실 로봇의 상태만 읽는다. 로봇은 움직이지 않는다. 상태 포트가 닫힌 로봇은 펜던트에서 브리지 스크립트를 실행해야 읽는다
-실행: python 7_robot_move.py real     우리 조 사진과 실습실 로봇. 펜던트에서 브리지 스크립트를 실행해야 한다
+실행: python 7_robot_move.py real     우리 조 사진과 실습실 로봇. 펜던트에서 브리지 스크립트를 실행해야 한다. 지금은 막혀 있다(아래 main의 안내)
 - 입력은 「0 0 -50」처럼 dx dy dz를 띄어 적고 Enter다. 좌표(X, Y, Z)는 프로그램이 로봇에서 읽고 계산해 화면에 보여 준다.
 - 로봇은 간 자리에 머문다. 다음 입력은 그 자리에서 다시 잰다. home을 입력하면 처음 자리로 돌아가고, q를 입력하면 끝낸다.
 - 한 번에 가는 거리는 STEP_MAX_MM(50 mm)까지, 처음 자리에서는 RANGE_MAX_MM(100 mm)까지다. 넘는 입력은 움직이지 않고 다시 묻는다.
@@ -13,7 +13,7 @@
 - 가장 최근 사진에서 가장 높은 물체를 찾아, 목표 자리에서 카메라와 물체 사이가 CLEAR_MM보다 가까우면 움직이지 않는다.
 - 이동은 ../D6/robot_io.py의 move_to()를 거친다. 비상정지, 범위, 속도, 제한 시간 검사에 걸리면 움직이지 않고 멈춘다.
 - 이동 중에 세우려면 펜던트의 비상정지를 누른다. 키보드로는 세울 수 없다.
-- 카메라가 손목에 달려 있다. 사진을 더 찍기 전에는 home으로 처음 자리에 돌아간다. 비상정지로 세웠으면 빈 작업대부터 다시 찍는다.
+- 카메라는 작업대 위에 고정돼 있다. 로봇 팔이 화면에 들어오면 사진에 찍히므로 사진을 더 찍기 전에는 home으로 처음 자리에 돌아간다. 비상정지로 세웠으면 빈 작업대부터 다시 찍는다.
 """
 
 import dataclasses
@@ -874,6 +874,9 @@ def main() -> None:
         return
     if REAL and PRACTICE:
         raise SystemExit("real은 우리 조 사진으로만 실행합니다. sample을 빼고 python 7_robot_move.py real로 실행하세요.")
+    if REAL:
+        # room_mm()과 CLEAR_MM은 카메라가 손목에 달려 있을 때만 끝단과 물체 사이를 잰다. 고정 카메라에서는 틀린 값으로 통과하므로 막는다
+        raise SystemExit("실습실 로봇 이동을 막아 두었습니다. 카메라를 작업대 위에 고정한 뒤로는 사진으로 끝단과 물체 사이 거리를 잴 수 없습니다. 강사에게 알리세요. 연습은 python 7_robot_move.py로 합니다.")
     room = room_mm()
     if REAL:
         robot = open_real(True)
