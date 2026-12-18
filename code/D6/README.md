@@ -134,7 +134,7 @@ code/
 
 > 준비: 오늘 코드는 numpy를 쓴다. `import numpy`에서 멈추면 `python -m pip install numpy`를 실행한다. D1에서 Python 3.11을 따로 깔았다면 `python`을 `py -3.11`로 바꿔 `py -3.11 -m pip install numpy`로 실행한다. D5 연습 target.json을 만들려면 torch도 필요하다. D4에서 쓴 설치 줄은 `python -m pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128`이다.
 
-> 참고: 오늘 쓰는 조 파일 3개(intrinsics.json, T_base_cam.json, robot.json)의 연습 파일은 `python 0_make_sample.py`가 만든다. 실습실 값은 intrinsics.json은 `1_save_intrinsics.py`가 만들고, **T_base_cam.json은 `eye_in_hand.json`을 `code/D6`에 두고 실습 1 순서 4의 `python 1_save_home.py real`로 만들고, robot.json은 실습 1을 시작할 때 강사에게 받는다.** robot.json의 홈 포즈는 홈 포즈에 서 있는 로봇에서 `python 1_save_home.py real`이 채운다(실습 1). 값을 모르면 추측해 넣지 말고 강사에게 묻는다. `robot_template.json`은 빈 양식이라 그대로 `robot.json`으로 쓰면 비어 있다고 멈춘다.
+> 참고: 오늘 쓰는 조 파일 3개(intrinsics.json, T_base_cam.json, robot.json)의 연습 파일은 `python 0_make_sample.py`가 만든다. 실습실 값은 intrinsics.json은 `1_save_intrinsics.py`가 만들고, **T_base_cam.json은 `eye_in_hand.json`을 `code/D6`에 두고 실습 1 순서 4의 `python 1_save_home.py real`로 만들고, robot.json도 같은 `python 1_save_home.py real`이 `robot_template.json`으로 만든다.** robot.json의 홈 포즈는 홈 포즈에 서 있는 로봇에서 `python 1_save_home.py real`이 채운다(실습 1). 값을 모르면 추측해 넣지 말고 강사에게 묻는다. `robot_template.json`에는 실습실 로봇 IP(192.168.3.10), 속도 상한, 제한 시간, 그리퍼 길이만 들어 있고 나머지 칸은 `1_save_home.py real`이 채운다.
 
 ### 오늘 확인받을 것
 
@@ -158,7 +158,7 @@ code/
 
 | 순서 | 파일 | 난이도 | 빈칸 | 진행 체크포인트 | 분 |
 |---|---|---|---|---|---|
-| 1 | 앞 교과목에서 받은 `eye_in_hand.json`, 강사에게 받은 `robot.json`, `0_make_sample.py`, `1_save_intrinsics.py`, `1_save_home.py` | — | — | `intrinsics.json`, `T_base_cam.json`, `robot.json`이 `code/D6`에 있다. `1_save_home.py` 끝 줄이 「저장: robot.json (home_joints_deg, home_tool_pose)」다. 실습실 `real`은 그 뒤에 「저장: T_base_cam.json (손목 카메라, setup eye_in_hand)」 줄이 더 나온다 | 5 |
+| 1 | 앞 교과목에서 받은 `eye_in_hand.json`, `robot_template.json`, `0_make_sample.py`, `1_save_intrinsics.py`, `1_save_home.py` | — | — | `intrinsics.json`, `T_base_cam.json`, `robot.json`이 `code/D6`에 있다. `1_save_home.py` 끝 줄이 「저장: robot.json (home_joints_deg, home_tool_pose)」다. 실습실 `real`은 그 뒤에 「저장: T_base_cam.json (손목 카메라, setup eye_in_hand)」 줄이 더 나온다 | 5 |
 | 2 | `t01_pixel_x.py` | 2 | X 식 (u, cx, Z, fx) | 첫 줄이 `u 452.9 → X  -34.4 mm`, 마지막 줄이 `u 827.1 → X   34.4 mm`다 (u가 cx 640보다 작으면 X가 음수, 크면 양수) | 3 |
 | 3 | `t03_intrinsics_check.py` | 2 | 값이 0 이하인지 묻기 | 「정상: True」, 「fx가 0: False」, 「cy가 비었음: False」 세 줄이 나온다 | 3 |
 | 4 | `t14_mm_per_px.py` | 2 | px · Z / fx | `5 px, 연습 Z: 0.9 mm`와 마지막 줄 `30 px, 연습 Z: 5.5 mm`가 나온다 | 3 |
@@ -228,12 +228,12 @@ code/
 
 ### 순서
 
-1. 실습실 파일 두 개를 `code/D6`에 둔다. 조에서 노트북 한 대가 받아 조원에게 나눈다. 연습만 하는 노트북은 이 단계를 건너뛰고 2번으로 간다.
+1. 실습실 파일 `eye_in_hand.json`을 `code/D6`에 둔다. 조에서 노트북 한 대가 받아 조원에게 나눈다. 연습만 하는 노트북은 이 단계를 건너뛰고 2번으로 간다.
 
 - `eye_in_hand.json`: 앞 교과목에서 받은 손-눈 보정 결과다. 이 가운데 `T_flange_cam`(카메라 → 플랜지, 이동 성분 mm)만 쓴다. 4번의 `1_save_home.py real`이 이 값과 홈 포즈로 `T_base_cam.json`을 만든다. 그 보정을 한 로봇과 카메라에만 맞는다. 보정한 뒤 카메라를 손목에서 뗐다 다시 달았거나 다른 조 로봇의 파일이면 쓰지 않고 강사에게 알린다.
-- `robot.json`: 강사에게 받는다. 안전값(작업 범위, 속도 상한 등). 홈 포즈 칸(`home_joints_deg`, `home_tool_pose`)은 `null`이다. 4번의 `1_save_home.py real`이 채운다.
+- `robot.json`: 받지 않는다. 4번의 `1_save_home.py real`이 `robot_template.json`(로봇 IP 192.168.3.10, 속도 상한 20 mm/s, 제한 시간 60 s, 그리퍼 길이 `tool_offset_mm` 237 mm)으로 만든다. 홈 포즈와 끝단이 아래를 보는 자세(`tool_rotation_deg`)는 로봇에서 읽어 채우고, 최저 높이(`z_min_mm`)와 작업 범위(`workspace_mm`)는 홈 포즈에서 찍은 빈 작업대 depth로 계산해 채운다.
 
-> 참고: robot.json은 한 번만 받는다. 다시 받아 덮어쓰면 저장한 홈 포즈가 지워진다. 다시 받았다면 로봇이 홈 포즈에 서 있을 때 4번의 `python 1_save_home.py real`을 다시 실행한다.
+> 참고: 우리 조 로봇 IP가 192.168.3.10이 아니면(펜던트 SW Configuration → Network에 나온다) `1_save_home.py real`이 「로봇 연결 실패」로 멈춘다. 그때는 `robot_template.json`의 `ip`를 우리 조 로봇 IP로 고치고 다시 실행한다. 그리퍼 길이 237 mm는 그리퍼 모델 JEGK-4276의 몸체 177 mm에 손가락 고정구 최대 길이 60 mm를 더한 값이다 [확인 필요: 실측]. 플랜지 면에서 다 닫은 손가락 끝까지 잰 값이 다르면 `robot.json`의 `tool_offset_mm`을 고치고 `python 1_save_home.py real`을 다시 실행한다.
 
 2. 연습 파일 3개를 만든다. 실습실 값 파일(practice가 false)이 이미 있으면 덮어쓰지 않는다.
 
@@ -250,14 +250,14 @@ python 1_save_intrinsics.py
 
 > 참고: `1_save_intrinsics.py`는 depth map의 내부 파라미터를 읽는다. target.json의 u, v와 Z가 depth map 기준이고, 컬러 영상과 depth map의 픽셀 위치가 맞는다고 보고 계산한다. 물체가 사진에서 보이는 위치와 계산한 X, Y 부호가 일관되게 어긋나면 강사에게 알린다.
 
-4. 홈 포즈를 저장하고 T_base_cam.json을 만든다. 실습실은 강사가 로봇을 홈 포즈에 세워 둔 상태에서 조에서 노트북 한 대가 `real`로 실행하고, T_base_cam.json과 robot.json을 조원에게 나눈다. 인자 없는 줄은 연습 로봇이 서 있는 자세를 저장하는 연습이다. 1번에서 받은 실습실 robot.json이 있으면 덮어쓰지 않고 화면에 읽은 값만 보여 준다. 연습 실행은 T_base_cam.json을 만들지도 바꾸지도 않는다.
+4. 홈 포즈를 저장하고 T_base_cam.json을 만든다. 실습실은 강사가 로봇을 홈 포즈에 세워 둔 상태에서 조에서 노트북 한 대가 `real`로 실행하고, T_base_cam.json과 robot.json을 조원에게 나눈다. 인자 없는 줄은 연습 로봇이 서 있는 자세를 저장하는 연습이다. 실습실 robot.json이 이미 있으면 덮어쓰지 않고 화면에 읽은 값만 보여 준다. 연습 실행은 T_base_cam.json을 만들지도 바꾸지도 않는다.
 
 ```bash
 python 1_save_home.py
 python 1_save_home.py real
 ```
 
-> 참고: 두 번째 줄(`real`)은 실습실에서만 실행한다. robot.json이 연습 파일이면 멈춘다. 끝단이 수직에서 2° 넘게 기울어 있으면 「끝단이 수직에서 … 기울어 있습니다」로 멈추니 강사가 펜던트로 맞춘다. 펜던트의 TCP 설정은 0이어야 한다. 출력의 「카메라 위치(베이스)」 줄이 실제 카메라 자리와 맞는지 눈으로 본다.
+> 참고: 두 번째 줄(`real`)은 실습실에서만 실행한다. robot.json이 없거나 연습 파일이면 `robot_template.json`으로 실습실 robot.json을 만든다. 최저 높이와 작업 범위는 `intrinsics.json`(3번)과 빈 작업대 depth(`code/D5/captures/floor_depth.tiff`)로 계산한다. 그래서 `real`을 실행하기 전에 로봇이 홈 포즈에 서 있을 때 작업대의 물체를 치우고, `code/D5`에서 `captures/floor_depth.tiff`를 지운 뒤 `python 1_capture_scene.py`로 빈 작업대를 다시 찍어 둔다. 다른 자세에서 찍은 빈 작업대 depth를 쓰면 최저 높이가 틀리는데 코드는 이 차이를 잡지 못한다. 「작업대 면 Z … → 최저 높이 …」 줄 대신 「작업 범위를 정하지 못했습니다」가 나오면 그 줄의 안내대로 준비한 뒤 다시 실행한다. 이 값이 비어 있는 동안에는 실습 3에서 로봇이 움직이지 않는다. 끝단이 수직에서 2° 넘게 기울어 있으면 「끝단이 수직에서 … 기울어 있습니다」로 멈추니 강사가 펜던트로 맞춘다. 펜던트의 TCP 설정은 0이어야 한다. 출력의 「카메라 위치(베이스)」 줄이 실제 카메라 자리와 맞는지 눈으로 본다.
 
 5. 2_to_base.py의 `pixel_to_camera()`에서 빈칸 1을 채운다.
 
@@ -607,7 +607,7 @@ python 3_move_above.py
 
 > 참고: 모드 인자는 소문자 `real` 하나만 쓴다. `Real`, `--real`처럼 다른 인자를 쓰면 연습 모드로 돌지 않고 「모드는 소문자 real만 쓴다」로 멈춘다. 연습은 인자 없이 실행한다.
 
-> 참고: robot.json은 실습 1에서 받았다. 코드는 실행한 폴더의 `robot.json`을 읽는다(`robot_io.py`의 `ROBOT_PATH`). ip, z_min_mm, workspace_mm, speed_max_mm_s, timeout_s, tool_rotation_deg 중 `null`인 칸이 있으면 실행하지 않고 강사에게 알린다. `tool_offset_mm`은 플랜지에서 공구 끝까지의 길이(mm)다. 그리퍼가 없는 D6·D7은 0이고, `move_to()`가 이 값을 빼서 플랜지 자세를 로봇에 보낸다. 그리퍼는 D8부터 단다. 그때도 펜던트 TCP는 0으로 두고 그리퍼 길이는 이 값에만 넣는다. 그리퍼 DO·DI 번호와 전원 한도는 D8·D9에서 다룬다. `home_joints_deg`, `home_tool_pose`는 `1_save_home.py real`이 채운 값이다. 강사에게 robot.json을 다시 받았다면 홈 포즈가 지워졌으니, 로봇이 홈 포즈에 서 있을 때 `python 1_save_home.py real`을 다시 실행한다.
+> 참고: robot.json은 실습 1에서 `1_save_home.py real`이 만들었다. 코드는 실행한 폴더의 `robot.json`을 읽는다(`robot_io.py`의 `ROBOT_PATH`). ip, z_min_mm, workspace_mm, speed_max_mm_s, timeout_s, tool_rotation_deg 중 `null`인 칸이 있으면 실행하지 않는다. 그때는 실습 1 순서 4를 다시 한다. `tool_offset_mm`은 플랜지에서 공구 끝까지의 길이(mm)다. 실습실 값은 그리퍼 길이 237 mm이고(`robot_template.json`), `move_to()`가 이 값을 빼서 플랜지 자세를 로봇에 보낸다. 그래서 최저 높이와 작업 범위는 플랜지가 아니라 손가락 끝에 적용된다. 그리퍼가 아직 달려 있지 않으면 로봇이 그 길이만큼 높이 머문다. 펜던트 TCP는 0으로 두고 그리퍼 길이는 이 값에만 넣는다. 그리퍼 DO·DI 번호와 전원 한도는 D8·D9에서 다룬다. `home_joints_deg`, `home_tool_pose`는 `1_save_home.py real`이 채운 값이다. robot.json을 지웠다면 로봇이 홈 포즈에 서 있을 때 `python 1_save_home.py real`을 다시 실행한다.
 
 3. 고장 8가지를 연습 로봇으로 확인한다. **목표 파일에 맞춰 한 줄만 실행한다.** 실습실 로봇에는 연결하지 않는다.
 
@@ -640,7 +640,7 @@ python 3_move_above.py real
 
 > 참고: 첫 이동 전에 강사가 로봇이 홈 포즈에 서 있는지, 펜던트의 TCP 설정(로봇 컨트롤러에 끝단 위치를 알려 주는 값)이 0(플랜지)인지, CLEARANCE_MM 100 mm가 끝단에 맞는지 확인한다. 공구 길이는 펜던트가 아니라 `robot.json`의 `tool_offset_mm`에 둔다. 로봇은 조마다 1대다. 강사가 옆에서 지켜보는 조 순서는 수업 때 정한다.
 
-> 참고: 실습실 robot.json 실측 예(강사 장비): z_min 38 mm, 작업 범위 X −280\~−80, Y 220\~320, Z 38\~220 mm, speed_max 20 mm/s, tool_rotation (180, 0, −60). 우리 장비 값은 강사가 안내한다. 기본값 SPEED_MM_S 20.0은 실습실 상한 20 mm/s와 같아 그대로 통과한다. 우리 speed_max_mm_s가 20보다 작으면 「속도 20 mm/s가 … 상한 … 이하여야 합니다」로 거부되니 SPEED_MM_S를 그 상한 이하로 낮춘다.
+> 참고: 실습실 robot.json 실측 예(강사 장비): z_min 38 mm, 작업 범위 X −280\~−80, Y 220\~320, Z 38\~220 mm, speed_max 20 mm/s, tool_rotation (180, 0, −60). 우리 장비 값은 `1_save_home.py real`이 계산해 robot.json에 적는다(실습 1 순서 4). 기본값 SPEED_MM_S 20.0은 실습실 상한 20 mm/s와 같아 그대로 통과한다. 우리 speed_max_mm_s가 20보다 작으면 「속도 20 mm/s가 … 상한 … 이하여야 합니다」로 거부되니 SPEED_MM_S를 그 상한 이하로 낮춘다.
 
 > 참고: 실습실에서 물체 위 100 mm까지 가는 직선 이동은 홈 포즈에서 약 160 mm이고 속도가 20 mm/s라 약 8 s다 [추정: 카메라가 손목에 달려 있던 때의 홈 TCP (−120.5, 209.8, 275.0)에서 작업 범위 안의 물체 위까지 거리 ÷ 20 mm/s]. 연습 로봇은 이동이 바로 끝나므로 이동 시간은 실습실에서만 느낀다. 작업 범위는 X 200 mm × Y 100 mm 크기라 물체는 그 안에 놓는다.
 
@@ -935,7 +935,7 @@ python 3_move_above.py real offset
 |---|---|
 | intrinsics.json | 1_save_intrinsics.py |
 | T_base_cam.json | `1_save_home.py real` (홈 포즈 @ `eye_in_hand.json`의 T_flange_cam) |
-| robot.json | 강사에게 실습 1에서 받음. 홈 포즈 칸은 1_save_home.py가 채운다. 다시 받으면 홈 포즈가 지워지니 `1_save_home.py real`을 다시 실행한다 |
+| robot.json | `1_save_home.py real`이 `robot_template.json`으로 만들고 홈 포즈, 끝단 자세, 최저 높이, 작업 범위를 채운다. 홈 포즈나 빈 작업대 depth가 바뀌면 다시 실행한다 |
 
 세 파일의 practice가 false인지, T_base_cam.json에 보정 방식(setup)이 적혀 있는지, robot.json에 홈 포즈가 있는지는 `python submit.py`의 「실습 1」이 본다.
 
@@ -1126,11 +1126,11 @@ R = np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1]])
 | 끝단이 수직에서 … 기울어 있습니다 | 손목 카메라의 홈 포즈는 끝단이 수직이어야 한다(2° 안). 강사가 펜던트로 자세를 rx 180, ry 0으로 맞춘 뒤 다시 실행한다 |
 | T_base_cam의 이동 성분이 모두 10보다 작습니다 | T_base_cam.json이 m 단위이거나 손으로 고친 파일이다. `python 1_save_home.py real`을 다시 실행한다(고정 카메라면 카메라 보정을 다시 해 저장한다) |
 | T_base_cam의 방향 R(왼쪽 위 3×3)이 회전 행렬이 아닙니다 | 손으로 고친 파일이다. `python 1_save_home.py real`을 다시 실행한다(고정 카메라면 카메라 보정을 다시 해 저장한다) |
-| robot.json의 …가 비어 있거나 숫자가 아닙니다 | 강사에게 실습실 robot.json을 받는다 |
+| robot.json의 …가 비어 있거나 숫자가 아닙니다 | `code/D6`에서 `python 1_save_home.py real`을 다시 실행한다. 「작업 범위를 정하지 못했습니다」가 나오면 그 줄의 안내대로 준비한다(실습 1 순서 4) |
 | base_target.json을 연습 파일로 계산했습니다 | 실습실 intrinsics.json과 실습 1에서 만든 T_base_cam.json으로 2_to_base.py를 다시 실행한다 |
 | 안전 검사: … 작업 범위 … 밖입니다 | 물체를 작업 범위 안쪽으로 옮긴다 |
 | 안전 검사: 비상정지가 눌려 있습니다 | 주변을 확인하고 강사와 함께 비상정지를 푼다 |
-| robot.json이 연습 파일입니다 | 강사에게 실습실 파일을 받는다(실습 1 순서 1) |
+| robot.json이 연습 파일입니다 | `code/D6`에서 `python 1_save_home.py real`을 실행해 실습실 파일로 바꾼다(실습 1 순서 4) |
 | robot.json에 홈 포즈가 없습니다 | 실습 1의 `python 1_save_home.py`(실습실이면 `real`)로 홈 포즈를 저장한다 |
 | 로봇이 홈 포즈가 아니었습니다 | 로봇을 홈 포즈로 돌려놓았다. D5 촬영부터 다시 한다 |
 | 끝단 Z …가 최저 허용 높이보다 낮아 홈으로 가지 않습니다 | 강사가 펜던트로 끝단을 올린다 |

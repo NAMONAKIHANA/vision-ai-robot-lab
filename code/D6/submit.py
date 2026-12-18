@@ -153,7 +153,7 @@ def robot_gap(data):
 
 
 def check_robot_json():
-    hint = "강사에게 실습실 robot.json을 받아 code/D6에 둔다(실습 1 순서 1)"
+    hint = "code/D6에서 python 1_save_home.py real을 다시 실행한다(실습 1 순서 4)"
     data = read_json("robot.json")
     if data is None:
         return check("robot.json", False, f"없다. {hint}")

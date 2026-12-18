@@ -98,7 +98,7 @@ PRACTICE_HOME_JOINTS = (0.0, -90.0, 90.0, -90.0, -90.0, 0.0)
 def _number(data: dict, key: str) -> float:
     value = data.get(key)
     if not isinstance(value, (int, float)) or isinstance(value, bool):
-        raise SystemExit(f"robot.json의 {key}가 비어 있거나 숫자가 아닙니다. 값을 추측해 넣지 말고 강사에게 실습실 robot.json을 받으세요(연습이면 python 0_make_sample.py).")
+        raise SystemExit(f"robot.json의 {key}가 비어 있거나 숫자가 아닙니다. 값을 추측해 넣지 말고 code/D6 폴더에서 python 1_save_home.py real을 다시 실행하세요(연습이면 python 0_make_sample.py).")
     return float(value)
 
 
@@ -109,19 +109,19 @@ def load_limits(path: Path = ROBOT_PATH) -> Limits:
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError:
-        raise SystemExit(f"{path.as_posix()}이 깨져 있습니다. 파일을 지운 뒤 연습이면 python 0_make_sample.py를 다시 실행하고, 실습실이면 강사에게 robot.json을 다시 받으세요.") from None
+        raise SystemExit(f"{path.as_posix()}이 깨져 있습니다. 파일을 지운 뒤 연습이면 python 0_make_sample.py를 다시 실행하고, 실습실이면 python 1_save_home.py real을 다시 실행하세요.") from None
     box = data.get("workspace_mm") or {}
     workspace = []
     for axis in ("x", "y", "z"):
         pair = box.get(axis)
         if not (isinstance(pair, list) and len(pair) == 2 and all(isinstance(a, (int, float)) for a in pair)):
-            raise SystemExit(f"robot.json의 workspace_mm.{axis}가 비어 있습니다. 값을 추측해 넣지 말고 강사에게 실습실 robot.json을 받으세요(연습이면 python 0_make_sample.py).")
+            raise SystemExit(f"robot.json의 workspace_mm.{axis}가 비어 있습니다. 값을 추측해 넣지 말고 code/D6 폴더에서 python 1_save_home.py real을 다시 실행하세요(연습이면 python 0_make_sample.py).")
         if pair[0] >= pair[1]:
             raise SystemExit(f"robot.json의 workspace_mm.{axis}는 [최소, 최대] 순서여야 합니다: {pair}")
         workspace.append((float(pair[0]), float(pair[1])))
     rotation = data.get("tool_rotation_deg")
     if not (isinstance(rotation, list) and len(rotation) == 3 and all(isinstance(a, (int, float)) for a in rotation)):
-        raise SystemExit("robot.json의 tool_rotation_deg가 비어 있습니다. 값을 추측해 넣지 말고 강사에게 실습실 robot.json을 받으세요(연습이면 python 0_make_sample.py).")
+        raise SystemExit("robot.json의 tool_rotation_deg가 비어 있습니다. 값을 추측해 넣지 말고 code/D6 폴더에서 python 1_save_home.py real을 다시 실행하세요(연습이면 python 0_make_sample.py).")
     home_joints, home_pose = _read_home(data)
     offset = data.get("tool_offset_mm", 0.0)
     if not (isinstance(offset, (int, float)) and not isinstance(offset, bool) and offset >= 0):
@@ -577,7 +577,7 @@ def _check_real(limits: Limits) -> None:
     if limits.practice:
         raise SystemExit("robot.json이 연습 파일입니다. code/D6 폴더에서 python 1_save_home.py real을 실행해 실습실 파일로 바꾸세요.")
     if not limits.ip:
-        raise SystemExit("robot.json의 ip가 비어 있습니다. 강사에게 실습실 robot.json을 받으세요.")
+        raise SystemExit("robot.json의 ip가 비어 있습니다. 펜던트 SW Configuration → Network에 나오는 로봇 IP를 넣으세요.")
 
 
 def _bridge_numbers(value, names: tuple[str, ...], what: str) -> tuple[float, ...]:
