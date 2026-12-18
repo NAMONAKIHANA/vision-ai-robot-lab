@@ -28,6 +28,7 @@ import robot_io
 
 HAND_EYE_PATH = Path("eye_in_hand.json")  # 있으면 카메라가 손목에 달린 것으로 보고 real 실행에서 T_base_cam.json도 만든다
 EXTRINSIC_PATH = Path("T_base_cam.json")
+TEMPLATE_PATH = Path("robot_template.json")  # 실습실 robot.json 양식. real 실행에서 robot.json이 없거나 연습 파일이면 이것으로 만든다
 VERTICAL_TOL_DEG = 2.0  # 끝단 Z축이 바로 아래(−Z)에서 이 각도 안이면 수직으로 본다
 TOOL_CAM_MIN_MM = 10.0  # 카메라는 끝단에서 이보다 멀리 달려 있다. 이동 성분이 모두 이보다 작으면 m 단위로 적힌 것으로 본다
 
@@ -74,19 +75,55 @@ def wrist_extrinsic(pose: robot_io.Pose) -> np.ndarray:
     return t_base_cam
 
 
-def save_home(real: bool, limits: robot_io.Limits, joints: tuple[float, ...], pose: robot_io.Pose) -> None:
-    """robot.json에 홈 포즈를 저장한다. 연습 실행은 실습실 값 파일(practice가 true가 아닌 것)을 덮지 않는다."""
+def lab_robot_json() -> tuple[dict, bool]:
+    """real 실행에서 쓸 robot.json 내용과, 실습실 양식에서 새로 만든 것인지. 없거나 연습 파일이면 양식을 쓰고 실습실 파일(practice가 true가 아닌 것)은 그대로 쓴다."""
+    path = robot_io.ROBOT_PATH
+    try:
+        data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+    except ValueError:
+        raise SystemExit("robot.json이 깨져 있습니다. 파일을 지운 뒤 python 1_save_home.py real을 다시 실행하세요.") from None
+    fresh = data is None or data.get("practice") is True
+    if fresh:
+        data = json.loads(TEMPLATE_PATH.read_text(encoding="utf-8"))
+    if not data.get("ip"):
+        raise SystemExit("robot.json의 ip가 비어 있습니다. 펜던트 SW Configuration → Network에 나오는 로봇 IP를 넣으세요.")
+    return data, fresh
+
+
+def read_real(ip: str) -> tuple[robot_io.Pose, tuple[float, ...]]:
+    """실습실 로봇의 끝단 자세와 관절값을 읽는다. 로봇은 움직이지 않으므로 robot.json의 안전값이 아직 비어 있어도 읽는다."""
+    try:
+        robot = robot_io.RealRobot(ip, False)
+        try:
+            robot.wait_ready()
+            return robot.tool_pose(), robot.joints_deg()
+        finally:
+            robot.close()
+    except robot_io.SafetyError as e:
+        raise SystemExit(f"로봇 연결 실패: {e} robot.json의 ip({ip})가 펜던트 SW Configuration → Network의 로봇 IP와 같은지 보세요.") from None
+
+
+def save_home(real: bool, joints: tuple[float, ...], pose: robot_io.Pose, vertical: bool) -> None:
+    """robot.json에 홈 포즈를 저장한다. 연습 실행은 실습실 값 파일(practice가 true가 아닌 것)을 덮지 않는다.
+
+    vertical(끝단이 수직인 것을 확인했다)이고 tool_rotation_deg가 비어 있으면 지금 자세로 채운다.
+    """
     robot_path = robot_io.ROBOT_PATH
     data = json.loads(robot_path.read_text(encoding="utf-8"))
     if not real and data.get("practice") is not True:
         print(f"저장하지 않음: {robot_path.as_posix()} (실습실 값 파일입니다. 연습 자세의 값으로 덮지 않습니다. 실습실 로봇에서 저장하려면 python 1_save_home.py real)")
         return
-    if limits.home_joints_deg is not None and max(abs(a - b) for a, b in zip(joints, limits.home_joints_deg)) > robot_io.HOME_TOL_DEG:
+    old_home = data.get("home_joints_deg")
+    if old_home and max(abs(a - b) for a, b in zip(joints, old_home)) > robot_io.HOME_TOL_DEG:
         print("홈 포즈가 바뀌었습니다. 손목 카메라면 D5 바닥 depth와 촬영부터 다시 하고, 고정 카메라면 새 자세에서 로봇 팔이 사진에 찍히지 않는지 확인하세요.")
     data["home_joints_deg"] = [round(a, 3) for a in joints]
     data["home_tool_pose"] = [round(a, 2) for a in (pose.x_mm, pose.y_mm, pose.z_mm, *pose.rotation_deg)]
+    if vertical and data.get("tool_rotation_deg") is None:
+        data["tool_rotation_deg"] = [round(a, 2) for a in pose.rotation_deg]
     robot_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"저장: {robot_path.as_posix()} (home_joints_deg, home_tool_pose)")
+    if real and (data.get("z_min_mm") is None or None in (data.get("workspace_mm") or {}).get("x", [None])):
+        print("robot.json의 z_min_mm, workspace_mm이 아직 비어 있습니다. 이 값을 채우기 전에는 실습실 로봇이 움직이지 않습니다. 값은 강사가 안내합니다.")
 
 
 def main() -> None:
@@ -95,15 +132,21 @@ def main() -> None:
     real = sys.argv[1:] == ["real"]
     if not Path("1_save_home.py").exists():
         raise SystemExit("터미널이 code/D6 폴더가 아닙니다. cd code/D6로 옮긴 뒤 다시 실행하세요.")
-    limits = robot_io.load_limits()
-    pose, joints = robot_io.read_now(real, limits)
+    if real:
+        data, fresh = lab_robot_json()
+        pose, joints = read_real(data["ip"])
+    else:
+        pose, joints = robot_io.read_now(False, robot_io.load_limits())
     print(f"지금 끝단: X {pose.x_mm:.1f}  Y {pose.y_mm:.1f}  Z {pose.z_mm:.1f} mm  자세 ({', '.join(f'{a:.1f}' for a in pose.rotation_deg)})°")
     print(f"지금 관절: ({', '.join(f'{a:.1f}' for a in joints)})°")
     old = json.loads(EXTRINSIC_PATH.read_text(encoding="utf-8")) if EXTRINSIC_PATH.exists() else {}
     if real and not HAND_EYE_PATH.exists() and old.get("setup") == "eye_in_hand":  # 홈 포즈만 바꾸고 옛 행렬을 남기지 않게 막는다
         raise SystemExit("T_base_cam.json은 손목 카메라로 만든 파일인데 code/D6에 eye_in_hand.json이 없습니다. 홈 포즈를 다시 저장하면 이 행렬도 다시 만들어야 합니다. eye_in_hand.json을 code/D6에 두고 다시 실행하세요. 카메라를 고정했으면 T_base_cam.json을 지우고 카메라 보정으로 새로 만드세요. 저장하지 않았습니다.")
     t_base_cam = wrist_extrinsic(pose) if real and HAND_EYE_PATH.exists() else None
-    save_home(real, limits, joints, pose)
+    if real and fresh:  # 로봇에 연결되고 검사를 통과한 뒤에만 연습 파일을 실습실 파일로 바꾼다
+        robot_io.ROBOT_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"robot.json을 실습실 양식(robot_template.json)으로 만들었습니다. 로봇 IP {data['ip']}")
+    save_home(real, joints, pose, t_base_cam is not None)
     if t_base_cam is not None:
         EXTRINSIC_PATH.write_text(json.dumps({"practice": False, "setup": "eye_in_hand", "date": date.today().isoformat(), "T_base_cam": t_base_cam.tolist()}, indent=2), encoding="utf-8")
         print("저장: T_base_cam.json (손목 카메라, setup eye_in_hand). 고정 카메라를 설치하면 카메라 보정으로 새 T_base_cam.json을 만들어 실습 1부터 다시 합니다.")

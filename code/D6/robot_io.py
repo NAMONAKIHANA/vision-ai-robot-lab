@@ -575,7 +575,7 @@ class RealRobot:
 
 def _check_real(limits: Limits) -> None:
     if limits.practice:
-        raise SystemExit("robot.json이 연습 파일입니다. 강사가 장비에서 확인한 robot.json으로 바꾸세요.")
+        raise SystemExit("robot.json이 연습 파일입니다. code/D6 폴더에서 python 1_save_home.py real을 실행해 실습실 파일로 바꾸세요.")
     if not limits.ip:
         raise SystemExit("robot.json의 ip가 비어 있습니다. 강사에게 실습실 robot.json을 받으세요.")
 
