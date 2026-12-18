@@ -1,13 +1,13 @@
 """D6 실습 1 — 지금 로봇 자세를 홈 포즈로 robot.json에 저장한다.
 
-홈 포즈 = 사진을 찍을 때 로봇이 비켜 서 있는 자세. 카메라는 작업대 위에 고정돼 있어 로봇이 움직여도 카메라는 움직이지 않는다.
-그래서 T_base_cam은 홈 포즈와 상관없다. 다만 로봇 팔이 카메라 시야에 들어오면 사진과 depth에 팔이 찍힌다.
-강사가 펜던트로 팔이 화면에 보이지 않고 작업대 물체와 떨어진 자세를 잡아 두었다(D1 화면으로 확인). 이동은 늘 이 자세에서 시작하고 끝난다.
-고정 카메라의 T_base_cam.json은 이 코드가 만들지 않는다. 조가 카메라 보정으로 만든다(D9 앱 「카메라 보정」 탭).
-고정 카메라 설치 전(카메라가 로봇 손목에 달려 있을 때, eye-in-hand)에는 앞 교과목에서 받은 손-눈 보정 결과 eye_in_hand.json을 code/D6에 두고 real로 실행한다.
-그러면 T_base_cam = T_base_tool(홈 포즈) @ T_flange_cam을 계산해 T_base_cam.json도 만든다("setup": "eye_in_hand"). 이때 홈 포즈는 사진을 찍는 자세이고 끝단이 수직으로 아래를 봐야 한다.
+홈 포즈 = 사진을 찍는 로봇 자세. 카메라는 로봇 손목에 달려 있어(eye-in-hand) 로봇이 움직이면 카메라도 움직인다.
+그래서 사진과 T_base_cam은 같은 로봇 자세(홈 포즈)에서 찍고 계산한 것이어야 한다. 이동은 늘 이 자세에서 시작하고 끝난다.
+강사가 펜던트로 끝단이 수직으로 아래를 보고 작업 범위가 화면에 다 들어오는 자세를 잡아 두었다.
+앞 교과목에서 받은 손-눈 보정 결과 eye_in_hand.json을 code/D6에 두고 real로 실행하면
+T_base_cam = T_base_tool(홈 포즈) @ T_flange_cam을 계산해 T_base_cam.json도 만든다("setup": "eye_in_hand").
 T_flange_cam은 카메라 → 플랜지 행렬(mm)이다. 펜던트의 TCP 설정이 0이라 로봇이 보고하는 끝단 자세가 플랜지 자세이므로 T_tcp_cam이 아니라 이 값을 쓴다.
-고정 카메라를 설치하면 eye_in_hand.json을 지우고, 카메라 보정으로 새 T_base_cam.json을 만들어 실습 1부터 다시 한다.
+카메라를 작업대 위에 고정한 뒤(eye-to-hand)에는 eye_in_hand.json을 지우고, 조가 카메라 보정으로 T_base_cam.json을 만든다(D9 앱 「카메라 보정」 탭).
+그때 이 코드는 홈 포즈(로봇 팔이 화면에 들어오지 않게 비켜 선 자세)만 저장하고 T_base_cam.json은 건드리지 않는다.
 
 실행: python 1_save_home.py         연습 로봇이 서 있는 자세로 저장
       python 1_save_home.py real    실습실 로봇 (상태만 읽는다. 로봇은 움직이지 않고 펜던트 스크립트도 필요 없다)
@@ -82,7 +82,7 @@ def save_home(real: bool, limits: robot_io.Limits, joints: tuple[float, ...], po
         print(f"저장하지 않음: {robot_path.as_posix()} (실습실 값 파일입니다. 연습 자세의 값으로 덮지 않습니다. 실습실 로봇에서 저장하려면 python 1_save_home.py real)")
         return
     if limits.home_joints_deg is not None and max(abs(a - b) for a, b in zip(joints, limits.home_joints_deg)) > robot_io.HOME_TOL_DEG:
-        print("홈 포즈가 바뀌었습니다. 새 자세에서 로봇 팔이 사진에 찍히지 않는지 D1 화면으로 확인하세요.")
+        print("홈 포즈가 바뀌었습니다. 손목 카메라면 D5 바닥 depth와 촬영부터 다시 하고, 고정 카메라면 새 자세에서 로봇 팔이 사진에 찍히지 않는지 확인하세요.")
     data["home_joints_deg"] = [round(a, 3) for a in joints]
     data["home_tool_pose"] = [round(a, 2) for a in (pose.x_mm, pose.y_mm, pose.z_mm, *pose.rotation_deg)]
     robot_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -99,6 +99,9 @@ def main() -> None:
     pose, joints = robot_io.read_now(real, limits)
     print(f"지금 끝단: X {pose.x_mm:.1f}  Y {pose.y_mm:.1f}  Z {pose.z_mm:.1f} mm  자세 ({', '.join(f'{a:.1f}' for a in pose.rotation_deg)})°")
     print(f"지금 관절: ({', '.join(f'{a:.1f}' for a in joints)})°")
+    old = json.loads(EXTRINSIC_PATH.read_text(encoding="utf-8")) if EXTRINSIC_PATH.exists() else {}
+    if real and not HAND_EYE_PATH.exists() and old.get("setup") == "eye_in_hand":  # 홈 포즈만 바꾸고 옛 행렬을 남기지 않게 막는다
+        raise SystemExit("T_base_cam.json은 손목 카메라로 만든 파일인데 code/D6에 eye_in_hand.json이 없습니다. 홈 포즈를 다시 저장하면 이 행렬도 다시 만들어야 합니다. eye_in_hand.json을 code/D6에 두고 다시 실행하세요. 카메라를 고정했으면 T_base_cam.json을 지우고 카메라 보정으로 새로 만드세요. 저장하지 않았습니다.")
     t_base_cam = wrist_extrinsic(pose) if real and HAND_EYE_PATH.exists() else None
     save_home(real, limits, joints, pose)
     if t_base_cam is not None:
