@@ -3,9 +3,11 @@
 홈 포즈 = 사진을 찍는 로봇 자세. 카메라는 로봇 손목에 달려 있어(eye-in-hand) 로봇이 움직이면 카메라도 움직인다.
 그래서 사진과 T_base_cam은 같은 로봇 자세(홈 포즈)에서 찍고 계산한 것이어야 한다. 이동은 늘 이 자세에서 시작하고 끝난다.
 강사가 펜던트로 끝단이 수직으로 아래를 보고 작업 범위가 화면에 다 들어오는 자세를 잡아 두었다.
-앞 교과목에서 받은 손-눈 보정 결과 eye_in_hand.json을 code/D6에 두고 real로 실행하면
+손-눈 보정 결과 eye_in_hand.json(python 0_handeye.py real이 만든다)을 code/D6에 두고 real로 실행하면
 T_base_cam = T_base_tool(홈 포즈) @ T_flange_cam을 계산해 T_base_cam.json도 만든다("setup": "eye_in_hand").
 T_flange_cam은 카메라 → 플랜지 행렬(mm)이다. 펜던트의 TCP 설정이 0이라 로봇이 보고하는 끝단 자세가 플랜지 자세이므로 T_tcp_cam이 아니라 이 값을 쓴다.
+카메라는 6번 축 앞 링크에 달려 있어 6번 축을 돌려도 따라 돌지 않는다. 그래서 홈 포즈의 6번 축 각도가 보정 때(joint6_deg)와 다르면
+그 차이만큼 T_flange_cam을 플랜지 Z축으로 되돌려 쓴다(joint6_sign). 홈 포즈의 6번 축 각도는 보정 때 찍은 범위(joint6_range_deg) 안이어야 한다.
 카메라를 작업대 위에 고정한 뒤(eye-to-hand)에는 eye_in_hand.json을 지우고, 조가 카메라 보정으로 T_base_cam.json을 만든다(D9 앱 「카메라 보정」 탭).
 그때 이 코드는 홈 포즈(로봇 팔이 화면에 들어오지 않게 비켜 선 자세)만 저장하고 T_base_cam.json은 건드리지 않는다.
 
@@ -51,7 +53,8 @@ def pose_matrix(pose: robot_io.Pose) -> np.ndarray:
     return t
 
 
-def load_flange_cam() -> np.ndarray:
+def load_flange_cam(joints) -> np.ndarray:
+    """eye_in_hand.json의 T_flange_cam을 지금 6번 축 각도(joints[5])에 맞춰 낸다. 6번 축 값이 없는 옛 파일은 그대로 낸다."""
     try:
         data = json.loads(HAND_EYE_PATH.read_text(encoding="utf-8"))
     except ValueError:
@@ -63,10 +66,25 @@ def load_flange_cam() -> np.ndarray:
         raise SystemExit("eye_in_hand.json의 T_flange_cam 방향 R(왼쪽 위 3×3)이 회전 행렬이 아닙니다. 저장하지 않았습니다.")
     if np.abs(t[:3, 3]).max() < TOOL_CAM_MIN_MM:
         raise SystemExit(f"eye_in_hand.json의 T_flange_cam 이동 성분이 모두 {TOOL_CAM_MIN_MM:.0f}보다 작습니다. m 단위로 보입니다. 이동 성분이 mm인 파일이 필요합니다. 저장하지 않았습니다.")
-    return t
+    sign, ref, span = data.get("joint6_sign"), data.get("joint6_deg"), data.get("joint6_range_deg")
+    if sign is None:
+        print("eye_in_hand.json에 6번 축 값(joint6_sign)이 없습니다. 카메라가 플랜지와 함께 도는 것으로 계산합니다. 카메라가 6번 축 앞 링크에 달려 있으면 python 0_handeye.py real로 다시 보정하세요.")
+        return t
+    if sign not in (1, -1, 0) or not isinstance(ref, (int, float)) or not isinstance(span, list) or len(span) != 2:
+        raise SystemExit("eye_in_hand.json의 joint6_sign, joint6_deg, joint6_range_deg를 읽지 못했습니다. python 0_handeye.py solve로 파일을 다시 만드세요. 저장하지 않았습니다.")
+    if sign == 0:
+        return t
+    joint6 = joints[5]
+    if not span[0] - robot_io.HOME_TOL_DEG <= joint6 <= span[1] + robot_io.HOME_TOL_DEG:
+        raise SystemExit(f"지금 6번 축 각도 {joint6:.1f}°가 보정 때 찍은 범위 {span[0]:.1f}~{span[1]:.1f}° 밖입니다. 이 각도에서는 카메라 위치를 확인하지 못했습니다. 6번 축을 범위 안으로 돌리거나, 이 각도에서 쌍을 더 찍어 python 0_handeye.py real로 다시 보정하세요. 저장하지 않았습니다.")
+    turn = math.radians(-sign * (joint6 - ref))  # 6번 축이 보정 때보다 더 돈 만큼 플랜지만 돌았다. 카메라는 그대로다
+    back = np.eye(4)
+    back[:2, :2] = [[math.cos(turn), -math.sin(turn)], [math.sin(turn), math.cos(turn)]]
+    print(f"6번 축: 보정 때 {ref:.1f}°, 지금 {joint6:.1f}°. 그 차이만큼 T_flange_cam을 플랜지 Z축으로 돌려 씁니다(카메라는 6번 축을 따라 돌지 않는다).")
+    return back @ t
 
 
-def wrist_extrinsic(pose: robot_io.Pose) -> np.ndarray:
+def wrist_extrinsic(pose: robot_io.Pose, joints) -> np.ndarray:
     """손목 카메라의 T_base_cam = T_base_tool(홈 포즈) @ T_flange_cam. 고정 카메라 보정 파일이 함께 있으면 어느 쪽이 맞는지 알 수 없어 멈춘다."""
     old = json.loads(EXTRINSIC_PATH.read_text(encoding="utf-8")) if EXTRINSIC_PATH.exists() else {}
     if old.get("practice") is False and old.get("setup") == "eye_to_hand":
@@ -75,7 +93,7 @@ def wrist_extrinsic(pose: robot_io.Pose) -> np.ndarray:
     tilt = math.degrees(math.acos(max(-1.0, min(1.0, -t_base_tool[2, 2]))))  # 끝단 Z축과 바로 아래(−Z) 사이 각도
     if tilt > VERTICAL_TOL_DEG:
         raise SystemExit(f"끝단이 수직에서 {tilt:.1f}° 기울어 있습니다(허용 {VERTICAL_TOL_DEG:.0f}°). 강사가 펜던트로 rx 180, ry 0에 맞춘 뒤 다시 실행하세요. 저장하지 않았습니다.")
-    t_base_cam = np.round(t_base_tool @ load_flange_cam(), 6) + 0.0  # + 0.0은 -0.0을 0.0으로 바꾼다
+    t_base_cam = np.round(t_base_tool @ load_flange_cam(joints), 6) + 0.0  # + 0.0은 -0.0을 0.0으로 바꾼다
     print(f"손목 카메라: T_base_cam = T_base_tool(홈) @ T_flange_cam. 카메라 위치(베이스) X {t_base_cam[0, 3]:.1f}  Y {t_base_cam[1, 3]:.1f}  Z {t_base_cam[2, 3]:.1f} mm")
     return t_base_cam
 
@@ -182,7 +200,7 @@ def main() -> None:
     old = json.loads(EXTRINSIC_PATH.read_text(encoding="utf-8")) if EXTRINSIC_PATH.exists() else {}
     if real and not HAND_EYE_PATH.exists() and old.get("setup") == "eye_in_hand":  # 홈 포즈만 바꾸고 옛 행렬을 남기지 않게 막는다
         raise SystemExit("T_base_cam.json은 손목 카메라로 만든 파일인데 code/D6에 eye_in_hand.json이 없습니다. 홈 포즈를 다시 저장하면 이 행렬도 다시 만들어야 합니다. eye_in_hand.json을 code/D6에 두고 다시 실행하세요. 카메라를 고정했으면 T_base_cam.json을 지우고 카메라 보정으로 새로 만드세요. 저장하지 않았습니다.")
-    t_base_cam = wrist_extrinsic(pose) if real and HAND_EYE_PATH.exists() else None
+    t_base_cam = wrist_extrinsic(pose, joints) if real and HAND_EYE_PATH.exists() else None
     if real and fresh:  # 로봇에 연결되고 검사를 통과한 뒤에만 연습 파일을 실습실 파일로 바꾼다
         robot_io.ROBOT_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"robot.json을 실습실 양식(robot_template.json)으로 만들었습니다. 로봇 IP {data['ip']}")

@@ -27,6 +27,8 @@ code/D6/T_base_cam.json
 code/D6/robot.json
 code/D6/base_target.json
 code/D6/offset.json
+code/D6/eye_in_hand*.json
+code/D6/handeye
 code/D7/place*.json
 code/D8/run_log.csv
 code/D9/demo_log.csv
