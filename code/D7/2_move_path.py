@@ -37,7 +37,7 @@ ROBOT_PATH = D6_DIR / "robot.json"
 OFFSET_PATH = D6_DIR / "offset.json"
 PLACE_PATH = Path("place.json")
 SAFE_Z_MM = 200.0  # 옮길 때 높이(끝단 Z, 베이스 기준). 작업대 위 가장 높은 물건 윗면 Z + DOWN_MM보다 높게.
-DOWN_MM = 20.0  # 내려갔을 때 물체 윗면에서 끝단까지. 오늘은 그리퍼가 없어 물체에 닿지 않게 둔다
+DOWN_MM = 20.0  # 내려갔을 때 물체 윗면에서 끝단까지. 오늘은 집지 않으므로 물체에 닿지 않게 둔다
 TRAVEL_MM_S = 20.0  # 옮길 때 높이에서 움직이는 속도. 조 설정 속도는 robot.json의 speed_max_mm_s 이하로 (실제 장비 상한 20 mm/s)
 NEAR_MM_S = 20.0  # 물체 가까이에서 내려가고 올라오는 속도
 SAME_SPOT_MM = 50.0  # 물체와 놓을 곳이 이보다 가까우면 같은 자리로 본다
@@ -119,7 +119,7 @@ def load_offset(real: bool, skip: bool) -> dict | None:
 
 
 def fold_jaw_turn(deg: float) -> float:
-    """그리퍼는 180° 돌려도 같은 모양으로 문다. 가장 적게 도는 각도가 되도록 [−90, 90) 안으로 접는다."""
+    """물체의 긴 변 방향은 180° 돌려도 같은 방향이다. 가장 적게 도는 각도가 되도록 [−90, 90) 안으로 접는다."""
     return (deg + 90.0) % 180.0 - 90.0
 
 

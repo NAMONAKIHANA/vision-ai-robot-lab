@@ -221,7 +221,7 @@ def m5(root: Path, real: bool) -> dict:
     setup = data.get("setup")
     known = setup in ("eye_to_hand", "eye_in_hand")  # 고정 카메라(앱 보정 화면) 또는 손목 카메라(D6 1_save_home.py real)
     if not known and data.get("practice") is True:
-        return _result("M5", day, title, "warn", "연습 파일이라 실제 장비에서는 보정 화면에서 다시 만들어야 합니다.", fix)
+        return _result("M5", day, title, "warn", "연습 파일이라 실제 장비에서는 카메라 보정을 다시 해야 합니다.", fix)
     if not known:
         return _result("M5", day, title, "fail", "`setup`이 \"eye_to_hand\"도 \"eye_in_hand\"도 아닙니다. 어느 보정으로 만든 파일인지 알 수 없습니다(예전 1_save_home.py가 만든 파일일 수 있습니다).", fix)
     if not (isinstance(data.get("date"), str) and data["date"].strip()):
