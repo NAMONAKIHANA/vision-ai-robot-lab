@@ -279,7 +279,7 @@ def _grasp_check(root: Path | None, move_path: ModuleType, raw: dict, path: list
     jaw = _load_gripper_io(root)
     grip = path[GRIP_AT - 1][1]
     jaw0_deg = grip.rotation_deg[2] + move_path.JAW_OFFSET_FROM_TOOL_X_DEG
-    _load_grasp_check(root).check(_dirs(root)[0], raw["x_mm"], raw["y_mm"], grip.z_mm, jaw0_deg, jaw.JAW_OPEN_DIAMETER_MM, jaw.JAW_THICK_MM, jaw.JAW_WIDTH_MM)
+    _load_grasp_check(root).check(_dirs(root)[0], raw["x_mm"], raw["y_mm"], grip.z_mm, jaw0_deg, jaw.JAW_OPEN_DIAMETER_MM, jaw.JAW_THICK_MM, jaw.JAW_WIDTH_MM, jaw.JAW_CLOSED_DIAMETER_MM)
 
 
 def _rows(move_path: ModuleType, path: list[tuple]) -> list[dict]:

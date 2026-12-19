@@ -9,6 +9,7 @@
 - 집는 깊이(gripper_io.py의 GRIP_DEPTH_MM): 비어 있으면 D7처럼 2번·5번이 윗면 + DOWN_MM이라 턱이 물체 위에서 닫힌다(집지 않는다). 숫자면 2번·5번이 윗면 − 깊이다.
   깊이가 물체 높이 − 5 mm보다 깊거나(작업대) JAW_LENGTH_MM 이상이면(턱 받침) 움직이기 전에 멈춘다. 실습실(real)은 JAW_LENGTH_MM을 재서 넣기 전에는 윗면 아래로 내려가지 않는다
 - 실습실(real)에서는 움직이기 전에 세 턱이 내려갈 자리가 비었는지 D5 장면 depth로 본다(grasp_check.py). 집는 높이보다 높은 것이 그 자리에 있으면 멈춘다. 연습은 건너뛴다.
+  턱이 닫히는 길에서 옆 물체에 먼저 닿거나 다 닫아도 물체에 닿지 않는 턱이 있어도 멈춘다.
   검사할 때마다 위에서 본 그림을 captures/grasp_check.png에 남긴다
 - 이동 중 멈추면 DO를 바꾸지 않는다. 그리퍼가 있으면 공중에서 물체를 떨어뜨리기 때문이다
 - D6 offset.json이 있으면 물체 X, Y에 더해 보정한다(D7 apply_offset). 적용 전·후 값을 화면에 내고 로그에 남긴다
@@ -197,7 +198,7 @@ def main() -> None:
     if real:
         grip = path[GRIP_AT - 1][1]  # 집는 높이의 자세. 턱 자리는 보정 전 물체 자리(raw)에서 본다: 사진 속 점들과 같은 좌표다
         jaw0_deg = grip.rotation_deg[2] + move_path.JAW_OFFSET_FROM_TOOL_X_DEG
-        print(grasp_check.check(Path(".."), raw["x_mm"], raw["y_mm"], grip.z_mm, jaw0_deg, gripper_io.JAW_OPEN_DIAMETER_MM, gripper_io.JAW_THICK_MM, gripper_io.JAW_WIDTH_MM))
+        print(grasp_check.check(Path(".."), raw["x_mm"], raw["y_mm"], grip.z_mm, jaw0_deg, gripper_io.JAW_OPEN_DIAMETER_MM, gripper_io.JAW_THICK_MM, gripper_io.JAW_WIDTH_MM, gripper_io.JAW_CLOSED_DIAMETER_MM))
     else:
         print("연습 실행: 집기 전 검사(세 턱이 내려갈 자리)는 건너뜁니다. 실습실 실행(real)에서만 D5 장면 depth로 봅니다.")
 
