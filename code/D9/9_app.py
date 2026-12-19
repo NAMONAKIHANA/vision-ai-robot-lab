@@ -292,6 +292,8 @@ class App:
         """지금 자세를 촬영 대기 자세로 ../D6/robot.json에 저장한다. 다른 필드는 그대로 둔다."""
         if body.get("confirm") is not True:
             raise Reply("저장 확인이 빠졌습니다. 아무것도 저장하지 않았습니다.")
+        if (_read_json(self.root / "D6" / "T_base_cam.json") or {}).get("setup") == "eye_in_hand":
+            raise Reply("손목 카메라는 T_base_cam.json을 홈 포즈로 계산합니다. 여기서 홈 포즈만 바꾸면 물체 위치가 틀려지므로 저장하지 않았습니다. 로봇을 새 자세에 두고 code/D6에서 python 1_save_home.py real을 실행하세요.")
         robot_io, limits = self._robot()
         pose, joints = robot_io.read_now(self.real, limits)
         path = self.root / "D6" / "robot.json"
