@@ -210,25 +210,28 @@ def m4(root: Path, real: bool) -> dict:
 
 
 def m5(root: Path, real: bool) -> dict:
-    day, title = "D9 보정", "카메라 위치 T_base_cam.json (eye-to-hand)"
-    fix = "앱의 보정 화면에서 보정한다"
+    day, title = "D9 보정", "카메라 위치 T_base_cam.json (eye-to-hand 또는 eye-in-hand)"
+    fix = "고정 카메라는 앱의 보정 화면에서 보정한다. 손목 카메라는 D6에서 eye_in_hand.json을 두고 python 1_save_home.py real을 실행한다"
     path = root / "D6/T_base_cam.json"
     data, err = _read_json(path)
     if data is None:
         return _result("M5", day, title, "fail", err, fix)
     if _practice_fail(real, data):
         return _result("M5", day, title, "fail", "연습 값입니다 (practice: true). 보정으로 만든 값이 아닙니다.", fix)
-    if data.get("setup") != "eye_to_hand" and data.get("practice") is True:
+    setup = data.get("setup")
+    known = setup in ("eye_to_hand", "eye_in_hand")  # 고정 카메라(앱 보정 화면) 또는 손목 카메라(D6 1_save_home.py real)
+    if not known and data.get("practice") is True:
         return _result("M5", day, title, "warn", "연습 파일이라 실습실에서는 보정 화면에서 다시 만들어야 합니다.", fix)
-    if data.get("setup") != "eye_to_hand":
-        return _result("M5", day, title, "fail", "`setup`이 \"eye_to_hand\"가 아닙니다. 고정 카메라 보정으로 만든 파일이 아닙니다(예전 1_save_home.py가 만든 파일일 수 있습니다).", fix)
+    if not known:
+        return _result("M5", day, title, "fail", "`setup`이 \"eye_to_hand\"도 \"eye_in_hand\"도 아닙니다. 어느 보정으로 만든 파일인지 알 수 없습니다(예전 1_save_home.py가 만든 파일일 수 있습니다).", fix)
     if not (isinstance(data.get("date"), str) and data["date"].strip()):
         return _result("M5", day, title, "fail", "보정 날짜(`date`)가 없습니다.", fix)
     try:
         _load_module(root / "D6/2_to_base.py").load_extrinsic(path)  # 4×4, 회전 행렬, mm 단위 검사
     except SystemExit as e:
         return _result("M5", day, title, "fail", str(e), fix)
-    return _ok("M5", day, title, f"eye_to_hand, 보정 날짜 {data['date']}")
+    wrist = ". 손목 카메라라 사진은 로봇이 홈 포즈일 때만 찍습니다" if setup == "eye_in_hand" else ""
+    return _ok("M5", day, title, f"{setup}, 보정 날짜 {data['date']}{wrist}")
 
 
 def m6(root: Path, real: bool) -> dict:

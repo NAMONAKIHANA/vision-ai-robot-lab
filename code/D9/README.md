@@ -87,7 +87,7 @@
 
 `submit.py`는 실습 3에서 `1_demo.py real`을 실행한 노트북의 `code/D9`에서 실행한다. 연습 시연도 이 노트북에서 하고, 결과보고서를 다른 노트북에서 썼으면 파일을 이 폴더로 복사한다. `submit.py`는 파일이 있는지, 연습 결과(`captures/sample`)와 실습실 결과(`captures`)가 구분되어 맞는지를 본다. 연습 결과는 실습 1 항목에만 세고 실습 3·4 항목에는 세지 않는다. 실습실 시연이 5회보다 적으면 「통과(N/5회)」로 알려 주고 통과로 센다. 결과보고서의 내용은 보지 않는다. 그건 강사가 본다. 평가는 100점이다(산출물 50, 발표 20, 팀원 기여도 15, 상호평가 15). 발표평가는 오늘 17:00에 한다(활동 A1).
 
-완주 = `2_run_all.py` 결과가 「완주」인 회, 곧 4단계를 끝까지 간 회다. 코드는 2번 경유점에서 DO를 켜고 5번에서 끄며, 이 순서는 D8에서 펜던트로 확인했다. 그리퍼가 없어 물체는 옮기지 않는다.
+완주 = `2_run_all.py` 결과가 「완주」인 회, 곧 4단계를 끝까지 간 회다. 코드는 2번 경유점에서 DO를 켜고 5번에서 끄며, 이 순서는 D8에서 펜던트로 확인했다. D8 `gripper_io.py`의 `GRIP_DEPTH_MM`이 들어 있으면 그리퍼가 물체를 집어 옮긴다. 집었는지는 프로그램이 판정하지 않으므로 사람이 눈으로 본다.
 
 ## 시연 앱 9_app.py
 
@@ -134,7 +134,7 @@ python 9_app.py real     # 실습실 모드: 카메라·HCR-3A·그리퍼. 강�
 | M2 | D5 `2_pick_target.py`의 목표 물체와 작업대 영역. 실습실 모드는 빈 작업대 사진 `captures/floor_depth.tiff`도 (없으면 경고) | D5 실습 2: `ROI_PX`를 작업대 사각형으로 채운다. 사진이 없으면 첫 촬영 전에 작업대를 비운다 |
 | M3 | D5 `detector.py`의 `SCORE_MIN` | 0\~1 사이 숫자로 되돌린다 |
 | M4 | D6 `intrinsics.json`, `2_to_base.py` 빈칸 | D6 실습 1 `1_save_intrinsics.py`, 실습 2 빈칸 |
-| M5 | D6 `T_base_cam.json` (eye-to-hand 보정) | 아래 「처음 한 번」 2\~5 |
+| M5 | D6 `T_base_cam.json` (고정 카메라의 eye-to-hand 보정, 또는 손목 카메라의 eye-in-hand: D6 `1_save_home.py real`이 만든 파일) | 아래 「처음 한 번」 2\~5 |
 | M6 | D6 `robot.json` | 강사에게 `robot.json`을 받는다 |
 | M7 | D6 `offset.json` (없으면 경고) | 보정 없이 진행한다. 만들려면 D6 실습 5 `5_make_offset.py` |
 | M8 | D7 `place.json` | D7 실습 1 `1_save_place.py` |
