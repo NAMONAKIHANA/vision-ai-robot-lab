@@ -465,7 +465,8 @@ def execute(token: str, real: bool, root: Path | None = None) -> dict:
         _write_log(p, real, run)
     if run.done:
         _mark_used(root, p["slot"]["key"], p["slot"]["index"])
-    return {"ok": run.done, "reason": run.error or "", "completed": run.done, "slot": p["slot"], "legs_s": [round(s, 2) for s in run.legs]}
+    obj = {"name": p["cls"], "x_mm": p["target"]["x_mm"], "y_mm": p["target"]["y_mm"]}  # 로봇이 가려던 물체 자리(오프셋을 더한 값)
+    return {"ok": run.done, "reason": run.error or "", "completed": run.done, "slot": p["slot"], "legs_s": [round(s, 2) for s in run.legs], "object": obj}
 
 
 def erase_object(color: np.ndarray, depth: np.ndarray, floor_depth, mask: np.ndarray) -> tuple[np.ndarray, np.ndarray]:

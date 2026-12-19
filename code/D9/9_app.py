@@ -8,6 +8,7 @@
 - 로봇은 화면의 「동작」(경로 검사 통과 + 비상정지 확인 + 확인 번호)과 「촬영 대기 자세로 보내기」에서만 움직인다
 - 한 번에 한 요청만 실행한다. 실행 중 다른 요청은 「실행 중」으로 거절한다
 - 학생 파일은 사람이 「저장」을 누를 때만 쓴다: ../D6/T_base_cam.json(보정), ../D6/robot.json의 홈 필드(촬영 대기 자세), place_grid.json(놓을 곳 격자)
+- 실제 장비 모드는 「동작」 한 번마다 demo_log.csv에 한 줄을 더한다(실습 3 시연 기록). 연습 모드는 demo_log.csv를 건드리지 않는다
 """
 
 import csv
@@ -173,6 +174,10 @@ class App:
         self.target_path: Path | None = None
         self.calib_result: dict | None = None
         self.run_all = _load(self.root / "D8" / "2_run_all.py", "_d9_app_run_all")
+        self.log_demo = real  # 실제 장비 실행만 시연 기록에 남긴다. 연습 줄은 1_demo.py가 쓴다
+        self.demo = datetime.now().strftime("%Y-%m-%d %H:%M")  # 앱을 켠 시각이 시연 하나의 이름이다
+        self.demo_runs = 0
+        self.stage_s: dict[str, float] = {}
 
     # ---------- 경로·파일 ----------
 
@@ -249,6 +254,7 @@ class App:
         if not isinstance(scene, int) or scene < 0:
             raise Reply("장면 번호는 0 이상의 정수여야 합니다.", 400)
         stages, stopped = self._run_stages(scene)
+        self.stage_s = {s["name"]: s["seconds"] for s in stages}
         if stopped:
             finished = stopped["name"] == "검출" and "목표 물체(" in stopped["reason"] and "없습니다" in stopped["reason"]
             return {"ok": False, "done": finished, "moved": self.moved, "stage": stopped["name"], "reason": stopped["reason"], "stages": stages}
@@ -263,6 +269,8 @@ class App:
     def execute(self, body: dict) -> dict:
         _confirmed(body)
         out = pick_engine.execute(str(body.get("token") or ""), self.real, self.root)
+        if self.log_demo and out["reason"] != pick_engine.MISMATCH:  # 확인 번호가 틀려 거절된 요청은 회가 아니다
+            self._log_demo(out)
         if out["ok"]:
             self.moved += 1
             if not self.real:
@@ -271,6 +279,24 @@ class App:
                     erase_target(self.target_path.parent, found["u"], found["v"])
                     self.reuse_scene = True
         return {**out, "moved": self.moved}
+
+    def _log_demo(self, out: dict) -> None:
+        """「동작」 한 번을 demo_log.csv 한 줄로 남긴다. 열은 1_demo.py와 같아서 2_summarize_log.py, 3_mm_error.py, 5_failure_cases.py가 그대로 읽는다."""
+        self.demo_runs += 1
+        done, obj, spot = out["completed"], out.get("object") or {}, out["slot"]
+        stages = [self.stage_s.get(s, 0.0) for s in self.run_all.STAGES[:3]]  # 촬영을 건너뛴 회(연습 장면 재사용)는 0
+        row = [
+            self.demo, self.demo_runs, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "실제 장비" if self.real else "연습", "",
+            "완주" if done else f"4단계 {self.run_all.STAGES[3]}", "" if done else out["reason"], *stages, round(sum(out.get("legs_s") or []), 1) if done else "",
+            "기본", *([obj["name"], f"{obj['x_mm']:.1f}", f"{obj['y_mm']:.1f}", f"({spot['x_mm']:.1f}, {spot['y_mm']:.1f})"] if done else [""] * 4),
+        ]
+        path = self.root / "D9" / "demo_log.csv"
+        new = not path.exists()
+        with path.open("a", newline="", encoding="utf-8-sig") as f:
+            w = csv.writer(f)
+            if new:
+                w.writerow(["시연", "회", "시각", "모드", "장면", "결과", "멈춘 이유", *(f"{s}_s" for s in self.run_all.STAGES), "변형", "물체", "물체_X_mm", "물체_Y_mm", "놓을 곳"])
+            w.writerow(row)
 
     def go_home(self, body: dict) -> dict:
         _confirmed(body)

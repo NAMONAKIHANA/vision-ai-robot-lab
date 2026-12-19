@@ -2,7 +2,7 @@
 
 실행: python 3_mm_error.py          실제 장비: demo_log.csv의 가장 최근 실제 장비 기본 시연 + captures/final_ruler.csv (줄자로 잰 값)
       python 3_mm_error.py sample   연습: 가장 최근 연습 기본 시연 + 정해 둔 예시 줄자값 (줄자 없이 연습. 결과는 captures/sample/에 쓴다)
-- 파이프라인 값 = 1_demo.py가 회마다 demo_log.csv에 남긴 물체_X_mm, 물체_Y_mm (로봇이 가려던 물체 자리. 3단계 좌표변환이 만든 베이스 좌표에 D6 오프셋을 더한 값. D8 pick_place_log.csv의 object_x_mm)
+- 파이프라인 값 = 1_demo.py(연습)나 9_app.py real(실제 장비)이 회마다 demo_log.csv에 남긴 물체_X_mm, 물체_Y_mm (로봇이 가려던 물체 자리. 3단계 좌표변환이 만든 베이스 좌표에 D6 오프셋을 더한 값. D8 pick_place_log.csv의 object_x_mm)
 - 줄자 값 = captures/final_ruler.csv. 열: 회, 줄자_X_mm, 줄자_Y_mm. 로봇 베이스 기준 물체 중심 X, Y를 줄자로 잰다 (D6 실습 4와 같은 +X, +Y 방향). 같은 물체를 한 번 더 재서 줄자2_X_mm, 줄자2_Y_mm 열에 적으면 줄자 값은 두 값의 평균이 되고, 두 값의 차이로 줄자 읽기 오차를 낸다
 - 완주하지 못한 회(물체_X_mm가 빈 회)는 파이프라인 값이 없어 빼고, 줄자 값이 없는 회도 뺀다
 결과: captures/mm_error.json = {"day", "what", "unit", "practice", "n"(회 수), "mean_abs_mm"(X, Y 축별 평균 절대 오차), "max_abs_mm", "mean_radial_mm"(평면 오차 평균), "max_radial_mm", "rows": [{"name", "measured_mm", "reference_mm", "error_mm"}], "runs": [{"run", "radial_mm", "read_mm"(두 번 잰 회만)}], "ruler_read_mean_mm", "ruler_read_max_mm"(두 번 잰 회가 있을 때만)}
@@ -60,7 +60,7 @@ def pipeline_positions() -> list[tuple[int, str, float, float]]:
     """(회, 물체 이름, 파이프라인 X, Y) 목록. demo_log.csv의 가장 최근 기본 시연에서 완주한 회만."""
     group = latest_group(read_csv(Path("demo_log.csv")), MODE)
     if not group:
-        raise SystemExit(f"demo_log.csv에 {MODE} 기본 시연이 없습니다. python 1_demo.py{'' if PRACTICE else ' real'}를 먼저 실행하세요.")
+        raise SystemExit(f"demo_log.csv에 {MODE} 기본 시연이 없습니다. {'python 1_demo.py를 먼저 실행하세요' if PRACTICE else 'python 9_app.py real로 물체를 먼저 옮기세요'}.")
     found = [(int(r["회"]), r["물체"], float(r["물체_X_mm"]), float(r["물체_Y_mm"])) for r in group if r.get("물체_X_mm")]
     if not found:
         raise SystemExit("그 시연에 완주한 회가 없어 파이프라인 값이 없습니다.")

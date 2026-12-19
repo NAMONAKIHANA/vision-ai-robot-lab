@@ -74,7 +74,7 @@ def why_missing(path, make):
 
 
 def const(name, default):
-    """1_demo.py 맨 위의 횟수 상수(DEMO_RUNS, SORT_RUNS)."""
+    """1_demo.py 맨 위의 횟수 상수(DEMO_RUNS, SORT_RUNS). 실습 3 앱 시연도 DEMO_RUNS개를 옮긴다."""
     try:
         text = Path("1_demo.py").read_text(encoding="utf-8")
     except OSError:
@@ -145,7 +145,7 @@ def lab2():
 
 
 def lab3(demo, n):
-    print("실습 3. 조별 실제 장비 연속 시연")
+    print("실습 3. 조별 실제 장비 앱 시연")
     ruler_path = CAP / "final_ruler.csv"
     ruler = read_csv(ruler_path)
     cols = ("줄자_X_mm", "줄자_Y_mm", "줄자2_X_mm", "줄자2_Y_mm")
@@ -155,7 +155,7 @@ def lab3(demo, n):
         detail += f". 숫자 4열이 다 채워진 줄이 {n}줄 필요하다. 같은 물체를 한 번 더 잰 줄자2 열도 적는다"
     check(f"captures/final_ruler.csv에 물체 자리 {n}곳 (줄자 두 번 잰 값)", len(full) >= n, detail)
     group = latest_group(demo, "실제 장비")
-    note = f"{len(group)}회: " + " ".join("완주" if r.get("결과") == "완주" else "멈춤" for r in group) if group else why_missing(Path("demo_log.csv"), "python 1_demo.py real을 강사와 함께 실행한다")
+    note = f"{len(group)}회: " + " ".join("완주" if r.get("결과") == "완주" else "멈춤" for r in group) if group else why_missing(Path("demo_log.csv"), "python 9_app.py real로 물체를 옮긴다(강사와 함께). 앱이 「동작」 한 번마다 한 줄을 남긴다")
     check(f"demo_log.csv에 실제 장비 시연 {n}회 (연습 줄은 세지 않는다)", bool(group), note, passed="통과" if len(group) >= n else f"통과({len(group)}/{n}회)")
     if group and len(group) < n:
         print(f"  참고  실제 장비 시연이 {len(group)}/{n}회만 있다. 비상정지로 하지 않은 회는 강사에게 알린다")
@@ -163,17 +163,16 @@ def lab3(demo, n):
     have = {r.get("회") for r in ruler if all(r.get(c) for c in cols[:2])}
     short = sorted(done - have, key=lambda x: int(x) if x.isdigit() else 0)
     check("완주한 회마다 final_ruler.csv에 줄자 값 (회 번호가 demo_log.csv와 같다)", bool(done) and not short, f"줄자 값이 없는 회: {', '.join(short)}" if short else "" if done else "완주한 회가 있어야 맞춰 볼 수 있다")
-    sort = latest_group(demo, "실제 장비", "정렬")
-    goals = {r.get("놓을 곳") for r in sort if r.get("놓을 곳")}
-    sort_runs = const("SORT_RUNS", 2)
-    check(f"demo_log.csv에 실제 장비 정렬 변형 {sort_runs}회, 놓을 곳이 서로 다르다", len(sort) >= sort_runs and len(goals) >= 2, f"놓을 곳 {sorted(goals)}" if sort else "python 1_demo.py real sort를 강사와 함께 실행한다")
+    goals = {r.get("물체"): r.get("놓을 곳") for r in group if r.get("물체")}  # 앱은 클래스마다 다른 격자에 놓는다
+    detail = f"옮긴 클래스 {sorted(goals)}. D5 2_pick_target.py의 TARGET을 다른 클래스 번호로 바꿔 한 개 더 옮긴다"
+    check("demo_log.csv 실제 장비 시연에 클래스 2개 이상, 놓을 곳이 서로 다르다", len(set(goals.values())) >= 2, f"놓을 곳 {sorted(goals.values())}" if len(goals) >= 2 else detail)
 
 
 def lab4():
     print("실습 4. 시연 기록 정리하고 실패 사례 2건")
     summary = read_json(CAP / "summary_demo_log.json")
     real = {name: g for name, g in summary.items() if "실제 장비" in name and not name.endswith("정렬") and isinstance(g, dict)}
-    detail = "python 2_summarize_log.py를 실행한다" if not summary else "실제 장비 기본 시연 묶음이 없다. python 1_demo.py real을 한 뒤 다시 정리한다"
+    detail = "python 2_summarize_log.py를 실행한다" if not summary else "실제 장비 시연 묶음이 없다. python 9_app.py real로 시연한 뒤 다시 정리한다"
     case = {}
     if real:
         g = real[max(real)]

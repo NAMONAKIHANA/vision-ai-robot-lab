@@ -30,11 +30,12 @@ D9 시연의 3단계 모션에 오늘 정한 place.json과 경유점 6개를 쓴
 | 1 | 옛 결과 보관 | D6 README 「카메라를 다시 설치한 뒤 다시 할 일」의 0번. 이어서 `code/D6`에서 `mv offset.json offset_old.json`, `mv base_target.json base_target_old.json` | `code/D3`과 `code/D5`에 `captures` 폴더가 없고 `code/D6`에 `offset.json`이 없다 |
 | 2 | 홈 포즈 잡기 | 강사가 펜던트로 한다(D6 README 「홈 포즈와 `1_save_home.py`」) | 끝단이 수직이고 작업 범위가 화면에 다 들어온다 |
 | 3 | 손-눈 보정 | `code/D6`에서 `python 0_handeye.py real`(D6 README 「손-눈 보정 다시 하기」). 첫 쌍은 홈 포즈에서 찍는다 | 끝 줄이 「저장: eye_in_hand.json」으로 시작한다 |
-| 4 | 홈 포즈와 `T_base_cam.json` 저장 | 로봇을 홈 포즈에 두고 `code/D6`에서 `python 1_save_home.py real` | 「저장: T_base_cam.json (손목 카메라, setup eye_in_hand)」가 나온다 |
+| 4 | 홈 포즈와 `T_base_cam.json` 저장, 그리퍼 길이 재기 | 로봇을 홈 포즈에 두고 `code/D6`에서 `python 1_save_home.py real`. 이어서 플랜지 면에서 다 닫은 턱 끝까지 자로 재어 `code/D6/robot.json`의 `tool_offset_mm`에 넣는다(처음 값 237은 도면으로 어림한 값이다) | 「저장: T_base_cam.json (손목 카메라, setup eye_in_hand)」가 나오고, `tool_offset_mm`이 우리 조가 잰 값이다 |
 | 5 | 사진 찍기 → 라벨 → 학습 → 검출 확인 | D6 README 같은 절의 1\~8번(`code/D3`, `code/D4`, `code/D5`). 사진은 로봇이 홈 포즈일 때 찍는다 | `code/D5/captures/target.png`의 윤곽이 목표 물체와 맞는다 |
 | 6 | 작업 범위 다시 채우기 | `code/D6`에서 `python 1_save_home.py real`을 한 번 더 실행한다(5번에서 빈 작업대 사진이 새로 생겼다) | 「작업대 면 Z … mm → 최저 높이 …」 줄이 나온다 |
 | 7 | 좌표변환과 보정값 | D6 README 실습 2\~5(`2_to_base.py`, 첫 이동, 5회 오차, `5_make_offset.py`) | `code/D6`에 `base_target.json`과 `offset.json`이 새로 있다 |
 
+- 4번의 그리퍼 길이는 오늘 첫 실제 이동(실습 3) 전에 꼭 잰다. 프로그램은 이 길이만큼 플랜지를 높여 보내므로, 실제 그리퍼가 `tool_offset_mm`보다 길면 그 차이만큼 턱 끝이 더 내려간다. 실습 3은 물체 윗면 위 `DOWN_MM`(20 mm)에서 멈추므로 20 mm 넘게 길면 턱이 물체에 닿는다. 6번의 `1_save_home.py real`이 이 값으로 작업 범위 Z를 다시 계산한다.
 - `2_move_path.py real`은 `../D6/offset.json`이 없으면 멈춘다. 7번까지 끝나야 오늘 실습 3의 실제 로봇 이동을 할 수 있다.
 - 실습 1과 2의 연습 실행은 연습 값으로 하므로 위 순서가 끝나지 않아도 할 수 있다. 실습 1의 실제 장비 놓을 곳 저장(`1_save_place.py`)은 5번 뒤에 한다(새 모델과 새 `T_base_cam.json`으로 놓을 곳 좌표를 구한다).
 - 위 1\~7번은 오늘 09:00 시작 바로 뒤에 조마다 한다. 드는 시간은 재지 않았다. 설명 1부터의 오전 시각은 이 순서가 끝난 만큼 뒤로 민다.
@@ -1005,6 +1006,16 @@ SAFE_Z_MM   물건 위 여유   2~6번 합계   판정
 4. D8 그리퍼에 알릴 점 한 줄
 
 **진행 체크포인트**: 우리 조 화면에서 위 네 가지를 찾았고, 5회 모두 문제없이 끝난 조는 실제 시간이 예상보다 얼마나 길었는지와 어느 구간이 가장 길었는지를 `path_log.csv`와 5회 표에서 본다.
+
+### D8 준비: DO 번호 받고 턱 길이 재기
+
+활동 A1 뒤에 조마다 한다. 내일(D8) 오전에 실제 장비로 처음 집는다. 그리퍼 값이 비어 있거나 틀려서 멈추는 일을 오늘 미리 찾는다. 로봇은 움직이지 않는다.
+
+1. 강사가 펜던트 I/O 화면에서 DO 두 개를 차례로 켜고 꺼서 그리퍼가 열리고 닫히는 것을 조와 같이 본다. 어느 번호가 열기이고 어느 번호가 닫기인지 받아 `code/D8/gripper_io.py` 맨 위 `OPEN_DO`, `CLOSE_DO`에 넣는다(D8 README 「0. 준비」 5번과 같은 값이다. `GRIP_WAIT_S`는 내일 실습 3 직전에 바꾼다).
+2. 턱 길이를 자로 잰다. 벌린 턱 끝에서 그 위로 가장 먼저 걸리는 곳(턱 받침이나 그리퍼 몸체 밑면)까지다. 같은 파일의 `JAW_LENGTH_MM`에 넣는다.
+3. `code/D6/robot.json`의 `tool_offset_mm`이 오늘 아침 「오늘 먼저」 4번에서 잰 값인지 본다.
+
+**진행 체크포인트**: `OPEN_DO`와 `CLOSE_DO`가 서로 다른 숫자이고 `JAW_LENGTH_MM`이 숫자다. 그리퍼가 열리고 닫히는 것을 눈으로 봤다.
 
 ## 잘 안 될 때
 

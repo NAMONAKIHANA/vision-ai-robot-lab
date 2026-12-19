@@ -1,9 +1,8 @@
-"""D9 실습 1, 3 — 연속 시연. ../D8/2_run_all.py를 DEMO_RUNS번 이어서 실행하고, 회마다 demo_log.csv에 한 줄을 남긴다.
+"""D9 실습 1 — 연습 연속 시연. ../D8/2_run_all.py를 DEMO_RUNS번 이어서 실행하고, 회마다 demo_log.csv에 한 줄을 남긴다.
 
 실행: python 1_demo.py              연습. 장면 5번부터 DEMO_RUNS개 (D8에서 쓰지 않은 배치. 회마다 물체 자리가 다르다)
-      python 1_demo.py real         실제 카메라와 로봇 HCR-3A (강사와 함께, 비상정지 버튼 옆에 한 사람)
       python 1_demo.py sort         연습 정렬 변형. SORT_RUNS회, 클래스마다 놓을 곳이 다르다 (D7 place.json의 by_class)
-      python 1_demo.py real sort    실제 장비 정렬 변형
+- 실제 장비 시연(실습 3)은 python 9_app.py real로 한다. 앱이 「동작」 한 번마다 같은 demo_log.csv에 같은 열로 한 줄을 남긴다
 연속 시연 규칙
 - 회 사이에는 물체 자리만 바꾼다. 코드와 설정 파일은 고치지 않는다
 - 로봇은 매 회 홈 포즈로 돌아와 다음 회를 홈 포즈에서 촬영한다. 회 사이에 로봇 자세는 건드리지 않는다
@@ -86,10 +85,10 @@ def snapshot(result: str, variant: str) -> list[str]:
     return [variant, last["object_name"], f"{float(last['object_x_mm']):.1f}", f"{float(last['object_y_mm']):.1f}", spot]
 
 
-def run_once(real: bool, scene: int) -> list[str]:
+def run_once(scene: int) -> list[str]:
     """2_run_all.py를 한 번 실행하고, 그 실행이 run_log.csv에 더한 줄을 돌려준다."""
     before = len(read_rows(RUN_LOG))
-    subprocess.run([sys.executable, "2_run_all.py", "real" if real else str(scene)], check=False, cwd=D8_DIR)
+    subprocess.run([sys.executable, "2_run_all.py", str(scene)], check=False, cwd=D8_DIR)
     rows = read_rows(RUN_LOG)
     if len(rows) <= max(before, 1):  # 처음이면 열 이름 줄과 함께 2줄이 생긴다
         raise SystemExit("2_run_all.py가 run_log.csv에 기록을 남기지 않았습니다. 바로 위 오류를 강사에게 보여 주세요.")
@@ -107,9 +106,8 @@ def write_demo(header: list[str], row: list[str], extra: list[str]) -> None:
 
 def main() -> None:
     arg = sys.argv[1:]
-    if arg not in ([], ["real"], ["sort"], ["real", "sort"]):
-        raise SystemExit("python 1_demo.py (연습), python 1_demo.py real (실제 장비), 뒤에 sort를 붙이면 정렬 변형입니다.")
-    real = "real" in arg
+    if arg not in ([], ["sort"]):
+        raise SystemExit("python 1_demo.py (연습), 뒤에 sort를 붙이면 정렬 변형입니다. 실제 장비 시연은 python 9_app.py real로 합니다.")
     sort = "sort" in arg
     variant = "정렬" if sort else "기본"
     runs = SORT_RUNS if sort else DEMO_RUNS
@@ -119,7 +117,7 @@ def main() -> None:
         place = read_place()
         check_sort(place)
     demo = datetime.now().strftime("%Y-%m-%d %H:%M")
-    print(f"연속 시연 {demo}  {'실제 장비' if real else '연습'} {variant} {runs}회. 회 사이에는 물체 자리만 바꿉니다.")
+    print(f"연속 시연 {demo}  연습 {variant} {runs}회. 회 사이에는 물체 자리만 바꿉니다.")
     if sort:
         print("정렬 변형: 회마다 D5 2_pick_target.py의 TARGET을 앞 회와 다른 클래스 번호로 바꾼다. 클래스 이름별 놓을 곳: " + ", ".join(place["by_class"]))
 
@@ -127,11 +125,9 @@ def main() -> None:
     for k in range(1, runs + 1):
         scene = FIRST_SCENE + k - 1
         print(f"\n===== {k}/{runs}회 =====", flush=True)
-        if real:
-            input("물체 자리를 바꾸세요" + (". 그리고 D5 2_pick_target.py의 TARGET도 앞 회와 다른 클래스 번호로 바꾸세요" if sort else "") + ". 앞 회가 4단계를 완주했거나 강사가 로봇을 홈 포즈로 돌려놓았으면 Enter ")
-        elif sort:
+        if sort:
             input("D5 2_pick_target.py의 TARGET을 앞 회와 다른 클래스 번호로 바꾼 뒤 Enter ")
-        row = run_once(real, scene)
+        row = run_once(scene)
         extra = snapshot(row[3], variant)
         write_demo(read_rows(RUN_LOG)[0], [demo, str(k), *row], extra)
         results.append(row[3])

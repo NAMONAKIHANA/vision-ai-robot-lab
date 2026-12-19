@@ -91,7 +91,7 @@ def main() -> None:
         raise SystemExit("기준 오차를 모릅니다. 강사가 정한 값(mm)을 ../D6/submit.py의 PASS_LIMIT_MM에 넣으세요.")
     group = latest_group(read_csv(Path("demo_log.csv")), MODE)
     if not group:
-        raise SystemExit(f"demo_log.csv에 {MODE} 기본 시연이 없습니다. python 1_demo.py{'' if PRACTICE else ' real'}를 먼저 실행하세요.")
+        raise SystemExit(f"demo_log.csv에 {MODE} 기본 시연이 없습니다. {'python 1_demo.py를 먼저 실행하세요' if PRACTICE else 'python 9_app.py real로 물체를 먼저 옮기세요'}.")
     err_path = CAP / "mm_error.json"
     if not err_path.exists():
         raise SystemExit(f"{err_path.as_posix()}가 없습니다. python 3_mm_error.py{' sample' if PRACTICE else ''}를 먼저 실행하세요.")
