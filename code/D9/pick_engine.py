@@ -307,7 +307,7 @@ def _plan_inner(real: bool, cls_name: str | None, root: Path | None) -> dict:
     if real:
         for path, data in ((target_path, target), (place_path, place)):
             if data.get("practice") is not False:
-                raise SystemExit(f"{path.as_posix()}이 연습 파일입니다. 실습실 장비로 다시 만드세요.")
+                raise SystemExit(f"{path.as_posix()}이 연습 파일입니다. 실제 장비로 다시 만드세요.")
     raw = target
     offset = _read_offset(move_path, d6, real)
     with overrides(move_path, settings) as used:

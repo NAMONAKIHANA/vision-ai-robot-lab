@@ -174,7 +174,7 @@ def lab2_sort(practice, spots):
 
 
 def lab3(log, real, place):
-    print("실습 3. 강사와 함께 실습실 장비로 3회 완주")
+    print("실습 3. 강사와 함께 실제 장비로 3회 완주")
     runs = [r for r in log if r.get("모드") == "실습실" and r.get("결과") == "완주" and hhmm(r, "시각") < PRACTICE4_START]
     detail = "" if len(runs) >= 3 else f"연습 줄은 세지 않는다. 강사와 함께 python 2_run_all.py real을 실행한다. 지금 {len(runs)}회"
     check("run_log.csv에 실습실 완주 3회 이상", len(runs) >= 3, detail)
@@ -307,7 +307,7 @@ def main():
         print("실습 4. 일부러 망가뜨리고 멈춘 단계 찾기\n  연습 노트북에서 확인한다. 이 노트북은 건너뛴다")
     else:
         lab2(log, practice, place)
-        print("실습 3. 강사와 함께 실습실 장비로 3회 완주\n  실행 노트북에서 확인한다. 이 노트북은 건너뛴다")
+        print("실습 3. 강사와 함께 실제 장비로 3회 완주\n  실행 노트북에서 확인한다. 이 노트북은 건너뛴다")
         lab4(log, practice)
     print("실습 5. 실행 기록 정리하고 결과 보고")
     if on_real:

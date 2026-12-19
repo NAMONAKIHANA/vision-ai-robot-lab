@@ -155,7 +155,7 @@ def lab1():
     if not place_ok(place):
         check("place.json (실습실 값)", False, "x_mm, y_mm, z_mm가 숫자가 아니거나 너무 크다. python 1_save_place.py를 다시 실행한다", "범위 밖")
     elif place.get("practice") is not False:
-        check("place.json (실습실 값)", False, "연습 파일이라 세지 않는다(practice가 true). 실습실 장비로 D5, D6을 한 뒤 python 1_save_place.py를 실행한다")
+        check("place.json (실습실 값)", False, "연습 파일이라 세지 않는다(practice가 true). 실제 장비로 D5, D6을 한 뒤 python 1_save_place.py를 실행한다")
     else:
         check("place.json (실습실 값)", True, f"공통 X {place['x_mm']:.1f}, Y {place['y_mm']:.1f}, Z {place['z_mm']:.1f} mm")
     by_class = place.get("by_class") if isinstance(place.get("by_class"), dict) else {}

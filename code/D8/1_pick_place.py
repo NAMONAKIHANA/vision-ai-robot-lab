@@ -168,7 +168,7 @@ def main() -> None:
     if real:
         for path, data in ((move_path.BASE_PATH, target), (PLACE_PATH, place)):
             if data.get("practice") is not False:
-                raise SystemExit(f"{path.as_posix()}이 연습 파일입니다. 실습실 장비로 다시 만드세요.")
+                raise SystemExit(f"{path.as_posix()}이 연습 파일입니다. 실제 장비로 다시 만드세요.")
     raw = target
     offset = read_offset(real)
     target = move_path.apply_offset(raw, offset)  # offset이 None이면 그대로
