@@ -42,7 +42,7 @@ def _is_num(value) -> bool:
 def checked_depth(depth, height_mm, jaw_length_mm: float | None, real: bool) -> float | None:
     """집는 깊이(손가락 끝이 물체 윗면 아래로 내려가는 mm)를 검사해 돌려준다. None이면 None(윗면 위에서 닫는다). 닿는 값이면 SystemExit.
 
-    height_mm은 base_target.json의 물체 높이, jaw_length_mm은 gripper_io.py의 JAW_LENGTH_MM이다. 턱 길이를 재지 않았으면 실습실(real)에서는 멈추고 연습은 그 검사만 건너뛴다."""
+    height_mm은 base_target.json의 물체 높이, jaw_length_mm은 gripper_io.py의 JAW_LENGTH_MM이다. 턱 길이를 재지 않았으면 실제 장비(real)에서는 멈추고 연습은 그 검사만 건너뛴다."""
     if depth is None:
         return None
     if not _is_num(depth) or depth <= 0:
@@ -53,7 +53,7 @@ def checked_depth(depth, height_mm, jaw_length_mm: float | None, real: bool) -> 
         raise SystemExit(f"GRIP_DEPTH_MM {depth:g} mm가 물체 높이 {height_mm:.1f} mm − {FLOOR_CLEAR_MM:g} mm보다 깊어 손가락이 작업대에 닿습니다.")
     if jaw_length_mm is None:
         if real:
-            raise SystemExit("D8 gripper_io.py의 JAW_LENGTH_MM이 비어 있습니다. 벌린 턱 끝에서 그 위로 가장 먼저 걸리는 곳(턱 받침이나 그리퍼 몸체 밑면)까지 자로 재서 넣으세요. 넣기 전에는 실습실에서 윗면 아래로 내려가지 않습니다.")
+            raise SystemExit("D8 gripper_io.py의 JAW_LENGTH_MM이 비어 있습니다. 벌린 턱 끝에서 그 위로 가장 먼저 걸리는 곳(턱 받침이나 그리퍼 몸체 밑면)까지 자로 재서 넣으세요. 넣기 전에는 실제 장비에서 윗면 아래로 내려가지 않습니다.")
     elif not _is_num(jaw_length_mm) or jaw_length_mm <= 0:
         raise SystemExit("D8 gripper_io.py의 JAW_LENGTH_MM은 0보다 큰 숫자여야 합니다.")
     elif depth >= jaw_length_mm:

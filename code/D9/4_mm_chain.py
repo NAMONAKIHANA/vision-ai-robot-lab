@@ -21,7 +21,7 @@ STEPS = (  # (단계 이름, 파일을 찾을 폴더, 높이 오차인가)
 
 
 def read_stage(name: str, folder: Path, is_height: bool) -> dict | None:
-    """그 단계의 mm_error.json. 실습실 파일이 먼저, 없으면 연습 파일. 둘 다 없으면 None."""
+    """그 단계의 mm_error.json. 실제 장비 파일이 먼저, 없으면 연습 파일. 둘 다 없으면 None."""
     for path in (folder / "captures/mm_error.json", folder / "captures/sample/mm_error.json"):
         if path.exists():
             data = json.loads(path.read_text(encoding="utf-8"))
@@ -32,7 +32,7 @@ def read_stage(name: str, folder: Path, is_height: bool) -> dict | None:
                 "mean_abs_mm": data.get("mean_radial_mm", data["mean_abs_mm"]),  # D9는 X, Y 축별 평균이 따로 있다. D5~D7과 같은 평면 오차 평균으로 견준다
                 "max_abs_mm": data.get("max_radial_mm", data["max_abs_mm"]),
                 "practice": bool(data["practice"]),
-                "source": "연습" if data["practice"] else "실습실",
+                "source": "연습" if data["practice"] else "실제 장비",
                 "height": is_height,
             }
     return None
@@ -60,14 +60,14 @@ def main() -> None:
 
     xy = [s for s in stages if not s["height"]]
     largest = max(stages, key=lambda s: s["mean_abs_mm"])["day"]
-    lab_xy = [s for s in xy if not s["practice"]] or xy  # 연습 값이 섞여도 가장 큰 단계는 실습실 값만으로 고른다
+    lab_xy = [s for s in xy if not s["practice"]] or xy  # 연습 값이 섞여도 가장 큰 단계는 실제 장비 값만으로 고른다
     largest_xy = max(lab_xy, key=lambda s: s["mean_abs_mm"])["day"] if lab_xy else ""
     mixed = any(s["practice"] for s in stages)
     print("D2는 높이(Z) 오차, 나머지는 작업대 위 위치(X, Y) 오차라 서로 더하지 않는다.")
     if largest_xy:
         print(f"위치 오차가 가장 큰 단계(평균 절대 기준): {largest_xy}")
     if mixed:
-        print("연습 값이 섞여 있다. 보고서에는 실습실 값만 쓴다. 가장 큰 단계는 실습실 값만으로 골랐다.")
+        print("연습 값이 섞여 있다. 보고서에는 실제 장비 값만 쓴다. 가장 큰 단계는 실제 장비 값만으로 골랐다.")
     out = {"stages": stages, "missing": missing, "largest": largest, "largest_xy": largest_xy, "practice_mixed": mixed}
     Path("captures").mkdir(exist_ok=True)
     Path("captures/mm_chain.json").write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")

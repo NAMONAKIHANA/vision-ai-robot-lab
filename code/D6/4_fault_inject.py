@@ -1,7 +1,7 @@
 """D6 실습 2, 3 — 일부러 틀린 값을 넣고 어느 단계에서 멈추는지, 멈추지 않으면 베이스 좌표가 몇 mm 틀어지는지 본다.
 
 실행: python 4_fault_inject.py        고장 8가지 × 사진 속 자리 5곳 (로봇 안 씀)
-      python 4_fault_inject.py move   고장마다 우리 조 target.json 물체 위로 연습 로봇 이동을 시도 (실습실 로봇은 안 씀)
+      python 4_fault_inject.py move   고장마다 우리 조 target.json 물체 위로 연습 로봇 이동을 시도 (실제 로봇은 안 씀)
       python 4_fault_inject.py move sample   같은 일을 D5 연습 장면 target.json(captures/sample)으로
 필요: intrinsics.json, T_base_cam.json, robot.json, 2_to_base.py의 빈칸 2곳을 채운 상태
 조 파일은 고치지 않는다. 틀린 값은 임시 폴더에만 쓴다. 멈추는 곳은 실제 코드(load_intrinsics, load_extrinsic, check_pose)가 정한다.

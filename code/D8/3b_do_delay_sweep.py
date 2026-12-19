@@ -1,7 +1,7 @@
 """D8 실습 3 더 해 보기 — DO가 켜진 시간이 예상보다 길어지면 한 회가 얼마나 늘고, 어디서 제한 시간 검사에 걸리는지 표로 본다.
 
 실행: python 3b_do_delay_sweep.py
-- 기준 값: captures/pick_place_log.csv의 마지막 완주 줄. captures/do_timing.csv가 있으면 실습실 줄과 거기의 평균 비율(손으로 잰 값 ÷ 예상)을, 없으면 연습 줄과 비율 1.000을 쓴다(연습은 비율을 잴 수 없다)
+- 기준 값: captures/pick_place_log.csv의 마지막 완주 줄. captures/do_timing.csv가 있으면 실제 장비 줄과 거기의 평균 비율(손으로 잰 값 ÷ 예상)을, 없으면 연습 줄과 비율 1.000을 쓴다(연습은 비율을 잴 수 없다)
 - 표 1: 3~5번 구간(DO가 켜진 동안의 이동)이 예상의 r배 걸린다고 두고 한 회와 가장 긴 구간을 본다. 움직이는 중에는 D6 robot_io가 구간마다 timeout_s 안에 도착했는지 본다
 - 표 2: DO가 바뀐 뒤 다 닫히는 데 d s가 걸린다고 두고 GRIP_WAIT_S를 얼마로 해야 하는지, 한 회가 얼마나 느는지 본다
 - 로봇도 DO도 움직이지 않는다. 파일만 읽는다. captures/do_delay_sweep.csv에 두 표를 저장한다
@@ -52,7 +52,7 @@ def main() -> None:
     longest = longest_leg_s(row)
     base = route + 2 * gripper_io.GRIP_WAIT_S  # 2_run_all.py의 예상과 같다: 경로 합계 + DO 대기 두 번
     measured = sum(float(r["ratio"]) for r in timing) / len(timing) if timing else 1.0
-    print(f"기준: {'실습실' if timing else '연습'} 줄 (시각 {row['time']}). 경로 합계 {route:.1f} s, DO 켜진 예상 {do_on:.1f} s, 가장 긴 구간 {longest:.1f} s, 제한 시간 {timeout:.0f} s, 한 회(이동+DO 대기) {base:.1f} s")
+    print(f"기준: {'실제 장비' if timing else '연습'} 줄 (시각 {row['time']}). 경로 합계 {route:.1f} s, DO 켜진 예상 {do_on:.1f} s, 가장 긴 구간 {longest:.1f} s, 제한 시간 {timeout:.0f} s, 한 회(이동+DO 대기) {base:.1f} s")
     print(f"손으로 잰 비율: {f'{measured:.3f} (do_timing.csv {len(timing)}줄 평균)' if timing else '없음 (do_timing.csv가 없다. 연습은 비율을 잴 수 없어 1.000으로 둔다)'}")
     out = []
     print("\n표 1. 3~5번 구간이 예상의 r배 걸릴 때")

@@ -29,7 +29,7 @@ def verdict(safe_z: float, path: list[tuple], limits) -> str:
 
 def main() -> None:
     raw = mp.read_json(mp.BASE_PATH, "D6 2_to_base.py를 먼저 실행하세요.")
-    place_all = mp.read_json(mp.PLACE_PATH, "연습이면 0_make_sample.py, 실습실이면 1_save_place.py를 먼저 실행하세요.")
+    place_all = mp.read_json(mp.PLACE_PATH, "연습이면 0_make_sample.py, 실제 장비면 1_save_place.py를 먼저 실행하세요.")
     limits = mp.robot_io.load_limits(mp.ROBOT_PATH)
     target = mp.apply_offset(raw, mp.load_offset(False, False))
     place = mp.choose_place(place_all, raw["name"])

@@ -1,9 +1,9 @@
 """D9 준비 점검 — D1~D8 결과가 시연 앱에 필요한 모양으로 있는지 M1~M12 항목마다 본다. 파일만 읽고 아무것도 쓰지 않는다.
 
 실행: python readiness.py          연습 모드. 연습 파일(practice: true)도 통과로 본다
-      python readiness.py real     실습실 모드. D6~D8 연습 파일은 「연습 값」으로 실패한다
+      python readiness.py real     실제 장비 모드. D6~D8 연습 파일은 「연습 값」으로 실패한다
       (code/D9에서 실행한다. 점검 대상은 이 파일의 부모 폴더 code/ 아래 D4~D9)
-읽는 파일: D5/model.pt, D5/2_pick_target.py, D5/detector.py, D5/captures/floor_depth.tiff(실습실 모드, 있는지만), D6/intrinsics.json,
+읽는 파일: D5/model.pt, D5/2_pick_target.py, D5/detector.py, D5/captures/floor_depth.tiff(실제 장비 모드, 있는지만), D6/intrinsics.json,
           D6/2_to_base.py, D6/T_base_cam.json, D6/robot.json, D6/offset.json, D7/place.json, D7/2_move_path.py, D8/gripper_io.py,
           D9/place_grid.json, D9/pick_settings.json
 점검 항목 함수 m1~m12는 {id, day, title, status, reason, fix} 딕셔너리 하나를 돌려준다. status는 'ok' | 'fail' | 'warn'.
@@ -202,7 +202,7 @@ def m4(root: Path, real: bool) -> dict:
     if data is None:
         return _result("M4", day, title, "fail", err, fix)
     if _practice_fail(real, data):
-        return _result("M4", day, title, "fail", "연습 값입니다 (practice: true). 실습실 카메라로 저장한 값이 아닙니다.", fix)
+        return _result("M4", day, title, "fail", "연습 값입니다 (practice: true). 실제 카메라로 저장한 값이 아닙니다.", fix)
     bad = [k for k in ("fx", "fy", "cx", "cy") if not _is_num(data.get(k)) or data[k] <= 0]
     if bad:
         return _result("M4", day, title, "fail", f"{', '.join(bad)}가 없거나 0 이하입니다.", fix)
@@ -221,7 +221,7 @@ def m5(root: Path, real: bool) -> dict:
     setup = data.get("setup")
     known = setup in ("eye_to_hand", "eye_in_hand")  # 고정 카메라(앱 보정 화면) 또는 손목 카메라(D6 1_save_home.py real)
     if not known and data.get("practice") is True:
-        return _result("M5", day, title, "warn", "연습 파일이라 실습실에서는 보정 화면에서 다시 만들어야 합니다.", fix)
+        return _result("M5", day, title, "warn", "연습 파일이라 실제 장비에서는 보정 화면에서 다시 만들어야 합니다.", fix)
     if not known:
         return _result("M5", day, title, "fail", "`setup`이 \"eye_to_hand\"도 \"eye_in_hand\"도 아닙니다. 어느 보정으로 만든 파일인지 알 수 없습니다(예전 1_save_home.py가 만든 파일일 수 있습니다).", fix)
     if not (isinstance(data.get("date"), str) and data["date"].strip()):
@@ -248,7 +248,7 @@ def m6(root: Path, real: bool) -> dict:
     if not (isinstance(limits.ip, str) and limits.ip.strip()):
         return _result("M6", day, title, "fail", "robot.json의 `ip`가 비어 있습니다.", fix)
     if _practice_fail(real, data):
-        return _result("M6", day, title, "fail", "연습 값입니다 (practice: true). 실습실 로봇의 파일이 아닙니다.", fix)
+        return _result("M6", day, title, "fail", "연습 값입니다 (practice: true). 실제 로봇의 파일이 아닙니다.", fix)
     return _ok("M6", day, title, f"load_limits 통과, ip {limits.ip}")
 
 
@@ -297,7 +297,7 @@ def m8(root: Path, real: bool) -> dict:
     if data is None:
         return _result("M8", day, title, "fail", err, fix)
     if _practice_fail(real, data):
-        return _result("M8", day, title, "fail", "연습 값입니다 (practice: true). 실습실에서 저장한 놓을 곳이 아닙니다.", fix)
+        return _result("M8", day, title, "fail", "연습 값입니다 (practice: true). 실제 장비에서 저장한 놓을 곳이 아닙니다.", fix)
     move_path = root / "D7/2_move_path.py"
     if not move_path.exists() or _has_blank(move_path):
         return _result("M8", day, title, "fail", "D7/2_move_path.py가 없거나 빈칸(____)이 남아 있습니다.", "D7 실습 2: 빈칸을 모두 채운다")
@@ -425,7 +425,7 @@ def m11(root: Path, real: bool) -> dict:
     except SystemExit as e:
         return _result("M11", day, title, "fail", f"작업 범위를 읽을 수 없습니다: {e}", "강사에게 `robot.json`을 받는다")
     if _practice_fail(real, grids):
-        return _result("M11", day, title, "fail", "연습 값입니다 (practice: true). 실습실에서 정한 격자가 아닙니다.", fix)
+        return _result("M11", day, title, "fail", "연습 값입니다 (practice: true). 실제 장비에서 정한 격자가 아닙니다.", fix)
     cases = _grid_cases(place, grids)
     if isinstance(cases, str):
         return _result("M11", day, title, "fail", cases, fix)
@@ -466,7 +466,7 @@ def _grip_floor_error(root: Path, robot: dict) -> str:
 
 def m12(root: Path, real: bool) -> dict:
     day, title = "D9", "그리퍼 길이·하강·손목 설정 (robot.json tool_offset_mm, pick_settings.json)"
-    fix = "강사와 실습실 그리퍼 값(GRIP_DEPTH_MM, 손목 범위, 턱 대칭)을 정해 `D9/pick_settings.json`에 적고 `practice`를 false로 바꾼다"
+    fix = "강사와 실제 그리퍼 값(GRIP_DEPTH_MM, 손목 범위, 턱 대칭)을 정해 `D9/pick_settings.json`에 적고 `practice`를 false로 바꾼다"
     if real:  # 펜던트 TCP가 0이라 그리퍼 길이를 robot.json에 넣지 않으면 플랜지를 손가락 끝 자리로 보내 그리퍼가 작업대에 부딪힌다
         robot, _ = _read_json(root / "D6/robot.json")
         offset = (robot or {}).get("tool_offset_mm")
@@ -482,11 +482,11 @@ def m12(root: Path, real: bool) -> dict:
     if data is None:
         return _result("M12", day, title, "fail", err, fix)
     if _practice_fail(real, data):
-        return _result("M12", day, title, "fail", "연습 값입니다 (practice: true). 실습실 그리퍼로 정한 값이 아닙니다.", fix)
+        return _result("M12", day, title, "fail", "연습 값입니다 (practice: true). 실제 그리퍼로 정한 값이 아닙니다.", fix)
     if real and data.get("GRIP_DEPTH_MM") is None:  # 그리퍼를 단 날에 없으면 손가락이 윗면 위 DOWN_MM에서 닫혀 허공을 집는다
         return _result("M12", day, title, "fail", "GRIP_DEPTH_MM(윗면 아래로 손가락 끝이 내려가는 깊이)이 없습니다.", fix)
     jaw_length = _constant(root / "D8/gripper_io.py", "JAW_LENGTH_MM")
-    if real and not (_is_num(jaw_length) and jaw_length > 0):  # 없으면 실습실 「경로」 단계가 윗면 아래로 내려가지 않고 멈춘다
+    if real and not (_is_num(jaw_length) and jaw_length > 0):  # 없으면 실제 장비 「경로」 단계가 윗면 아래로 내려가지 않고 멈춘다
         return _result("M12", day, title, "fail", "D8/gripper_io.py의 JAW_LENGTH_MM(벌린 턱 끝에서 턱 받침까지 mm)이 비어 있습니다.", "벌린 턱 끝에서 그 위로 가장 먼저 걸리는 곳(턱 받침이나 그리퍼 몸체 밑면)까지 자로 재어 D8 `gripper_io.py`의 `JAW_LENGTH_MM`에 넣는다")
     bad = next((msg for key, good, msg in SETTING_RULES if data.get(key) is not None and not good(data[key])), "")
     if bad:
@@ -499,7 +499,7 @@ CHECKS = (m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12)
 
 
 def run_all(root: Path, real: bool) -> list[dict]:
-    """M1~M12를 순서대로 점검한 결과. root는 code/ 폴더, real이면 실습실 모드."""
+    """M1~M12를 순서대로 점검한 결과. root는 code/ 폴더, real이면 실제 장비 모드."""
     return [check(Path(root), real) for check in CHECKS]
 
 
@@ -530,7 +530,7 @@ def main() -> None:
     real = "real" in sys.argv[1:]
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    print(f"준비 점검 — {'실습실' if real else '연습'} 모드")
+    print(f"준비 점검 — {'실제 장비' if real else '연습'} 모드")
     results = run_all(ROOT, real)
     for r in results:
         print(f"{r['id']:<4}{SYMBOLS[r['status']]:<8}{r['day']:<8}{r['title']}")

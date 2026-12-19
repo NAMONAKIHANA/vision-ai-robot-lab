@@ -2,7 +2,7 @@
 
   홈 포즈 → 1 물체 위 → 2 집는 높이 → 3 다시 물체 위 → 4 놓을 곳 위 → 5 놓는 높이 → 6 다시 놓을 곳 위 → 홈 포즈
 실행: python 2_move_path.py         연습 로봇 (화면 출력만. 아무것도 움직이지 않는다)
-      python 2_move_path.py real    실습실 로봇 HCR-3A (강사와 함께, 비상정지 버튼 옆에 한 사람)
+      python 2_move_path.py real    실제 로봇 HCR-3A (강사와 함께, 비상정지 버튼 옆에 한 사람)
       python 2_move_path.py nooffset      D6 보정(offset.json)을 빼고 간다. 보정 전후 비교용. real과 함께 쓸 수 있다
       python 2_move_path.py real measure  2번(집는 높이)에 도착하면 멈추고 Enter를 기다린다. 그 사이 끝단 바로 아래와 물체 중심 표시의 어긋남을 자로 잰다
       python 2_move_path.py as 원통       연습 전용. 물체 이름을 원통으로 보고 놓을 곳을 고른다(분류 연습). real에는 쓰지 못한다
@@ -38,14 +38,14 @@ OFFSET_PATH = D6_DIR / "offset.json"
 PLACE_PATH = Path("place.json")
 SAFE_Z_MM = 200.0  # 옮길 때 높이(끝단 Z, 베이스 기준). 작업대 위 가장 높은 물건 윗면 Z + DOWN_MM보다 높게.
 DOWN_MM = 20.0  # 내려갔을 때 물체 윗면에서 끝단까지. 오늘은 그리퍼가 없어 물체에 닿지 않게 둔다
-TRAVEL_MM_S = 20.0  # 옮길 때 높이에서 움직이는 속도. 조 설정 속도는 robot.json의 speed_max_mm_s 이하로 (실습실 상한 20 mm/s)
+TRAVEL_MM_S = 20.0  # 옮길 때 높이에서 움직이는 속도. 조 설정 속도는 robot.json의 speed_max_mm_s 이하로 (실제 장비 상한 20 mm/s)
 NEAR_MM_S = 20.0  # 물체 가까이에서 내려가고 올라오는 속도
 SAME_SPOT_MM = 50.0  # 물체와 놓을 곳이 이보다 가까우면 같은 자리로 본다
 OFFSET_LIMIT_MM = 20.0  # D6 보정의 크기(√(dx²+dy²))가 이보다 크면 단위나 부호를 잘못 넣은 것으로 보고 멈춘다
 LOG_PATH = Path("captures") / "path_log.csv"
 LOG_HEADER = "mode,object_x_mm,object_y_mm,reached,home_ok,expected_total_s,actual_total_s,t1_s,t2_s,t3_s,t4_s,t5_s,t6_s,place,offset_used,offset_dx_mm,offset_dy_mm"
 JAW_OFFSET_FROM_TOOL_X_DEG = 0.0  # 가정: 그리퍼 턱이 벌어지는 방향이 홈 포즈에서 도구 X축과 같다(0°). 그리퍼를 달면 실제 장착 각도로 고친다
-WRIST_RZ_RANGE_DEG = (-150.0, 150.0)  # 가정: 손목이 돌 수 있는 rz 범위. 실습실 값은 강사에게 확인한다. 밖이면 경고만 하고 멈추지 않는다
+WRIST_RZ_RANGE_DEG = (-150.0, 150.0)  # 가정: 손목이 돌 수 있는 rz 범위. 실제 장비 값은 강사에게 확인한다. 밖이면 경고만 하고 멈추지 않는다
 
 
 def read_json(path: Path, hint: str) -> dict:
@@ -237,7 +237,7 @@ def parse_args(argv: list[str]) -> tuple[bool, bool, str | None, bool]:
         elif word == "as" and rest:
             as_name = rest.pop(0)
         else:
-            raise SystemExit(f"'{' '.join(argv)}'는 쓸 수 없다. 연습은 인자 없이 python 2_move_path.py, 실습실은 real, 보정 없이는 nooffset, 2번에서 멈춰 자로 재려면 real measure, 연습에서 물체 이름을 바꾸려면 as 원통 처럼 쓴다(소문자 real, nooffset, measure, as만)")
+            raise SystemExit(f"'{' '.join(argv)}'는 쓸 수 없다. 연습은 인자 없이 python 2_move_path.py, 실제 장비는 real, 보정 없이는 nooffset, 2번에서 멈춰 자로 재려면 real measure, 연습에서 물체 이름을 바꾸려면 as 원통 처럼 쓴다(소문자 real, nooffset, measure, as만)")
     if real and as_name is not None:
         raise SystemExit("as는 연습 로봇에서만 쓴다. real은 D5가 본 물체 이름(base_target.json의 name)으로만 놓을 곳을 고른다.")
     if measure and not real:
@@ -246,7 +246,7 @@ def parse_args(argv: list[str]) -> tuple[bool, bool, str | None, bool]:
 
 
 def check_spots(real: bool, target: dict, place: dict, files: tuple) -> None:
-    """real이면 값 파일이 모두 실습실 값인지, 물체와 놓을 곳이 떨어져 있는지, 끝단 Z가 SAFE_Z_MM 아래인지 본다."""
+    """real이면 값 파일이 모두 실제 장비 값인지, 물체와 놓을 곳이 떨어져 있는지, 끝단 Z가 SAFE_Z_MM 아래인지 본다."""
     if real:
         for path, data in files:
             if data is not None and data.get("practice") is not False:
@@ -293,7 +293,7 @@ def main() -> None:
         if "_" * 4 in line and not line.lstrip().startswith("#"):
             raise SystemExit(f"2_move_path.py {no}번째 줄에 빈칸이 남아 있습니다. 빈칸(make_path, apply_offset, choose_place)을 채우고 다시 실행하세요.")
     raw = read_json(BASE_PATH, "D6 2_to_base.py를 먼저 실행하세요.")
-    place_all = read_json(PLACE_PATH, "연습이면 0_make_sample.py, 실습실이면 1_save_place.py를 먼저 실행하세요.")
+    place_all = read_json(PLACE_PATH, "연습이면 0_make_sample.py, 실제 장비면 1_save_place.py를 먼저 실행하세요.")
     if not ROBOT_PATH.exists():
         raise SystemExit("../D6/robot.json이 없습니다. D6 폴더에서 0_make_sample.py를 실행하거나 강사의 파일을 받으세요.")
     limits = robot_io.load_limits(ROBOT_PATH)
@@ -321,7 +321,7 @@ def main() -> None:
     home_ok = False  # 6번 뒤 홈 포즈 복귀까지 끝났는가. 완주는 홈 복귀까지다
     started = False  # 첫 이동을 시작했는가. 시작 전에 멈춘 실행(Enter를 받지 못함 등)은 로그에 남기지 않는다
     try:
-        robot = robot_io.connect(real, limits)  # 실습실이면 펜던트 브리지 스크립트가 접속할 때까지 기다린다
+        robot = robot_io.connect(real, limits)  # 실제 장비면 펜던트 브리지 스크립트가 접속할 때까지 기다린다
         where = "홈 포즈 확인"
         if real:
             input("위 경로를 확인했고, 비상정지 버튼 옆에 한 사람이 서 있고 로봇 주변이 비었으면 Enter > ")

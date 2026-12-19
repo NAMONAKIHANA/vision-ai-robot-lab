@@ -2,20 +2,20 @@
 
   홈 포즈 → 1 물체 위 → 2 집는 높이 [DO 켬] → 3 다시 물체 위 → 4 놓을 곳 위 → 5 놓는 높이 [DO 끔] → 6 다시 놓을 곳 위 → 홈 포즈
 실행: python 1_pick_place.py         연습 로봇과 연습 그리퍼 (화면 출력만. 아무것도 움직이지 않는다)
-      python 1_pick_place.py real    실습실 로봇 HCR-3A와 DO (강사와 함께, 비상정지 버튼 옆에 한 사람)
+      python 1_pick_place.py real    실제 로봇 HCR-3A와 DO (강사와 함께, 비상정지 버튼 옆에 한 사람)
 - 경로, 검사, 조 설정 4개(SAFE_Z_MM, DOWN_MM, TRAVEL_MM_S, NEAR_MM_S)는 D7 2_move_path.py를 그대로 쓴다
 - 사진은 로봇이 홈 포즈에 있을 때 찍으므로(카메라가 손목에 달려 있다) 홈 포즈에서 출발하고 6번 뒤 홈 포즈로 돌아온다(D7과 같다). 로봇이 홈이 아니면 홈으로 돌려놓고 멈춘다
 - 움직이기 전에 DO를 끈다. 지난 실행이 DO를 켠 채 멈췄을 수 있다
 - 집는 깊이(gripper_io.py의 GRIP_DEPTH_MM): 비어 있으면 D7처럼 2번·5번이 윗면 + DOWN_MM이라 턱이 물체 위에서 닫힌다(집지 않는다). 숫자면 2번·5번이 윗면 − 깊이다.
-  깊이가 물체 높이 − 5 mm보다 깊거나(작업대) JAW_LENGTH_MM 이상이면(턱 받침) 움직이기 전에 멈춘다. 실습실(real)은 JAW_LENGTH_MM을 재서 넣기 전에는 윗면 아래로 내려가지 않는다
-- 실습실(real)에서는 움직이기 전에 세 턱이 내려갈 자리가 비었는지 D5 장면 depth로 본다(grasp_check.py). 집는 높이보다 높은 것이 그 자리에 있으면 멈춘다. 연습은 건너뛴다.
+  깊이가 물체 높이 − 5 mm보다 깊거나(작업대) JAW_LENGTH_MM 이상이면(턱 받침) 움직이기 전에 멈춘다. 실제 장비(real)은 JAW_LENGTH_MM을 재서 넣기 전에는 윗면 아래로 내려가지 않는다
+- 실제 장비(real)에서는 움직이기 전에 세 턱이 내려갈 자리가 비었는지 D5 장면 depth로 본다(grasp_check.py). 집는 높이보다 높은 것이 그 자리에 있으면 멈춘다. 연습은 건너뛴다.
   턱이 닫히는 길에서 옆 물체에 먼저 닿거나 다 닫아도 물체에 닿지 않는 턱이 있어도 멈춘다.
   검사할 때마다 위에서 본 그림을 captures/grasp_check.png에 남긴다
 - 이동 중 멈추면 DO를 바꾸지 않는다. 그리퍼가 있으면 공중에서 물체를 떨어뜨리기 때문이다
 - D6 offset.json이 있으면 물체 X, Y에 더해 보정한다(D7 apply_offset). 적용 전·후 값을 화면에 내고 로그에 남긴다
 - place.json에 by_class가 있으면 물체 클래스 이름으로 놓을 곳을 고른다(D7 choose_place). 이름이 by_class에 없으면 단일 자리를 쓰고 경고한다
 - 실행마다 captures/pick_place_log.csv에 한 줄을 더한다: 물체·놓을 곳 자리, 보정 전 자리와 오프셋, 놓은 자리 이름, 예상 시간, DO를 켜고 끈 경유점 번호, 완주 여부
-- 실습실(real)에서는 프로그램이 직접 재서 같은 줄에 남긴다: 1번 구간, 이동 2~6번, DO 켜진 시간, 홈 복귀 시간(실측). 표의 예상은 거리 ÷ 속도라서 가감속과 홈 복귀, 1번 구간이 빠져 있다
+- 실제 장비(real)에서는 프로그램이 직접 재서 같은 줄에 남긴다: 1번 구간, 이동 2~6번, DO 켜진 시간, 홈 복귀 시간(실측). 표의 예상은 거리 ÷ 속도라서 가감속과 홈 복귀, 1번 구간이 빠져 있다
 - 연습 그리퍼는 DO를 바꾼 뒤 FAKE_CLOSE_S(gripper_io.py)보다 짧게 기다리면 경고한다. 로그의 wait_ok 열에 남는다
 필요: ../D7/2_move_path.py(빈칸 채운 것), ../D7/place.json, ../D6/robot_io.py, ../D6/robot.json, ../D6/base_target.json, 있으면 ../D6/offset.json
       real이면 ../D5/target.json과 그 안의 장면 depth·마스크, ../D6/intrinsics.json, ../D6/T_base_cam.json
@@ -68,7 +68,7 @@ def write_pick_log(row: dict) -> None:
 
 
 class Timing:
-    """이동과 DO 시각을 직접 재서 로그 열로 만든다. 연습 로봇은 바로 도착하므로 실습실(real)에서만 값을 남긴다."""
+    """이동과 DO 시각을 직접 재서 로그 열로 만든다. 연습 로봇은 바로 도착하므로 실제 장비(real)에서만 값을 남긴다."""
 
     def __init__(self) -> None:
         self.legs: list[float] = []  # 경유점 1~6번으로 가는 데 걸린 시간(s)
@@ -110,7 +110,7 @@ class Timing:
 
 
 def leg_line(n: int, name: str, leg_s: float, planned_s: float | None) -> str:
-    """실습실 이동 한 줄. 예상(거리 ÷ 속도)이 있으면 차이도 보인다."""
+    """실제 장비 이동 한 줄. 예상(거리 ÷ 속도)이 있으면 차이도 보인다."""
     plan = "" if planned_s is None else f" (예상 {planned_s:.1f} s, {leg_s - planned_s:+.1f} s)"
     return f"  {n} {name} 도착 {leg_s:.1f} s{plan}"
 
@@ -125,13 +125,13 @@ def wait_settled(gripper: gripper_io.Gripper) -> bool:
 
 
 def read_offset(real: bool) -> dict | None:
-    """D6가 잰 평균 오차 offset.json. 없으면 None(보정하지 않는다). 실습실 실행에 연습 offset은 쓰지 않는다."""
+    """D6가 잰 평균 오차 offset.json. 없으면 None(보정하지 않는다). 실제 장비 실행에 연습 offset은 쓰지 않는다."""
     if not OFFSET_PATH.exists():
         print("오프셋: ../D6/offset.json이 없어 보정하지 않는다")
         return None
     offset = move_path.read_json(OFFSET_PATH, "D6에서 오프셋을 다시 만드세요.")
     if real and offset.get("practice") is not False:
-        raise SystemExit("../D6/offset.json이 연습 값입니다. 실습실 로봇으로 D6에서 잰 offset.json으로 바꾸세요.")
+        raise SystemExit("../D6/offset.json이 연습 값입니다. 실제 로봇으로 D6에서 잰 offset.json으로 바꾸세요.")
     return offset
 
 
@@ -151,8 +151,8 @@ def lower_for_grip(path: list[tuple], raw: dict, target: dict, place: dict, real
         print(f"집는 깊이 없음: gripper_io.py의 GRIP_DEPTH_MM이 비어 있어 윗면 위 {move_path.DOWN_MM:g} mm에서 닫습니다. 물체를 집지 않습니다.")
         return path
     print(f"집는 깊이 {depth:g} mm: 2번과 5번에서 손가락 끝이 윗면 아래 {depth:g} mm까지 내려갑니다.")
-    if gripper_io.JAW_LENGTH_MM is None:  # 실습실 실행은 checked_depth가 이미 멈췄다
-        print("연습 실행: gripper_io.py의 JAW_LENGTH_MM이 비어 있어 턱 받침이 물체 윗면에 닿는지는 보지 않았습니다. 실습실 실행(real)은 이 값이 없으면 멈춥니다.")
+    if gripper_io.JAW_LENGTH_MM is None:  # 실제 장비 실행은 checked_depth가 이미 멈췄다
+        print("연습 실행: gripper_io.py의 JAW_LENGTH_MM이 비어 있어 턱 받침이 물체 윗면에 닿는지는 보지 않았습니다. 실제 장비 실행(real)은 이 값이 없으면 멈춥니다.")
     return grasp_check.lower_to_depth(path, {GRIP_AT: target["z_mm"], RELEASE_AT: place["z_mm"]}, depth)
 
 
@@ -161,7 +161,7 @@ def main() -> None:
         raise SystemExit("모드는 real만 쓴다. 연습은 인자 없이 실행하세요: python 1_pick_place.py")
     real = sys.argv[1:] == ["real"]
     target = move_path.read_json(move_path.BASE_PATH, "D6 2_to_base.py를 먼저 실행하세요.")
-    place = move_path.read_json(PLACE_PATH, "D7 폴더에서 0_make_sample.py(연습)나 1_save_place.py(실습실)를 먼저 실행하세요.")
+    place = move_path.read_json(PLACE_PATH, "D7 폴더에서 0_make_sample.py(연습)나 1_save_place.py(실제 장비)를 먼저 실행하세요.")
     if not move_path.ROBOT_PATH.exists():
         raise SystemExit("../D6/robot.json이 없습니다. D6 폴더에서 0_make_sample.py를 실행하거나 강사의 파일을 받으세요.")
     limits = robot_io.load_limits(move_path.ROBOT_PATH)
@@ -200,7 +200,7 @@ def main() -> None:
         jaw0_deg = grip.rotation_deg[2] + move_path.JAW_OFFSET_FROM_TOOL_X_DEG
         print(grasp_check.check(Path(".."), raw["x_mm"], raw["y_mm"], grip.z_mm, jaw0_deg, gripper_io.JAW_OPEN_DIAMETER_MM, gripper_io.JAW_THICK_MM, gripper_io.JAW_WIDTH_MM, gripper_io.JAW_CLOSED_DIAMETER_MM))
     else:
-        print("연습 실행: 집기 전 검사(세 턱이 내려갈 자리)는 건너뜁니다. 실습실 실행(real)에서만 D5 장면 depth로 봅니다.")
+        print("연습 실행: 집기 전 검사(세 턱이 내려갈 자리)는 건너뜁니다. 실제 장비 실행(real)에서만 D5 장면 depth로 봅니다.")
 
     seconds = [s for s in move_path.segment_seconds(path) if s is not None]  # 2~6번 예상 시간
     do_on_s = round(sum(seconds[1:4]) + gripper_io.GRIP_WAIT_S, 1)  # DO가 켜져 있을 예상 시간 = 3번+4번+5번 예상 + GRIP_WAIT_S
@@ -219,7 +219,7 @@ def main() -> None:
     started = False  # 첫 이동을 시작했는가. 시작 전에 멈춘 실행(경로 검사 실패 등)은 로그에 남기지 않는다
     where = "로봇 연결"  # 멈춘 곳을 알려 주는 말
     try:
-        robot = robot_io.connect(real, limits)  # 실습실이면 펜던트 브리지 스크립트가 접속할 때까지 기다린다
+        robot = robot_io.connect(real, limits)  # 실제 장비면 펜던트 브리지 스크립트가 접속할 때까지 기다린다
         where = "그리퍼 연결"
         gripper = gripper_io.connect_gripper(real, limits, robot)
         do_steps = {GRIP_AT: (gripper.grip, True), RELEASE_AT: (gripper.release, False)}  # 도착하면 부를 메서드, 부른 뒤 DO 상태

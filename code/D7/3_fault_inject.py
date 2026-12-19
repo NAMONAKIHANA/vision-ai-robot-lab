@@ -96,7 +96,7 @@ def note_for(fault: str, offset: dict, place: dict, name: str) -> str:
         spot = by_class[right]
         moved = math.hypot(spot["x_mm"] - place["x_mm"], spot["y_mm"] - place["y_mm"])
         if moved < 1.0:
-            return f"검사 통과. 「{right}」 자리가 공통 놓을 곳과 같아 경로는 그대로다(실습실에서는 클래스마다 다른 자리를 저장한다)"
+            return f"검사 통과. 「{right}」 자리가 공통 놓을 곳과 같아 경로는 그대로다(실제 장비에서는 클래스마다 다른 자리를 저장한다)"
         return (
             f"검사 통과. 「{name}」이 by_class에 없어 4~6번이 「{right}」 자리(X {spot['x_mm']:.1f}, Y {spot['y_mm']:.1f})에서 "
             f"공통 놓을 곳(X {place['x_mm']:.1f}, Y {place['y_mm']:.1f})으로 {moved:.0f} mm 옮겨 간다(경고 줄만 나온다)"

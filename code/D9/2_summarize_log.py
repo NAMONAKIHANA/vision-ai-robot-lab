@@ -4,7 +4,7 @@
       python 2_summarize_log.py ../D8/run_log.csv   D8 실행 기록 (시연 열이 없어 모드마다 따로)
 - 완주 = 2_run_all.py 결과가 「완주」인 회 (DO 켜고 끄는 순서는 D8에서 펜던트로 확인했다)
 - 시간은 결과가 「완주」인 회로 낸다. 멈춘 회는 뒤 단계 시간이 비어 있다
-- ../D8/run_log.csv를 주면 마지막에 우리 조 시간 어림도 보여 준다: 실습실 완주 줄 중 시각이 가장 이른 3회(D8 실습 3)로 한 회 평균, 연속 시연 1_demo.py의 DEMO_RUNS회 예상 시간, 가장 오래 걸린 단계
+- ../D8/run_log.csv를 주면 마지막에 우리 조 시간 어림도 보여 준다: 실제 장비 완주 줄 중 시각이 가장 이른 3회(D8 실습 3)로 한 회 평균, 연속 시연 1_demo.py의 DEMO_RUNS회 예상 시간, 가장 오래 걸린 단계
 - 결과는 captures/summary_<파일 이름>.json에도 저장한다. 실패 사례(failure_case)는 처음 멈춘 회이고, 멈춘 회가 없으면 가장 오래 걸린 회다. 정렬 변형은 따로 묶고 놓을 곳별 횟수(spots)를 더한다
 """
 
@@ -81,17 +81,17 @@ def summarize(name: str, rows: list[dict[str, str]]) -> dict:
 
 
 def estimate_demo_time(rows: list[dict[str, str]]) -> None:
-    """D8 실습실 완주 3회(시각이 가장 이른 3줄)의 평균으로 연속 시연 시간을 어림한다."""
-    real = sorted((r for r in rows if r["모드"] == "실습실" and r["결과"] == "완주"), key=lambda r: r["시각"])[:3]
+    """D8 실제 장비 완주 3회(시각이 가장 이른 3줄)의 평균으로 연속 시연 시간을 어림한다."""
+    real = sorted((r for r in rows if r["모드"] == "실제 장비" and r["결과"] == "완주"), key=lambda r: r["시각"])[:3]
     if len(real) < 3:
-        print("\n시간 어림: D8 실습실 완주 3회가 없어 내지 않습니다.")
+        print("\n시간 어림: D8 실제 장비 완주 3회가 없어 내지 않습니다.")
         return
     match = re.search(r"^DEMO_RUNS\s*=\s*(\d+)", Path("1_demo.py").read_text(encoding="utf-8"), re.MULTILINE)
     n = int(match.group(1)) if match else 5
     avg = {s: sum(float(r[f"{s}_s"]) for r in real) / 3 for s in STAGES}
     mean = sum(avg.values())
     slow = max(avg, key=avg.get)
-    print(f"\n시간 어림 (D8 실습실 완주 3회): 한 회 평균 {mean:.1f} s,  {n}회 예상 {mean * n:.1f} s,  가장 오래 걸린 단계 {slow} {avg[slow]:.1f} s ({avg[slow] / mean:.0%})")
+    print(f"\n시간 어림 (D8 실제 장비 완주 3회): 한 회 평균 {mean:.1f} s,  {n}회 예상 {mean * n:.1f} s,  가장 오래 걸린 단계 {slow} {avg[slow]:.1f} s ({avg[slow] / mean:.0%})")
 
 
 def main() -> None:

@@ -9,7 +9,7 @@
                                      model.pt 없이 D5 README의 target.json 예시를 저장해 쓰면 mask가 없으므로 높이로 그린 마스크를 쓴다)
 필요: ../D5/target.json과 그것이 가리키는 장면 depth·target_mask.png·floor_depth.tiff, intrinsics.json, T_base_cam.json
       연습이면 0_make_sample.py가 intrinsics.json과 T_base_cam.json을 만든다.
-      실습실이면 1_save_intrinsics.py가 intrinsics.json을 만들고, T_base_cam.json은 1_save_home.py real이 만든다(고정 카메라를 설치한 뒤에는 D9 앱 「카메라 보정」 탭).
+      실제 장비면 1_save_intrinsics.py가 intrinsics.json을 만들고, T_base_cam.json은 1_save_home.py real이 만든다(고정 카메라를 설치한 뒤에는 D9 앱 「카메라 보정」 탭).
 결과: base_target.json
       x_mm, y_mm: 마스크 점들의 베이스 X, Y 중앙값(물체 가운데)
       z_mm: 마스크 점들의 베이스 Z TOP_PCT 백분위(물체의 가장 높은 곳). 끝단은 이보다 위에 세운다
@@ -30,7 +30,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-PRACTICE_TARGET = len(sys.argv) > 1 and sys.argv[1] == "sample"  # D5 연습 장면의 target.json. 실습실 intrinsics.json, T_base_cam.json과 함께 써도 연습 결과로 남는다
+PRACTICE_TARGET = len(sys.argv) > 1 and sys.argv[1] == "sample"  # D5 연습 장면의 target.json. 실제 장비 intrinsics.json, T_base_cam.json과 함께 써도 연습 결과로 남는다
 TARGET_PATH = Path("../D5/captures/sample/target.json") if PRACTICE_TARGET else Path("../D5/target.json")
 INTRINSICS_PATH = Path("intrinsics.json")
 EXTRINSIC_PATH = Path("T_base_cam.json")
@@ -65,8 +65,8 @@ def load_extrinsic(path: Path = EXTRINSIC_PATH) -> tuple[np.ndarray, bool]:
 
     T_base_cam.json은 1_save_home.py real이 만든다(고정 카메라는 카메라 보정 결과. 연습 파일은 0_make_sample.py가 만든다). 파일 모양이 다르면 이 함수만 고친다.
     """
-    data = read_json(path, "연습이면 code/D6 폴더에서 python 0_make_sample.py를 실행하고, 실습실이면 eye_in_hand.json을 code/D6에 두고 python 1_save_home.py real로 T_base_cam.json을 만드세요(고정 카메라면 D9 앱 「카메라 보정」 탭).")
-    if data.get("practice") is not True and data.get("setup") not in ("eye_to_hand", "eye_in_hand"):  # 어느 보정으로 만들었는지 모르는 파일로 실습실 로봇을 움직이지 않게 막는다
+    data = read_json(path, "연습이면 code/D6 폴더에서 python 0_make_sample.py를 실행하고, 실제 장비면 eye_in_hand.json을 code/D6에 두고 python 1_save_home.py real로 T_base_cam.json을 만드세요(고정 카메라면 D9 앱 「카메라 보정」 탭).")
+    if data.get("practice") is not True and data.get("setup") not in ("eye_to_hand", "eye_in_hand"):  # 어느 보정으로 만들었는지 모르는 파일로 실제 로봇을 움직이지 않게 막는다
         raise SystemExit('T_base_cam.json에 보정 방식(setup)이 없습니다. 손목 카메라면 python 1_save_home.py real로 다시 만들고, 고정 카메라면 D9 앱 「카메라 보정」 탭에서 다시 저장하세요.')
     t = np.array(data.get("T_base_cam"), dtype=float)
     if t.shape != (4, 4) or not np.allclose(t[3], [0, 0, 0, 1]):
@@ -191,14 +191,14 @@ def append_log(result: dict) -> None:
 
 
 def show_check_moves() -> None:
-    """검산: base_log.csv의 실습실 값 마지막 세 줄에서 이어진 두 줄의 차이(옮긴 뒤 − 옮기기 전). 연습 파일 줄은 세지 않는다."""
+    """검산: base_log.csv의 실제 장비 값 마지막 세 줄에서 이어진 두 줄의 차이(옮긴 뒤 − 옮기기 전). 연습 파일 줄은 세지 않는다."""
     if not LOG_PATH.exists():
         return
     with LOG_PATH.open(encoding="utf-8", newline="") as f:
         rows = [r for r in csv.DictReader(f) if r["practice"] == "False"]
     if len(rows) < 3:
         return
-    print("검산(base_log.csv 실습실 값 마지막 세 줄: 옮기기 전, +X 50 mm, +Y 50 mm일 때)")
+    print("검산(base_log.csv 실제 장비 값 마지막 세 줄: 옮기기 전, +X 50 mm, +Y 50 mm일 때)")
     for name, a, b in (("+X로 옮김", rows[-3], rows[-2]), ("+Y로 옮김", rows[-2], rows[-1])):
         print(f"  {name}: ΔX {float(b['x_mm']) - float(a['x_mm']):+.1f} mm  ΔY {float(b['y_mm']) - float(a['y_mm']):+.1f} mm")
 
@@ -215,7 +215,7 @@ def main() -> None:
     practice = bool(practice_files)
     print(f"목표 물체: {target['name']}  u {target['u']}  v {target['v']}  Z {target['z_mm']} mm  사진 각도 {target.get('angle_deg')}°")
     if practice:
-        print(f"연습 파일로 계산합니다({', '.join(practice_files)}). 실습실 로봇에는 쓰지 않습니다.")
+        print(f"연습 파일로 계산합니다({', '.join(practice_files)}). 실제 로봇에는 쓰지 않습니다.")
 
     p_cam = pixel_to_camera(target["u"], target["v"], target["z_mm"], k)
     print(f"한 점 (D5 중심과 Z 중앙값) 카메라 좌표 (mm): X {p_cam[0]:7.1f}  Y {p_cam[1]:7.1f}  Z {p_cam[2]:7.1f}")

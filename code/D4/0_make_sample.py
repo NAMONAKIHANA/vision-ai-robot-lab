@@ -1,4 +1,4 @@
-"""D4 — 카메라와 D3 라벨 없이 학습까지 연습할 사진과 라벨을 만든다. 실제 카메라 영상이 아니다. 실습실 카메라(Mech-Eye NANO-GL, 높이 355 mm)에서 잰 값을 따라 만들었다.
+"""D4 — 카메라와 D3 라벨 없이 학습까지 연습할 사진과 라벨을 만든다. 실제 카메라 영상이 아니다. 실제 카메라(Mech-Eye NANO-GL, 높이 355 mm)에서 잰 값을 따라 만들었다.
 
 실행: cd code/D4 한 뒤 python 0_make_sample.py   (다른 폴더에서 실행하면 막는다)
 결과: sample/d3/ 폴더에 D3가 만드는 것과 같은 모양으로
@@ -7,7 +7,7 @@
 연습: python 1_export_dataset.py sample → python 2_train_maskrcnn.py sample → python 3_evaluate.py sample (모두 sample 폴더 안에만 쓴다. 실제 dataset, model.pt는 건드리지 않는다)
 - 연습이 끝나면 code/D4/sample 폴더만 지우면 된다.
 
-실습실에서 잰 모습을 따라 한 것 (D2 0_make_sample.py와 같은 값):
+실제 장비에서 잰 모습을 따라 한 것 (D2 0_make_sample.py와 같은 값):
 - 바닥 depth는 작업대 한쪽 끝에서 다른 쪽 끝까지 342~374 mm로 달라진다. depth 노이즈는 한 장마다 σ 0.02 mm, 센서 고정 무늬(±0.25 mm)는 바닥과 장면에 똑같이 들어 있어 빼면 사라진다.
 - 물체 오른쪽(+u)에는 depth가 빈 그림자 띠가 생기고, 폭은 물체 높이의 0.35배다. 가장자리는 번지지 않는다. 바닥에 작은 부스러기가 있다.
 

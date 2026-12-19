@@ -1,6 +1,6 @@
 """D6 실습 5 — 자로 잰 5회 ΔX, ΔY로 오차 파일 captures/mm_error.json과 보정값 offset.json을 만든다. D7 이후가 offset.json을 읽는다.
 
-실행: python 5_make_offset.py          submit.py의 ERROR_DX_MM, ERROR_DY_MM와 captures/move_log.csv의 실습실 이동 5회로 만든다
+실행: python 5_make_offset.py          submit.py의 ERROR_DX_MM, ERROR_DY_MM와 captures/move_log.csv의 실제 장비 이동 5회로 만든다
       python 5_make_offset.py sample   연습 값으로 만든다. 결과에 practice true가 붙는다
 ΔX, ΔY는 끝단 − 물체 중심이다. 평균이 +4.5 mm면 끝단이 +X 쪽으로 치우친 것이라 목표를 −4.5 mm 옮겨야 한다.
 결과: captures/mm_error.json (5회 각각의 거리, 평균, 최대), offset.json (dx_mm, dy_mm: 목표에 더할 값)
@@ -29,7 +29,7 @@ SAMPLE_DY = [2.3, 0.0, 1.2, -1.5, 1.2]
 
 
 def trial_moves() -> list[dict]:
-    """move_log.csv의 실습실 5회 측정 이동(kind가 trial이거나 비어 있는 줄)."""
+    """move_log.csv의 실제 장비 5회 측정 이동(kind가 trial이거나 비어 있는 줄)."""
     if not MOVE_LOG.exists():
         return []
     with MOVE_LOG.open(encoding="utf-8", newline="") as f:
@@ -44,7 +44,7 @@ def correction_mm(errors: list[float]) -> float:
 
 
 def trials(sample: bool) -> tuple[list[str], list[float], list[float]]:
-    """5회의 이름, ΔX, ΔY. 실습실이면 move_log.csv와 submit.py에서 읽는다."""
+    """5회의 이름, ΔX, ΔY. 실제 장비면 move_log.csv와 submit.py에서 읽는다."""
     if sample:
         return [f"연습 {i}번 (X {x:.0f}, Y {y:.0f})" for i, (x, y) in enumerate(SAMPLE_XY)], SAMPLE_DX, SAMPLE_DY
     moves = trial_moves()[-5:]

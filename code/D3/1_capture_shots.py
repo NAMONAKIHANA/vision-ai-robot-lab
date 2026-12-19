@@ -6,7 +6,7 @@ D1 5_capture_series.py처럼 번호를 붙여 저장하되 Enter를 누를 때�
 결과: captures/floor_depth.tiff (처음 한 번), captures/color_000.png, captures/depth_000.tiff, ...
 - 촬영은 조에서 노트북 한 대로만 한다. 노트북마다 찍으면 사진 번호가 겹친다.
 - 다시 실행하면 이어지는 번호로 찍는다.
-- 한 장을 찍는 데 약 7초 걸린다(실습실 측정 6.6초). 그동안 손이 작업대에 있으면 손이 contour로 잡힌다.
+- 한 장을 찍는 데 약 7초 걸린다(실제 장비 측정 6.6초). 그동안 손이 작업대에 있으면 손이 contour로 잡힌다.
 """
 
 from pathlib import Path

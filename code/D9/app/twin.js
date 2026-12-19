@@ -305,7 +305,7 @@ async function load() {
 async function readRobot() {
   const reply = await (await fetch("/api/test/robot", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })).json();
   if (!reply.ok) return show("fail", reply.reason);
-  if (model && data.real) setJoints(reply.joints_deg, "지금 자세");  // 실습실: 로봇이 준 관절값 그대로
+  if (model && data.real) setJoints(reply.joints_deg, "지금 자세");  // 실제 장비: 로봇이 준 관절값 그대로
   else placeTool(reply.tool_pose, "지금 자세");
   writeLegend(data);
   show("ok", "로봇 자세를 읽었습니다. 로봇은 움직이지 않았습니다.");

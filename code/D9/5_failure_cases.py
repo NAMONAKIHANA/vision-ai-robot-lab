@@ -1,10 +1,10 @@
 """D9 5_failure_cases — 시연 기록에서 실패 사례를 두 종류로 찾는다: 멈춘 회, 완주했지만 줄자 오차가 큰 회.
 
-실행: python 5_failure_cases.py          실습실: demo_log.csv의 가장 최근 실습실 기본 시연 + captures/mm_error.json
+실행: python 5_failure_cases.py          실제 장비: demo_log.csv의 가장 최근 실제 장비 기본 시연 + captures/mm_error.json
       python 5_failure_cases.py sample   연습: 연습 기본 시연 + captures/sample/mm_error.json (3_mm_error.py sample을 먼저)
 - 멈춘 회: 멈춘 단계 n의 원인은 n단계이거나 그 앞 단계일 수 있다. 의심 단계 번호를 적는다
 - 조용한 실패: 2_run_all.py는 「완주」인데 3_mm_error.py의 평면 오차가 기준(LIMIT_MM)을 넘은 회. 완주 k/N만 보면 놓친다
-- 기준 LIMIT_MM은 실습실이면 D6 submit.py의 PASS_LIMIT_MM(강사가 칠판에 적은 값)이다. 연습은 PASS_LIMIT_MM이 채워져 있어도 항상 DEFAULT_LIMIT_MM(10 mm)을 쓴다. 연습 줄자값(예시)은 이 기준으로 4번째 회만 조용한 실패가 된다
+- 기준 LIMIT_MM은 실제 장비면 D6 submit.py의 PASS_LIMIT_MM(강사가 칠판에 적은 값)이다. 연습은 PASS_LIMIT_MM이 채워져 있어도 항상 DEFAULT_LIMIT_MM(10 mm)을 쓴다. 연습 줄자값(예시)은 이 기준으로 4번째 회만 조용한 실패가 된다
 - 4_mm_chain.py를 먼저 실행했으면 오차 사슬에서 가장 큰 위치 단계를 의심 단계에 덧붙여 보여 준다
 - sample은 연습 시연이 모두 완주라 멈춘 회가 없다. 대신 ../D8/run_log.csv의 연습 줄 가운데 멈춘 회(D8 실습 4에서 일부러 망가뜨린 실행)로 의심 단계를 보여 주고 failure_cases.json의 d8_stopped에 넣는다
 결과: captures/failure_cases.json = {"limit_mm", "runs", "done", "accurate", "stopped": [...], "silent": [...], "cases": [실패 사례 2건]}
@@ -19,8 +19,8 @@ from pathlib import Path
 
 PRACTICE = "sample" in sys.argv[1:]
 CAP = Path("captures/sample") if PRACTICE else Path("captures")
-MODE = "연습" if PRACTICE else "실습실"
-DEFAULT_LIMIT_MM = 10.0  # 연습에서만 쓰는 기준. 실습실은 D6 PASS_LIMIT_MM을 쓴다
+MODE = "연습" if PRACTICE else "실제 장비"
+DEFAULT_LIMIT_MM = 10.0  # 연습에서만 쓰는 기준. 실제 장비는 D6 PASS_LIMIT_MM을 쓴다
 STAGES = ("촬영", "검출", "좌표변환", "모션+DO")
 
 
@@ -115,7 +115,7 @@ def main() -> None:
     for s in silent:
         print(f"  조용한 실패  {s['run']}회  완주했지만 평면 오차 {s['radial_mm']:.1f} mm (기준 {limit:g} mm)")
     if chain.get("largest_xy"):
-        mixed = "" if PRACTICE or not chain.get("practice_mixed") else " (연습 값이 섞여 있어 실습실 값이 아닐 수 있다)"
+        mixed = "" if PRACTICE or not chain.get("practice_mixed") else " (연습 값이 섞여 있어 실제 장비 값이 아닐 수 있다)"
         print(f"오차 사슬에서 위치 오차가 가장 큰 단계: {chain['largest_xy']} (4_mm_chain.py). 조용한 실패의 의심 단계 후보다.{mixed}")
     d8_stopped = d8_practice_stops() if PRACTICE else []
     if d8_stopped:

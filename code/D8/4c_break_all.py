@@ -3,7 +3,7 @@
 실행: python 4c_break_all.py     (연습 파일 노트북에서만. 2_run_all.py를 8번 돌려 1~2분쯤 걸린다. torch와 model.pt가 필요하다)
 - 순서: 정상 실행 → 멈추는 실패 3가지(TARGET = 9, T_base_cam 이름 바꾸기, 놓을 곳 Y = -400) → 멈추지 않는 실패 4가지 → 모두 되돌리고 정상 실행 한 번 더
 - 바꾸는 파일은 ../D5/2_pick_target.py, ../D6/T_base_cam.json, ../D6/offset.json, ../D7/place.json, 1_pick_place.py뿐이다. 실행마다 원래 내용으로 되돌린다(예외나 Ctrl+C로 끊겨도 finally에서)
-- `2_run_all.py real`(실습 4 표의 4행)은 하지 않는다. 연습 노트북에서 실습실 모드 줄을 run_log.csv에 남기고 카메라를 건드리기 때문이다
+- `2_run_all.py real`(실습 4 표의 4행)은 하지 않는다. 연습 노트북에서 실제 장비 모드 줄을 run_log.csv에 남기고 카메라를 건드리기 때문이다
 - 실행 중 run_log.csv, captures/pick_place_log.csv, ../D6/base_target.json, ../D6/captures/base_log.csv, ../D5/captures/sample의 파일이 바뀐다. 끝나면(끊겨도) 실행 전 내용으로 되돌려 submit.py 실습 4 항목을 채우지 않는다. 표는 실행 중 얻은 결과로만 낸다
 - 연습 파일(practice true)이 아니면 아무것도 바꾸지 않고 멈춘다. captures/break_all.csv에 표를 저장한다
 """

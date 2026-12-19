@@ -1,4 +1,4 @@
-"""D2 — 카메라 차례를 기다리는 동안 쓸 연습용 영상을 만든다. 실제 카메라 영상이 아니다. 실습실 카메라(Mech-Eye NANO-GL, 높이 355 mm)에서 잰 값을 따라 만들었다.
+"""D2 — 카메라 차례를 기다리는 동안 쓸 연습용 영상을 만든다. 실제 카메라 영상이 아니다. 실제 카메라(Mech-Eye NANO-GL, 높이 355 mm)에서 잰 값을 따라 만들었다.
 
 실행: cd code/D2 한 뒤 python 0_make_sample.py   (다른 폴더에서 실행하면 그 폴더에 captures가 따로 생기므로 막는다)
 결과: captures/sample/floor_depth.tiff, scene_color.png, scene_depth.tiff
@@ -6,7 +6,7 @@
       captures/sample/scenes/center_*, edge_* (가장 높은 물체 하나만 화면 가운데·가장자리에 놓은 연습 장면 2개. 3_find_objects.py center sample, edge sample이 읽는다)
 연습: python 2_height_map.py sample, python 3_find_objects.py sample, python 4_live_find.py sample (연습 결과도 captures/sample 폴더에 쓴다)
 - 연습 영상은 captures/sample 폴더에만 만든다. 1_capture_pair.py로 실제로 찍은 captures/floor_depth.tiff, scene_color.png, scene_depth.tiff는 건드리지 않는다. 실제로 찍은 뒤에 실행해도 된다.
-- 실습실에서 잰 모습을 따라 한 것: 바닥 depth는 작업대 한쪽 끝에서 다른 쪽 끝까지 342~374 mm로 달라진다. depth 노이즈는 한 장마다 σ 0.02 mm이고,
+- 실제 장비에서 잰 모습을 따라 한 것: 바닥 depth는 작업대 한쪽 끝에서 다른 쪽 끝까지 342~374 mm로 달라진다. depth 노이즈는 한 장마다 σ 0.02 mm이고,
   센서가 가진 고정 무늬(±0.25 mm)는 바닥 사진과 장면 사진에 똑같이 들어 있어 빼면 사라진다. 물체 오른쪽(+u)에는 depth가 빈 그림자 띠가 생기고, 폭은 물체 높이의 0.35배다.
 - 장면에는 물체 3개 말고도 얇은 카드(0.76 mm), 얇은 판(3.2 mm), 작은 부스러기와 낱개 튄 점이 있다. 물체가 아니다.
 - RULER_MM은 연습에서 「자로 잰 높이」로 쓰는 값이다. 만든 높이와 0.5 mm 안팎으로 일부러 다르다. 자는 눈금 0.5 mm로 읽으므로 사람이 잰 값은 이만큼 틀린다.

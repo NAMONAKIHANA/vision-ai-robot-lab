@@ -1,7 +1,7 @@
-"""D8 실습 3·5 — 실습실 실행마다 손으로 잰 DO 켜진 시간(s)을 예상 시간, 프로그램이 잰 시간과 나란히 captures/do_timing.csv에 저장한다.
+"""D8 실습 3·5 — 실제 장비 실행마다 손으로 잰 DO 켜진 시간(s)을 예상 시간, 프로그램이 잰 시간과 나란히 captures/do_timing.csv에 저장한다.
 
-실행: python 4_do_timing.py 25.9 25.5 25.8    실습실 완주 순서대로 잰 시간(s). 스톱워치나 I/O 화면 영상으로 DO가 켜진 때부터 꺼진 때까지 잰다
-- pick_place_log.csv에서 실습실 완주 줄을 처음부터 순서대로 값에 짝지운다. 값이 더 많으면 멈춘다
+실행: python 4_do_timing.py 25.9 25.5 25.8    실제 장비 완주 순서대로 잰 시간(s). 스톱워치나 I/O 화면 영상으로 DO가 켜진 때부터 꺼진 때까지 잰다
+- pick_place_log.csv에서 실제 장비 완주 줄을 처음부터 순서대로 값에 짝지운다. 값이 더 많으면 멈춘다
 - 실행할 때마다 do_timing.csv를 새로 쓴다. 값을 더 얻으면 앞의 값까지 모두 넣어 다시 실행한다
 - 프로그램이 잰 시간(actual_do_on_s)은 1_pick_place.py가 켜는 호출과 끄는 호출 사이를 시계로 잰 값이다. 같은 줄에 있으면 손으로 잰 값과 나란히 본다
 - 비율 = 잰 시간 ÷ 예상 시간(expected_do_on_s). 1보다 큰 만큼이 예상에 없던 가감속·기다림이다
@@ -21,15 +21,15 @@ def main() -> None:
     except ValueError:
         raise SystemExit("값은 숫자(s)만 쓴다. 예: python 4_do_timing.py 25.9 25.5 25.8") from None
     if not measured:
-        raise SystemExit("잰 시간(s)을 실습실 완주 순서대로 적으세요. 예: python 4_do_timing.py 25.9 25.5 25.8")
+        raise SystemExit("잰 시간(s)을 실제 장비 완주 순서대로 적으세요. 예: python 4_do_timing.py 25.9 25.5 25.8")
     if not all(0 < m < 120 for m in measured):
         raise SystemExit("잰 시간은 0보다 크고 120 s보다 짧아야 합니다. 단위가 초인지 보세요.")
     if not PICK_LOG.exists():
-        raise SystemExit("captures/pick_place_log.csv가 없습니다. 실습실 실행(python 2_run_all.py real)을 먼저 하세요.")
+        raise SystemExit("captures/pick_place_log.csv가 없습니다. 실제 장비 실행(python 2_run_all.py real)을 먼저 하세요.")
     with PICK_LOG.open(encoding="utf-8", newline="") as f:
         runs = [r for r in csv.DictReader(f) if r["mode"] == "real" and r["completed"] == "true"]
     if len(measured) > len(runs):
-        raise SystemExit(f"잰 값이 {len(measured)}개인데 실습실 완주 줄은 {len(runs)}개입니다.")
+        raise SystemExit(f"잰 값이 {len(measured)}개인데 실제 장비 완주 줄은 {len(runs)}개입니다.")
     OUT.parent.mkdir(exist_ok=True)
     rows = []
     for n, (r, m) in enumerate(zip(runs, measured), 1):

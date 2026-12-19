@@ -6,7 +6,7 @@
   3. 목표 X, Y, Z가 작업 범위(workspace_mm) 안인가
   4. 속도가 0보다 크고 상한(speed_max_mm_s) 이하인가
   5. 제한 시간(timeout_s) 안에 도착하는가. 넘으면 정지를 요청하고 SafetyError로 대기를 끝낸다
-     (실습실 로봇은 이동 중에 정지 명령을 받지 못한다. 이동 중 정지는 펜던트 비상정지로 한다)
+     (실제 로봇은 이동 중에 정지 명령을 받지 못한다. 이동 중 정지는 펜던트 비상정지로 한다)
 안전값은 robot.json에서 읽는다. 값이 하나라도 비어 있으면 움직이지 않는다.
 홈 포즈: 카메라는 로봇 손목에 달려 있다. 사진은 로봇이 늘 같은 자세(홈 포즈)에 있을 때 찍는다(고정 카메라를 설치한 뒤에는 팔이 화면에 들어오지 않게 비켜 선 자세). 관절값과 끝단 자세를
 robot.json의 home_joints_deg, home_tool_pose에 둔다(D6 1_save_home.py가 쓴다). move_home()은 저장한 관절값으로
@@ -15,7 +15,7 @@ robot.json의 home_joints_deg, home_tool_pose에 둔다(D6 1_save_home.py가 쓴
 tool_offset_mm(플랜지 → 손가락 끝, 도구 Z축 방향 mm, 없으면 0)를 move_to()가 더하고 빼므로, 경로와 안전 검사 2·3은 손가락 끝 기준이다.
 robot.tool_pose()와 home_tool_pose는 플랜지 자세 그대로다(보정 보드도 플랜지에 단다).
 - FakeRobot: 연습 로봇. 이동 명령을 화면에 출력만 하고 바로 도착한 것으로 본다
-- RealRobot: 실습실 HCR-3A. 실제 로봇 API를 부르는 곳은 이 클래스 하나뿐이다
+- RealRobot: 실제 HCR-3A. 실제 로봇 API를 부르는 곳은 이 클래스 하나뿐이다
 연습 robot.json(0_make_sample.py가 만든 것, "practice": true)으로는 RealRobot에 연결하지 않는다.
 """
 
@@ -37,7 +37,7 @@ ACCEL_MM_S2 = 200.0  # moveLinear 최대 가속도 (RODI 기본값 1000 mm/s²�
 STATUS_PORT = 8001  # HCR 컨트롤러가 상태를 JSON으로 계속 보내는 포트. 이 파일은 받기만 하고 아무것도 보내지 않는다
 STATUS_SEP = b"\x0c"  # 메시지 사이 구분 문자
 STATUS_STALE_S = 1.0  # 이 시간 동안 새 상태가 없으면 연결이 끊긴 것으로 본다 (정상일 때 초당 약 11번 온다)
-STATUS_WAIT_S = 1.0  # 새 상태가 늦으면 이만큼 더 기다린 뒤 멈춘다 (실습실에서 1 s 넘게 비는 일이 가끔 있었다)
+STATUS_WAIT_S = 1.0  # 새 상태가 늦으면 이만큼 더 기다린 뒤 멈춘다 (실제 장비에서 1 s 넘게 비는 일이 가끔 있었다)
 HOME_SPEED_DEG_S = 5.0  # 홈 포즈로 가는 관절 속도(°/s). 관절이 60° 돌면 약 13 s
 HOME_ACCEL_DEG_S2 = 10.0  # 홈 포즈로 가는 관절 가속도(°/s²)
 HOME_TOL_DEG = 0.5  # 관절 6개가 모두 저장한 홈 관절값과 이 안이면 홈 포즈로 본다
@@ -105,11 +105,11 @@ def _number(data: dict, key: str) -> float:
 def load_limits(path: Path = ROBOT_PATH) -> Limits:
     """robot.json을 읽는다. 없거나 값이 비어 있으면 멈춘다."""
     if not path.exists():
-        raise SystemExit("robot.json이 없습니다. 연습이면 0_make_sample.py를 실행하고, 실습실 로봇이면 강사의 파일을 받으세요.")
+        raise SystemExit("robot.json이 없습니다. 연습이면 0_make_sample.py를 실행하고, 실제 로봇이면 강사의 파일을 받으세요.")
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except json.JSONDecodeError:
-        raise SystemExit(f"{path.as_posix()}이 깨져 있습니다. 파일을 지운 뒤 연습이면 python 0_make_sample.py를 다시 실행하고, 실습실이면 python 1_save_home.py real을 다시 실행하세요.") from None
+        raise SystemExit(f"{path.as_posix()}이 깨져 있습니다. 파일을 지운 뒤 연습이면 python 0_make_sample.py를 다시 실행하고, 실제 장비면 python 1_save_home.py real을 다시 실행하세요.") from None
     box = data.get("workspace_mm") or {}
     workspace = []
     for axis in ("x", "y", "z"):
@@ -125,7 +125,7 @@ def load_limits(path: Path = ROBOT_PATH) -> Limits:
     home_joints, home_pose = _read_home(data)
     offset = data.get("tool_offset_mm", 0.0)
     if not (isinstance(offset, (int, float)) and not isinstance(offset, bool) and offset >= 0):
-        raise SystemExit("robot.json의 tool_offset_mm(플랜지에서 손가락 끝까지 mm)는 0 이상의 숫자여야 합니다. 연습 파일은 0, 실습실 파일은 robot_template.json의 값입니다.")
+        raise SystemExit("robot.json의 tool_offset_mm(플랜지에서 손가락 끝까지 mm)는 0 이상의 숫자여야 합니다. 연습 파일은 0, 실제 장비 파일은 robot_template.json의 값입니다.")
     limits = Limits(
         practice=data.get("practice") is True,
         ip=data.get("ip"),
@@ -231,7 +231,7 @@ def move_joints(robot: Robot, limits: Limits, joints_deg: tuple[float, ...], spe
 def at_home(robot: Robot, limits: Limits) -> bool:
     """관절 6개가 모두 저장한 홈 관절값과 HOME_TOL_DEG 안이면 True. 홈 포즈를 저장하지 않았으면 SafetyError."""
     if limits.home_joints_deg is None:
-        raise SafetyError("robot.json에 홈 포즈가 없습니다. D6 폴더에서 python 1_save_home.py(실습실이면 real)로 먼저 저장하세요.")
+        raise SafetyError("robot.json에 홈 포즈가 없습니다. D6 폴더에서 python 1_save_home.py(실제 장비면 real)로 먼저 저장하세요.")
     return all(abs(a - b) <= HOME_TOL_DEG for a, b in zip(robot.joints_deg(), limits.home_joints_deg))
 
 
@@ -320,7 +320,7 @@ class FakeRobot:
 
 
 class RealRobot:
-    """실습실 HCR-3A. 실제 로봇 API를 부르는 곳은 이 클래스뿐이다. 좌표 단위는 mm, 각도는 °다.
+    """실제 HCR-3A. 실제 로봇 API를 부르는 곳은 이 클래스뿐이다. 좌표 단위는 mm, 각도는 °다.
 
     상태 읽기(비상정지·충돌·현재 위치)는 컨트롤러 STATUS_PORT에서 받기만 한다.
     STATUS_PORT가 닫혀 있는 로봇은 현재 위치와 관절값을 브리지 스크립트(get_state)에서 읽는다. 이때는 비상정지·충돌 상태를
@@ -534,7 +534,7 @@ class RealRobot:
         )
 
     def start_joint_move(self, joints_deg: tuple[float, ...], speed_deg_s: float) -> None:
-        """관절 이동(브리지 move_joint). speed는 °/s, acceleration은 °/s²로 실습실에서 확인했다."""
+        """관절 이동(브리지 move_joint). speed는 °/s, acceleration은 °/s²로 실제 장비에서 확인했다."""
         self._require_bridge()
         if self._moving_id is not None:
             raise SafetyError("앞 이동이 끝나지 않았습니다.")
@@ -575,7 +575,7 @@ class RealRobot:
 
 def _check_real(limits: Limits) -> None:
     if limits.practice:
-        raise SystemExit("robot.json이 연습 파일입니다. code/D6 폴더에서 python 1_save_home.py real을 실행해 실습실 파일로 바꾸세요.")
+        raise SystemExit("robot.json이 연습 파일입니다. code/D6 폴더에서 python 1_save_home.py real을 실행해 실제 장비 파일로 바꾸세요.")
     if not limits.ip:
         raise SystemExit("robot.json의 ip가 비어 있습니다. 펜던트 SW Configuration → Network에 나오는 로봇 IP를 넣으세요.")
 
@@ -609,7 +609,7 @@ def _connect_failure(ip: str, error: OSError) -> str:
 
 
 def _open_real(limits: Limits, bridge: bool) -> "RealRobot":
-    """실습실 로봇에 연결하고 첫 상태가 올 때까지 기다린다. 못 하면 안내를 SystemExit으로 낸다(호출한 스크립트가 따로 잡지 않아도 한국어 안내만 나온다)."""
+    """실제 로봇에 연결하고 첫 상태가 올 때까지 기다린다. 못 하면 안내를 SystemExit으로 낸다(호출한 스크립트가 따로 잡지 않아도 한국어 안내만 나온다)."""
     try:
         robot = RealRobot(limits.ip, bridge)
         try:
@@ -623,16 +623,16 @@ def _open_real(limits: Limits, bridge: bool) -> "RealRobot":
 
 
 def connect(real: bool, limits: Limits) -> Robot:
-    """real이 아니면 연습 로봇. 연습 robot.json으로는 실습실 로봇에 연결하지 않는다."""
+    """real이 아니면 연습 로봇. 연습 robot.json으로는 실제 로봇에 연결하지 않는다."""
     if not real:
-        print("연습 로봇으로 실행합니다. 실습실 로봇은 움직이지 않습니다.")
+        print("연습 로봇으로 실행합니다. 실제 로봇은 움직이지 않습니다.")
         return FakeRobot(limits)
     _check_real(limits)
     return _open_real(limits, True)
 
 
 def read_now(real: bool, limits: Limits) -> tuple[Pose, tuple[float, ...]]:
-    """지금 끝단 자세와 관절값을 읽는다. 실습실 로봇은 상태 포트만 읽으므로 펜던트 스크립트가 필요 없고 움직이지 않는다."""
+    """지금 끝단 자세와 관절값을 읽는다. 실제 로봇은 상태 포트만 읽으므로 펜던트 스크립트가 필요 없고 움직이지 않는다."""
     if not real:
         robot = FakeRobot(limits)
         return robot.tool_pose(), robot.joints_deg()

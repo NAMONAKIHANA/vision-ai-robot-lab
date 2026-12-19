@@ -1,7 +1,7 @@
 """D9 시연 앱 — D1~D8 결과를 읽어 점검하고, 촬영 → 검출 → 경로 → 확인 → 동작으로 물체를 집어 옮긴다.
 
 실행: python 9_app.py            연습 모드 (연습 장면·연습 로봇·연습 그리퍼. 아무것도 움직이지 않는다)
-      python 9_app.py real       실습실 모드 (카메라, HCR-3A, 그리퍼. 강사와 함께)
+      python 9_app.py real       실제 장비 모드 (카메라, HCR-3A, 그리퍼. 강사와 함께)
       --port 8765                다른 포트로 연다
       --no-browser               브라우저를 자동으로 열지 않는다
 - 이 컴퓨터(127.0.0.1)에서만 열린다. 화면은 app/ 폴더, API는 /api/ 아래다
@@ -211,7 +211,7 @@ class App:
     # ---------- 촬영 → 검출 → 좌표 → 경로 ----------
 
     def _wait_pose_problem(self) -> str:
-        """실습실: 촬영 대기 자세(home_joints_deg)에서 벗어나 있으면 이유 한 줄. 상태 포트만 읽고 움직이지 않는다."""
+        """실제 장비: 촬영 대기 자세(home_joints_deg)에서 벗어나 있으면 이유 한 줄. 상태 포트만 읽고 움직이지 않는다."""
         if not self.real:
             return ""
         robot_io, limits = self._robot()
@@ -426,7 +426,7 @@ class App:
 
     def calib_save(self, body: dict) -> dict:
         if not self.real:
-            raise Reply("연습 모드의 보정은 모사 자세라 저장하지 않습니다. 실습실 모드(python 9_app.py real)에서 보정하세요.")
+            raise Reply("연습 모드의 보정은 모사 자세라 저장하지 않습니다. 실제 장비 모드(python 9_app.py real)에서 보정하세요.")
         if self.calib_result is None:
             raise Reply("「계산」을 먼저 누르세요. 저장하지 않았습니다.")
         if body.get("confirm") is not True:
@@ -449,7 +449,7 @@ class App:
         return {"ok": True, **readiness.grid_layout(self.root, grids), "practice_file": grids.get("practice") is True, "used": pick_engine.read_used(self.root)}
 
     def grid_save(self, body: dict) -> dict:
-        """화면의 칸 수·간격을 place_grid.json에 쓴다. 한 칸이라도 작업 범위 밖이면 쓰지 않는다. 실습실 모드에서 쓰면 practice: false."""
+        """화면의 칸 수·간격을 place_grid.json에 쓴다. 한 칸이라도 작업 범위 밖이면 쓰지 않는다. 실제 장비 모드에서 쓰면 practice: false."""
         by_class = body.get("by_class")
         if not (isinstance(by_class, dict) and by_class):
             raise Reply("격자 값이 비어 있습니다. 저장하지 않았습니다.")
@@ -662,7 +662,7 @@ def main() -> None:
         sys.stdout.reconfigure(encoding="utf-8")
     server = make_server(App(ROOT, real), port)
     url = f"http://{HOST}:{server.server_address[1]}/"
-    print(f"D9 시연 앱 — {'실습실' if real else '연습'} 모드: {url}  (끝내려면 이 창에서 Ctrl+C)")
+    print(f"D9 시연 앱 — {'실제 장비' if real else '연습'} 모드: {url}  (끝내려면 이 창에서 Ctrl+C)")
     if "--no-browser" not in args:
         webbrowser.open(url)
     try:

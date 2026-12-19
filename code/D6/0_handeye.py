@@ -9,9 +9,9 @@
 찍은 쌍의 6번 축 각도가 서로 다를수록 이 방향이 확실해진다. 홈 포즈의 6번 축 각도는 찍은 범위 안이어야 한다.
 
 실행: python 0_handeye.py          연습: 모사 쌍 12개로 계산만 해 본다. 파일을 쓰지 않는다
-      python 0_handeye.py real     실습실: Enter마다 한 쌍을 찍고, q로 끝내면 계산해 eye_in_hand.json을 저장한다. 로봇은 움직이지 않는다
+      python 0_handeye.py real     실제 장비: Enter마다 한 쌍을 찍고, q로 끝내면 계산해 eye_in_hand.json을 저장한다. 로봇은 움직이지 않는다
       python 0_handeye.py solve    handeye/에 있는 쌍으로 계산만 다시 한다(오차가 큰 쌍의 파일을 지운 뒤)
-필요: real은 robot.json의 ip, 실습실 카메라의 intrinsics.json(python 1_save_intrinsics.py),
+필요: real은 robot.json의 ip, 실제 카메라의 intrinsics.json(python 1_save_intrinsics.py),
       ../D9/calib_board.json {"type": "chessboard", "cols": 안쪽 모서리 수, "rows": 안쪽 모서리 수, "square_mm": 칸 한 변}
 결과: handeye/pair_NNN.json과 png, eye_in_hand.json (옛 파일은 eye_in_hand_<날짜시각>.json으로 남긴다)
 다음: python 1_save_home.py real이 이 파일로 T_base_cam.json을 만든다
@@ -58,7 +58,7 @@ def report(pairs: list[dict]) -> dict:
 def camera_matrix() -> np.ndarray:
     k = json.loads(INTRINSICS_PATH.read_text(encoding="utf-8")) if INTRINSICS_PATH.exists() else {}
     if k.get("practice") is not False or not all(isinstance(k.get(key), (int, float)) for key in ("fx", "fy", "cx", "cy")):
-        raise SystemExit("실습실 카메라의 intrinsics.json이 없습니다. python 1_save_intrinsics.py real을 먼저 실행하세요.")
+        raise SystemExit("실제 카메라의 intrinsics.json이 없습니다. python 1_save_intrinsics.py real을 먼저 실행하세요.")
     return np.array([[k["fx"], 0, k["cx"]], [0, k["fy"], k["cy"]], [0, 0, 1.0]])
 
 
@@ -108,7 +108,7 @@ def main() -> None:
     if not sys.argv[1:]:
         result = report(calib.synthetic_wrist_pairs(PRACTICE_T_FLANGE_CAM, PRACTICE_T_BASE_BOARD, 12, noise_mm=0.5, noise_deg=0.2, seed=0))
         off = np.linalg.norm(result["T_flange_cam"][:3, 3] - PRACTICE_T_FLANGE_CAM[:3, 3])
-        print(f"연습: 정답 카메라 위치와 {off:.2f} mm 차이. 파일은 쓰지 않았습니다. 실습실에서는 python 0_handeye.py real")
+        print(f"연습: 정답 카메라 위치와 {off:.2f} mm 차이. 파일은 쓰지 않았습니다. 실제 장비에서는 python 0_handeye.py real")
         return
     if sys.argv[1] == "real":
         shoot_pairs()

@@ -1,4 +1,4 @@
-"""D5 — 카메라 차례를 기다리는 동안 쓸 연습용 장면을 만든다. 실제 카메라 영상이 아니다. 실습실 카메라(Mech-Eye NANO-GL, 높이 355 mm)에서 잰 값을 따라 만들었다.
+"""D5 — 카메라 차례를 기다리는 동안 쓸 연습용 장면을 만든다. 실제 카메라 영상이 아니다. 실제 카메라(Mech-Eye NANO-GL, 높이 355 mm)에서 잰 값을 따라 만들었다.
 
 D3 연습 사진과 같은 물체 3종(상자, 원통, 판)을 종류마다 2개씩 떨어뜨려 섞어 놓은 장면 한 장을 만든다.
 D3 0_make_sample.py의 물체 모양·색을 쓴다(code/D5가 code/D3 옆에 있어야 한다).
@@ -10,7 +10,7 @@ D3 0_make_sample.py의 물체 모양·색을 쓴다(code/D5가 code/D3 옆에 �
 연습: python 2_pick_target.py sample → python 3_check_with_depth.py sample (연습 결과도 captures/sample 폴더 안에 쓴다. D6 python 2_to_base.py sample, D8 python 2_run_all.py 번호가 이 장면을 읽는다)
 - 연습 장면은 captures/sample 폴더에만 만든다. 1_capture_scene.py로 실제로 찍은 captures의 floor_depth.tiff, scene_color.png, scene_depth.tiff와 target.json, runs.csv는 건드리지 않는다. 실제로 찍은 뒤에 실행해도 된다.
 - 강사 확인은 captures 폴더의 파일과 code/D5의 결과 파일만 보므로 captures/sample은 제출물로 세지 않는다.
-- 실습실에서 잰 모습을 따라 한 것: 바닥 depth는 작업대 한쪽 끝에서 다른 쪽 끝까지 342~374 mm로 달라지고, depth 노이즈는 한 장마다 σ 0.02 mm이며,
+- 실제 장비에서 잰 모습을 따라 한 것: 바닥 depth는 작업대 한쪽 끝에서 다른 쪽 끝까지 342~374 mm로 달라지고, depth 노이즈는 한 장마다 σ 0.02 mm이며,
   물체 오른쪽(+u)에는 depth가 빈 그림자 띠가 생겨 폭이 물체 높이의 0.35배다. 장면 둘레에 depth가 빈 픽셀이 흩어져 있다.
 - 카메라가 물체 위 355 mm에서 내려다보므로 광축(사진 가운데)에서 먼 물체는 윗면이 바깥쪽으로 밀려 보이고 사진 가운데를 향한 옆면이 보인다. 이 연습 장면은
   그 모습을 그린다(옆면은 depth가 비고 컬러만 남는다). 계산으로 만든 모습이고 실측은 아니다.

@@ -2,7 +2,7 @@
 
 X = (u - cx) * Z / fx,  Y = (v - cy) * Z / fy  (D1 t09, D6 t01과 같은 식)
 내부 파라미터는 code/D5/intrinsics.json에서 읽는다. 없으면 ../D6/intrinsics.json을 읽는다.
-이 파일은 D6 python 1_save_intrinsics.py가 실습실 카메라에서 읽어 저장한다(D6 폴더에서 실행하면 D5가 그 파일을 읽는다. 복사하지 않아도 된다).
+이 파일은 D6 python 1_save_intrinsics.py가 실제 카메라에서 읽어 저장한다(D6 폴더에서 실행하면 D5가 그 파일을 읽는다. 복사하지 않아도 된다).
 연습은 연습 값(fx = fy = 1811.6 px는 NANO-GL 실측 초점거리, cx = 640, cy = 512는 사진 가운데로 가정한 값)을 쓴다.
 """
 
@@ -22,7 +22,7 @@ def load_k(practice: bool) -> dict:
         raise SystemExit("intrinsics.json이 없습니다. code/D6에서 python 1_save_intrinsics.py를 실행하세요. D5는 ../D6/intrinsics.json을 읽습니다.")
     data = json.loads(path.read_text(encoding="utf-8"))
     if data.get("practice") is True:
-        raise SystemExit(f"{path.as_posix()}는 연습 값입니다. 실습실 카메라에서 읽은 intrinsics.json을 쓰세요.")
+        raise SystemExit(f"{path.as_posix()}는 연습 값입니다. 실제 카메라에서 읽은 intrinsics.json을 쓰세요.")
     if any(not data.get(key, 0) > 0 for key in PRACTICE_K):
         raise SystemExit(f"{path.as_posix()}의 fx, fy, cx, cy가 비어 있거나 0 이하입니다.")
     return {key: float(data[key]) for key in PRACTICE_K}

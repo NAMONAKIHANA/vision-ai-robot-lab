@@ -19,7 +19,7 @@ PLACE_PATH = Path("../D7/place.json")
 OFFSET_PATH = Path("../D6/offset.json")
 TARGET_FILE = Path("../D5/2_pick_target.py")
 STAGES = ("촬영", "검출", "좌표변환", "모션+DO")
-PRACTICE4_START = "15:00"  # 시간표의 실습 4 시작 시각. 실습실 줄을 실습 3 / 실습 5로 나누는 데만 쓴다
+PRACTICE4_START = "15:00"  # 시간표의 실습 4 시작 시각. 실제 장비 줄을 실습 3 / 실습 5로 나누는 데만 쓴다
 PRACTICE5_START = "16:05"  # 시간표가 바뀌면 이 두 값을 고친다 (2_run_all.py 맨 위 값과 같다)
 CLASS_B = "원통"  # 3_sort_spots.py의 두 번째 클래스 이름
 SAME_SPOT_CHECK_MM = 60  # 실습 4 실물 측정: 놓을 곳과 이만큼 떨어진 물체는 완주한다
@@ -115,14 +115,14 @@ def split_pick(pick):
 
 def lab1(practice):
     print("실습 1. 연습 그리퍼로 실행하고 DO 줄 자리 찾기")
-    check("captures/pick_place_log.csv의 연습 완주 줄", bool(practice), "" if practice else "python 1_pick_place.py (인자 없이 연습)를 실행한다. 실습실(real) 줄은 세지 않는다")
+    check("captures/pick_place_log.csv의 연습 완주 줄", bool(practice), "" if practice else "python 1_pick_place.py (인자 없이 연습)를 실행한다. 실제 장비(real) 줄은 세지 않는다")
     base = [r for r in practice if at(r, "do_on_waypoint") == 2 and at(r, "do_off_waypoint") == 5 and r.get("wait_ok") == "true"]
     detail = f"2번 Z {at(base[0], 'grip_z_mm')} mm, DO 켜져 있을 예상 {at(base[0], 'expected_do_on_s')} s" if base else "DO 켬 2번·끔 5번, wait_ok true인 연습 줄이 없다. GRIP_AT = 2, RELEASE_AT = 5, GRIP_WAIT_S = 0.5 그대로 python 1_pick_place.py를 실행한다"
     check("DO를 2번에서 켜고 5번에서 끈 연습 줄", bool(base), detail)
     lab1_offset(practice)
     check("GRIP_AT = 1로 실행한 줄 (do_on_waypoint 1)", any(at(r, "do_on_waypoint") == 1 for r in practice), how="1_pick_place.py 맨 위 GRIP_AT를 1로 바꿔 python 1_pick_place.py를 실행한다. 끝나면 2로 되돌린다")
     slow = [r for r in practice if r.get("wait_ok") == "false" and at(r, "grip_wait_s") == 0.2]
-    check("GRIP_WAIT_S = 0.2로 실행한 줄 (wait_ok false)", bool(slow), how="gripper_io.py 맨 위 GRIP_WAIT_S를 0.2로 바꿔 python 1_pick_place.py를 실행한다. 끝나면 연습 값 0.5로 되돌린다. 실습 3 전에 실습실 값 1.3으로 바꾼다")
+    check("GRIP_WAIT_S = 0.2로 실행한 줄 (wait_ok false)", bool(slow), how="gripper_io.py 맨 위 GRIP_WAIT_S를 0.2로 바꿔 python 1_pick_place.py를 실행한다. 끝나면 연습 값 0.5로 되돌린다. 실습 3 전에 실제 장비 값 1.3으로 바꾼다")
     lab1_restored()
 
 
@@ -150,7 +150,7 @@ def lab2(log, practice, place):
     last = {r.get("장면"): r for r in log if r.get("모드") == "연습" and r.get("결과") == "완주"}
     rows = [last[s] for s in "01234" if s in last]
     lack = [s for s in "01234" if s not in last]
-    detail = f"없는 장면: {', '.join(lack)}. python 2_run_all.py {lack[0]}처럼 장면 번호를 붙여 실행한다. 실습실(real) 줄은 세지 않는다" if lack else ""
+    detail = f"없는 장면: {', '.join(lack)}. python 2_run_all.py {lack[0]}처럼 장면 번호를 붙여 실행한다. 실제 장비(real) 줄은 세지 않는다" if lack else ""
     check("run_log.csv에 연습 장면 0~4 완주 줄 5개", not lack, detail)
     ok = not lack and times_ok(rows)
     if ok:
@@ -175,11 +175,11 @@ def lab2_sort(practice, spots):
 
 def lab3(log, real, place):
     print("실습 3. 강사와 함께 실제 장비로 3회 완주")
-    runs = [r for r in log if r.get("모드") == "실습실" and r.get("결과") == "완주" and hhmm(r, "시각") < PRACTICE4_START]
+    runs = [r for r in log if r.get("모드") == "실제 장비" and r.get("결과") == "완주" and hhmm(r, "시각") < PRACTICE4_START]
     detail = "" if len(runs) >= 3 else f"연습 줄은 세지 않는다. 강사와 함께 python 2_run_all.py real을 실행한다. 지금 {len(runs)}회"
-    check("run_log.csv에 실습실 완주 3회 이상", len(runs) >= 3, detail)
+    check("run_log.csv에 실제 장비 완주 3회 이상", len(runs) >= 3, detail)
     first = [r for r in real if hhmm(r, "time") < PRACTICE4_START]
-    check("pick_place_log.csv에 실습실 완주 줄 3개 이상", len(first) >= 3, "" if len(first) >= 3 else f"연습 줄은 세지 않는다. python 2_run_all.py real로 실습실 실행을 한다. 지금 {len(first)}개")
+    check("pick_place_log.csv에 실제 장비 완주 줄 3개 이상", len(first) >= 3, "" if len(first) >= 3 else f"연습 줄은 세지 않는다. python 2_run_all.py real로 실제 장비 실행을 한다. 지금 {len(first)}개")
     lab3_do(first)
     for n in (1, 2, 3):
         check(f"captures/io_screen_{n}.jpg (I/O 화면에서 DO가 켜진 사진, png도 가능)", image_exists(CAP / f"io_screen_{n}"), how="펜던트 I/O 화면에서 DO가 켜졌을 때 사진을 찍어 이 이름으로 저장한다")
@@ -191,7 +191,7 @@ def lab3_do(first):
     three = first[:3]
     ok = len(three) == 3 and all(at(r, "do_on_waypoint") == 2 and at(r, "do_off_waypoint") == 5 for r in three)
     got = ", ".join(f"켬 {r.get('do_on_waypoint')}번 끔 {r.get('do_off_waypoint')}번" for r in three)
-    check("처음 3회 모두 DO를 2번에서 켜고 5번에서 끔", ok, got if three else "실습실 완주 줄이 먼저 필요하다", fail="범위 밖" if three else "없음")
+    check("처음 3회 모두 DO를 2번에서 켜고 5번에서 끔", ok, got if three else "실제 장비 완주 줄이 먼저 필요하다", fail="범위 밖" if three else "없음")
 
 
 def lab3_timing():
@@ -201,16 +201,16 @@ def lab3_timing():
         ratios = [float(r["ratio"]) for r in rows if num(r.get("ratio")) is not None]
         detail = f"{len(rows)}회" + (f", 손÷예상 평균 {sum(ratios) / len(ratios):.3f}" if ratios else "")
     else:
-        detail = "회마다 스톱워치로 잰 시간(s)을 실습실 완주 순서대로 python 4_do_timing.py 35.6 35.2 35.5 처럼 넣는다 (숫자는 예시)" if len(rows) < 3 else "measured_s에 숫자가 아닌 값이 있다. python 4_do_timing.py를 다시 실행한다"
+        detail = "회마다 스톱워치로 잰 시간(s)을 실제 장비 완주 순서대로 python 4_do_timing.py 35.6 35.2 35.5 처럼 넣는다 (숫자는 예시)" if len(rows) < 3 else "measured_s에 숫자가 아닌 값이 있다. python 4_do_timing.py를 다시 실행한다"
     check("captures/do_timing.csv에 손으로 잰 DO 켜진 시간 3회 이상", ok, detail, fail="없음" if len(rows) < 3 else "범위 밖")
 
 
 def lab3_sort(real, place):
     spots = spots_of(place)
-    check("../D7/place.json에 by_class 두 자리 (실습실 값)", len(spots) >= 2, f"by_class: {', '.join(spots)}" if len(spots) >= 2 else "실습실 노트북에서 python 3_sort_spots.py를 실행한다. 강사가 두 번째 자리가 비어 있는지 본다")
+    check("../D7/place.json에 by_class 두 자리 (실제 장비 값)", len(spots) >= 2, f"by_class: {', '.join(spots)}" if len(spots) >= 2 else "실습실 노트북에서 python 3_sort_spots.py를 실행한다. 강사가 두 번째 자리가 비어 있는지 본다")
     named = [r for r in real if r.get("place_spot") == CLASS_B]
     detail = f"place_spot {named[-1].get('place_spot')}" if named else f"D5 TARGET을 {CLASS_B} 번호로 바꿔 python 2_run_all.py real을 실행한다. 연습 줄은 세지 않는다. 끝나면 TARGET을 되돌린다"
-    check(f"분류 미션: {CLASS_B} 자리로 간 실습실 완주 줄", bool(named), detail)
+    check(f"분류 미션: {CLASS_B} 자리로 간 실제 장비 완주 줄", bool(named), detail)
 
 
 def stage_stops(log, mode, stage):
@@ -221,7 +221,7 @@ def lab4(log, practice):
     print("실습 4. 일부러 망가뜨리고 멈춘 단계 찾기")
     ask = {"2단계": "D5 2_pick_target.py의 TARGET = 9로 바꿔 python 2_run_all.py를 실행한다", "3단계": "D6 T_base_cam.json 이름을 바꿔 python 2_run_all.py를 실행한다", "4단계": "D7 place.json의 y_mm = -400으로 바꿔 python 2_run_all.py를 실행한다"}
     for stage, how in ask.items():
-        check(f"run_log.csv에 연습 {stage} 멈춤 줄", bool(stage_stops(log, "연습", stage)), how=f"{how}. 실습실(real) 줄은 세지 않는다. 끝나면 되돌린다")
+        check(f"run_log.csv에 연습 {stage} 멈춤 줄", bool(stage_stops(log, "연습", stage)), how=f"{how}. 실제 장비(real) 줄은 세지 않는다. 끝나면 되돌린다")
     same = [r for r in stage_stops(log, "연습", "4단계") if "같은 자리" in (r.get("멈춘 이유") or "")]
     check("run_log.csv에 「같은 자리」로 멈춘 줄 (거리 30 mm)", bool(same), how="place.json x_mm를 물체 X − 30, y_mm를 물체 Y로 바꿔 python 2_run_all.py n을 실행한다")
     near = [r for r in practice if None not in (at(r, "object_x_mm"), at(r, "place_x_mm")) and abs(math.dist((at(r, "object_x_mm"), at(r, "object_y_mm")), (at(r, "place_x_mm"), at(r, "place_y_mm"))) - SAME_SPOT_CHECK_MM) < 1.0]
@@ -260,7 +260,7 @@ def lab4_restored(practice):
     y = num(place.get("y_mm"))
     check("되돌림: D7 place.json y_mm가 -400이 아님", y is not None and y != -400, f"지금 y_mm {y:g}" if y is not None else "", fail="범위 밖" if y == -400 else "없음", how="D7 폴더에서 python 0_make_sample.py를 실행해 되돌린다")
     restored = place.get("practice") is not True or (place.get("x_mm"), place.get("y_mm")) == (400.0, 200.0)
-    check("되돌림: D7 place.json이 연습 값 (X 400.0, Y 200.0)", bool(place) and restored, f"지금 X {place.get('x_mm')}, Y {place.get('y_mm')}", fail="범위 밖" if place else "없음", how="D7 폴더에서 python 0_make_sample.py를 실행한다 (실습실 값 파일이면 강사가 만든 사본으로 되돌린다)")
+    check("되돌림: D7 place.json이 연습 값 (X 400.0, Y 200.0)", bool(place) and restored, f"지금 X {place.get('x_mm')}, Y {place.get('y_mm')}", fail="범위 밖" if place else "없음", how="D7 폴더에서 python 0_make_sample.py를 실행한다 (실제 장비 값 파일이면 강사가 만든 사본으로 되돌린다)")
     lab4_offset_restored(practice)
     check("되돌림: place.json by_class 두 자리", len(spots_of(place)) >= 2, how="python 3_sort_spots.py를 다시 실행한다")
 
@@ -275,11 +275,11 @@ def lab4_offset_restored(practice):
 
 
 def lab5_real(log):
-    real = [r for r in log if r.get("모드") == "실습실" and not PRACTICE4_START <= hhmm(r, "시각") < PRACTICE5_START]
+    real = [r for r in log if r.get("모드") == "실제 장비" and not PRACTICE4_START <= hhmm(r, "시각") < PRACTICE5_START]
     stops = [r for r in real if r.get("결과") != "완주"]
     names = "".join(f" / {hhmm(r, '시각')} {r.get('결과')}" for r in stops)
     done = len(real) - len(stops)
-    check("run_log.csv에 실습실 줄", bool(real), f"완주 {done}회, 멈춤 {len(stops)}회{names}" if real else "python 2_run_all.py real 을 먼저 실행한다 (실습 3). 연습 줄은 세지 않는다")
+    check("run_log.csv에 실제 장비 줄", bool(real), f"완주 {done}회, 멈춤 {len(stops)}회{names}" if real else "python 2_run_all.py real 을 먼저 실행한다 (실습 3). 연습 줄은 세지 않는다")
     rerun = [r for r in real if r.get("결과") == "완주" and hhmm(r, "시각") >= PRACTICE5_START]
     check(f"실습 5의 real 재실행 완주 줄 (시각 {PRACTICE5_START} 이후)", bool(rerun), how="고친 뒤 python 2_run_all.py real을 한 번 더 실행한다. 경로 표를 읽고 비상정지 옆 사람을 확인한 뒤 Enter")
 

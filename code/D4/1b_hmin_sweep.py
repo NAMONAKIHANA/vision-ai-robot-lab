@@ -4,7 +4,7 @@
 연습: python 1b_hmin_sweep.py sample
 화면: H_MIN마다 맞는 사진 수와 안 맞는 사진 이름. 모든 사진이 맞는 H_MIN 범위와 지금 D3 값.
 결과: hmin_sweep.csv (H_MIN, 맞는 사진 수, 전체 사진 수, 안 맞는 사진). D2에서 바닥 노이즈를 쟀으면(../D2/captures/height_summary.json) 그 값도 보여 준다.
-H_MIN이 너무 작으면 바닥의 잡음이 contour로 잡히고(실습실 카메라는 노이즈가 작아 0.1 mm 안팎부터), 너무 크면 가장 낮은 물체(예: 판)가 사라진다. 두 경우 모두 contour 수가 라벨과 어긋난다.
+H_MIN이 너무 작으면 바닥의 잡음이 contour로 잡히고(실제 카메라는 노이즈가 작아 0.1 mm 안팎부터), 너무 크면 가장 낮은 물체(예: 판)가 사라진다. 두 경우 모두 contour 수가 라벨과 어긋난다.
 """
 
 import csv

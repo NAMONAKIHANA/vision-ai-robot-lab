@@ -1,9 +1,9 @@
 """D9 실습 1, 3 — 연속 시연. ../D8/2_run_all.py를 DEMO_RUNS번 이어서 실행하고, 회마다 demo_log.csv에 한 줄을 남긴다.
 
 실행: python 1_demo.py              연습. 장면 5번부터 DEMO_RUNS개 (D8에서 쓰지 않은 배치. 회마다 물체 자리가 다르다)
-      python 1_demo.py real         실습실 카메라와 로봇 HCR-3A (강사와 함께, 비상정지 버튼 옆에 한 사람)
+      python 1_demo.py real         실제 카메라와 로봇 HCR-3A (강사와 함께, 비상정지 버튼 옆에 한 사람)
       python 1_demo.py sort         연습 정렬 변형. SORT_RUNS회, 클래스마다 놓을 곳이 다르다 (D7 place.json의 by_class)
-      python 1_demo.py real sort    실습실 정렬 변형
+      python 1_demo.py real sort    실제 장비 정렬 변형
 연속 시연 규칙
 - 회 사이에는 물체 자리만 바꾼다. 코드와 설정 파일은 고치지 않는다
 - 로봇은 매 회 홈 포즈로 돌아와 다음 회를 홈 포즈에서 촬영한다. 회 사이에 로봇 자세는 건드리지 않는다
@@ -57,7 +57,7 @@ def check_d8() -> None:
 
 def read_place() -> dict:
     if not PLACE_PATH.exists():
-        raise SystemExit("../D7/place.json이 없습니다. 연습이면 D7 폴더에서 python 0_make_sample.py, 실습실이면 1_save_place.py를 먼저 실행하세요.")
+        raise SystemExit("../D7/place.json이 없습니다. 연습이면 D7 폴더에서 python 0_make_sample.py, 실제 장비면 1_save_place.py를 먼저 실행하세요.")
     return json.loads(PLACE_PATH.read_text(encoding="utf-8"))
 
 
@@ -108,7 +108,7 @@ def write_demo(header: list[str], row: list[str], extra: list[str]) -> None:
 def main() -> None:
     arg = sys.argv[1:]
     if arg not in ([], ["real"], ["sort"], ["real", "sort"]):
-        raise SystemExit("python 1_demo.py (연습), python 1_demo.py real (실습실), 뒤에 sort를 붙이면 정렬 변형입니다.")
+        raise SystemExit("python 1_demo.py (연습), python 1_demo.py real (실제 장비), 뒤에 sort를 붙이면 정렬 변형입니다.")
     real = "real" in arg
     sort = "sort" in arg
     variant = "정렬" if sort else "기본"
@@ -119,7 +119,7 @@ def main() -> None:
         place = read_place()
         check_sort(place)
     demo = datetime.now().strftime("%Y-%m-%d %H:%M")
-    print(f"연속 시연 {demo}  {'실습실' if real else '연습'} {variant} {runs}회. 회 사이에는 물체 자리만 바꿉니다.")
+    print(f"연속 시연 {demo}  {'실제 장비' if real else '연습'} {variant} {runs}회. 회 사이에는 물체 자리만 바꿉니다.")
     if sort:
         print("정렬 변형: 회마다 D5 2_pick_target.py의 TARGET을 앞 회와 다른 클래스 번호로 바꾼다. 클래스 이름별 놓을 곳: " + ", ".join(place["by_class"]))
 

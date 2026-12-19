@@ -12,11 +12,11 @@
   하나라도 풀리지 않으면 경로를 만들지 않는다. 모델 기준이라 실물과 다를 수 있다
   jaw_symmetry_deg: 2지 그리퍼 180(D7 그대로), 3지 120. D7 fold_jaw_turn은 180° 고정이라, plan 동안 모듈의 fold_jaw_turn을 같은 식에 N°를 넣은 함수로 바꿔 끼운다
   GRIP_DEPTH_MM: 있으면 2번(집는 높이)·5번(놓는 높이)을 윗면 + DOWN_MM 대신 윗면 − GRIP_DEPTH_MM(손가락 끝)으로 바꾼다. D7은 그리퍼가 없는 날이라 고치지 않는다
-    깊이 검사(작업대, 턱 받침)와 내리는 식은 D8 grasp_check.py의 checked_depth, lower_to_depth다. 실습실 plan은 D8 gripper_io.py의 JAW_LENGTH_MM이 비어 있으면 멈춘다
-- 집기 전 검사: 실습실 plan은 D8 grasp_check.py로 세 턱이 내려갈 자리가 비었는지 D5 장면 depth에서 본다. 걸리면 경로를 만들지 않는다. 연습 plan은 건너뛴다
+    깊이 검사(작업대, 턱 받침)와 내리는 식은 D8 grasp_check.py의 checked_depth, lower_to_depth다. 실제 장비 plan은 D8 gripper_io.py의 JAW_LENGTH_MM이 비어 있으면 멈춘다
+- 집기 전 검사: 실제 장비 plan은 D8 grasp_check.py로 세 턱이 내려갈 자리가 비었는지 D5 장면 depth에서 본다. 걸리면 경로를 만들지 않는다. 연습 plan은 건너뛴다
 실행: 앱(9_app.py)이 부른다. 단독 실행 없음
 읽는 파일: ../D6/base_target.json, ../D6/robot.json, ../D6/offset.json(있으면), ../D7/place.json, ../D7/2_move_path.py, ../D8/gripper_io.py, ../D3/robot_view.py, ../D3/robot_model/hcr3a.npz, place_grid.json, pick_settings.json, captures/slots.json
-          실습실 plan은 ../D8/grasp_check.py와 그 파일이 읽는 ../D5/target.json(장면 depth·마스크), ../D6/intrinsics.json, ../D6/T_base_cam.json도 읽는다
+          실제 장비 plan은 ../D8/grasp_check.py와 그 파일이 읽는 ../D5/target.json(장면 depth·마스크), ../D6/intrinsics.json, ../D6/T_base_cam.json도 읽는다
 쓰는 파일: captures/slots.json, app_log.csv
 """
 
@@ -106,7 +106,7 @@ def _load_robot_view(root: Path | None) -> ModuleType | None:
 def reach(root: Path | None, real: bool, limits, poses: list) -> tuple[list | None, list, str]:
     """D3 HCR-3A 모델 관절값: (촬영 대기 자세, 경유점마다, 못 푼 이유 한 줄). poses는 손가락 끝 자세.
 
-    플랜지 = 손가락 끝에서 tool_offset_mm만큼 도구 Z축으로 뺀 자리. 실습실은 저장한 촬영 대기 관절값·플랜지 자세 한 쌍으로
+    플랜지 = 손가락 끝에서 tool_offset_mm만큼 도구 Z축으로 뺀 자리. 실제 장비는 저장한 촬영 대기 관절값·플랜지 자세 한 쌍으로
     로봇이 보고한 플랜지 좌표계와 모델 플랜지 좌표계의 차이를 맞춘다. 연습 로봇은 관절값이 없어 촬영 대기 자세 자리에서 구한다.
     촬영 대기 자세를 풀지 못해도 경유점은 시작 자세 여러 개로 풀어 본다. 경유점 n을 못 풀면 그 앞까지만 돌려준다."""
     view = _load_robot_view(root)
@@ -239,7 +239,7 @@ def _read_offset(move_path: ModuleType, d6: Path, real: bool) -> dict | None:
         return None
     offset = move_path.read_json(path, "D6에서 오프셋을 다시 만드세요.")
     if real and offset.get("practice") is not False:
-        raise SystemExit("../D6/offset.json이 연습 값입니다. 실습실 로봇으로 D6에서 잰 offset.json으로 바꾸세요.")
+        raise SystemExit("../D6/offset.json이 연습 값입니다. 실제 로봇으로 D6에서 잰 offset.json으로 바꾸세요.")
     move_path.check_offset(offset)
     return offset
 
@@ -300,7 +300,7 @@ def _plan_inner(real: bool, cls_name: str | None, root: Path | None) -> dict:
     settings = read_settings(root)
     target_path, place_path, robot_path = d6 / "base_target.json", d7 / "place.json", d6 / "robot.json"
     target = move_path.read_json(target_path, "D6 2_to_base.py를 먼저 실행하세요.")
-    place = move_path.read_json(place_path, "D7 폴더에서 0_make_sample.py(연습)나 1_save_place.py(실습실)를 먼저 실행하세요.")
+    place = move_path.read_json(place_path, "D7 폴더에서 0_make_sample.py(연습)나 1_save_place.py(실제 장비)를 먼저 실행하세요.")
     if not robot_path.exists():
         raise SystemExit("../D6/robot.json이 없습니다. D6 폴더에서 0_make_sample.py를 실행하거나 강사의 파일을 받으세요.")
     limits = robot_io.load_limits(robot_path)

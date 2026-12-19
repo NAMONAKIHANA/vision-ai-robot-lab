@@ -12,11 +12,11 @@ T_flange_cam은 카메라 → 플랜지 행렬(mm)이다. 펜던트의 TCP 설�
 그때 이 코드는 홈 포즈(로봇 팔이 화면에 들어오지 않게 비켜 선 자세)만 저장하고 T_base_cam.json은 건드리지 않는다.
 
 실행: python 1_save_home.py         연습 로봇이 서 있는 자세로 저장
-      python 1_save_home.py real    실습실 로봇 (상태만 읽는다. 로봇은 움직이지 않고 펜던트 스크립트도 필요 없다)
+      python 1_save_home.py real    실제 로봇 (상태만 읽는다. 로봇은 움직이지 않고 펜던트 스크립트도 필요 없다)
 필요: robot.json (연습이면 0_make_sample.py가 만든다. real이면 robot_template.json으로 이 코드가 만든다)
 결과: robot.json의 home_joints_deg, home_tool_pose. eye_in_hand.json이 있고 real이면 T_base_cam.json도
       그때 intrinsics.json과 D5 빈 작업대 depth(../D5/captures/floor_depth.tiff)가 있으면 robot.json의 z_min_mm, workspace_mm도 채운다
-연습 실행(인자 없음)은 실습실 값 파일(practice가 false인 robot.json)을 덮어쓰지 않는다. 화면에 읽은 값만 보여 준다.
+연습 실행(인자 없음)은 실제 장비 값 파일(practice가 false인 robot.json)을 덮어쓰지 않는다. 화면에 읽은 값만 보여 준다.
 """
 
 import json
@@ -32,7 +32,7 @@ import robot_io
 
 HAND_EYE_PATH = Path("eye_in_hand.json")  # 있으면 카메라가 손목에 달린 것으로 보고 real 실행에서 T_base_cam.json도 만든다
 EXTRINSIC_PATH = Path("T_base_cam.json")
-TEMPLATE_PATH = Path("robot_template.json")  # 실습실 robot.json 양식. real 실행에서 robot.json이 없거나 연습 파일이면 이것으로 만든다
+TEMPLATE_PATH = Path("robot_template.json")  # 실제 장비 robot.json 양식. real 실행에서 robot.json이 없거나 연습 파일이면 이것으로 만든다
 INTRINSICS_PATH = Path("intrinsics.json")
 FLOOR_PATH = Path("../D5/captures/floor_depth.tiff")  # D5 1_capture_scene.py가 홈 포즈에서 찍은 빈 작업대 depth
 TABLE_MARGIN_MM = 40.0  # 손가락 끝은 작업대 면에서 이만큼 위까지만 내려간다. 강사 장비 값(z_min 38 mm, 작업대 면 −2 mm)의 차이
@@ -99,7 +99,7 @@ def wrist_extrinsic(pose: robot_io.Pose, joints) -> np.ndarray:
 
 
 def lab_robot_json() -> tuple[dict, bool]:
-    """real 실행에서 쓸 robot.json 내용과, 실습실 양식에서 새로 만든 것인지. 없거나 연습 파일이면 양식을 쓰고 실습실 파일(practice가 true가 아닌 것)은 그대로 쓴다."""
+    """real 실행에서 쓸 robot.json 내용과, 실제 장비 양식에서 새로 만든 것인지. 없거나 연습 파일이면 양식을 쓰고 실제 장비 파일(practice가 true가 아닌 것)은 그대로 쓴다."""
     path = robot_io.ROBOT_PATH
     try:
         data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
@@ -114,7 +114,7 @@ def lab_robot_json() -> tuple[dict, bool]:
 
 
 def read_real(ip: str) -> tuple[robot_io.Pose, tuple[float, ...]]:
-    """실습실 로봇의 끝단 자세와 관절값을 읽는다. 로봇은 움직이지 않으므로 robot.json의 안전값이 아직 비어 있어도 읽는다."""
+    """실제 로봇의 끝단 자세와 관절값을 읽는다. 로봇은 움직이지 않으므로 robot.json의 안전값이 아직 비어 있어도 읽는다."""
     try:
         robot = robot_io.RealRobot(ip, False)
         try:
@@ -135,7 +135,7 @@ def detect_limits(t_base_cam: np.ndarray, pose: robot_io.Pose, tool_offset_mm: f
     k = json.loads(INTRINSICS_PATH.read_text(encoding="utf-8")) if INTRINSICS_PATH.exists() else {}
     floor = cv2.imread(str(FLOOR_PATH), cv2.IMREAD_UNCHANGED) if FLOOR_PATH.exists() else None
     if k.get("practice") is not False or floor is None or floor.ndim != 2:
-        print(f"작업 범위를 정하지 못했습니다: 실습실 카메라의 intrinsics.json(python 1_save_intrinsics.py)과 빈 작업대 depth({FLOOR_PATH.as_posix()}, code/D5에서 python 1_capture_scene.py)가 필요합니다.")
+        print(f"작업 범위를 정하지 못했습니다: 실제 카메라의 intrinsics.json(python 1_save_intrinsics.py)과 빈 작업대 depth({FLOOR_PATH.as_posix()}, code/D5에서 python 1_capture_scene.py)가 필요합니다.")
         return None
     v, u = np.mgrid[0 : floor.shape[0] : 8, 0 : floor.shape[1] : 8]
     z = floor[v, u].astype(float)
@@ -161,14 +161,14 @@ def detect_limits(t_base_cam: np.ndarray, pose: robot_io.Pose, tool_offset_mm: f
 
 
 def save_home(real: bool, joints: tuple[float, ...], pose: robot_io.Pose, vertical: bool, found: dict | None = None) -> None:
-    """robot.json에 홈 포즈를 저장한다. 연습 실행은 실습실 값 파일(practice가 true가 아닌 것)을 덮지 않는다.
+    """robot.json에 홈 포즈를 저장한다. 연습 실행은 실제 장비 값 파일(practice가 true가 아닌 것)을 덮지 않는다.
 
     vertical(끝단이 수직인 것을 확인했다)이고 tool_rotation_deg가 비어 있으면 지금 자세로 채운다. found(detect_limits 결과)가 있으면 함께 적는다.
     """
     robot_path = robot_io.ROBOT_PATH
     data = json.loads(robot_path.read_text(encoding="utf-8"))
     if not real and data.get("practice") is not True:
-        print(f"저장하지 않음: {robot_path.as_posix()} (실습실 값 파일입니다. 연습 자세의 값으로 덮지 않습니다. 실습실 로봇에서 저장하려면 python 1_save_home.py real)")
+        print(f"저장하지 않음: {robot_path.as_posix()} (실제 장비 값 파일입니다. 연습 자세의 값으로 덮지 않습니다. 실제 로봇에서 저장하려면 python 1_save_home.py real)")
         return
     old_home = data.get("home_joints_deg")
     if old_home and max(abs(a - b) for a, b in zip(joints, old_home)) > robot_io.HOME_TOL_DEG:
@@ -181,12 +181,12 @@ def save_home(real: bool, joints: tuple[float, ...], pose: robot_io.Pose, vertic
     robot_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"저장: {robot_path.as_posix()} (home_joints_deg, home_tool_pose)")
     if real and (data.get("z_min_mm") is None or None in (data.get("workspace_mm") or {}).get("x", [None])):
-        print("robot.json의 z_min_mm, workspace_mm이 아직 비어 있습니다. 이 값을 채우기 전에는 실습실 로봇이 움직이지 않습니다. 위 안내대로 준비한 뒤 python 1_save_home.py real을 다시 실행하세요.")
+        print("robot.json의 z_min_mm, workspace_mm이 아직 비어 있습니다. 이 값을 채우기 전에는 실제 로봇이 움직이지 않습니다. 위 안내대로 준비한 뒤 python 1_save_home.py real을 다시 실행하세요.")
 
 
 def main() -> None:
     if sys.argv[1:] not in ([], ["real"]):
-        raise SystemExit(f"모드는 소문자 real만 쓴다. '{' '.join(sys.argv[1:])}'는 쓸 수 없다. 연습은 python 1_save_home.py, 실습실은 python 1_save_home.py real")
+        raise SystemExit(f"모드는 소문자 real만 쓴다. '{' '.join(sys.argv[1:])}'는 쓸 수 없다. 연습은 python 1_save_home.py, 실제 장비는 python 1_save_home.py real")
     real = sys.argv[1:] == ["real"]
     if not Path("1_save_home.py").exists():
         raise SystemExit("터미널이 code/D6 폴더가 아닙니다. cd code/D6로 옮긴 뒤 다시 실행하세요.")
@@ -201,9 +201,9 @@ def main() -> None:
     if real and not HAND_EYE_PATH.exists() and old.get("setup") == "eye_in_hand":  # 홈 포즈만 바꾸고 옛 행렬을 남기지 않게 막는다
         raise SystemExit("T_base_cam.json은 손목 카메라로 만든 파일인데 code/D6에 eye_in_hand.json이 없습니다. 홈 포즈를 다시 저장하면 이 행렬도 다시 만들어야 합니다. eye_in_hand.json을 code/D6에 두고 다시 실행하세요. 카메라를 고정했으면 T_base_cam.json을 지우고 카메라 보정으로 새로 만드세요. 저장하지 않았습니다.")
     t_base_cam = wrist_extrinsic(pose, joints) if real and HAND_EYE_PATH.exists() else None
-    if real and fresh:  # 로봇에 연결되고 검사를 통과한 뒤에만 연습 파일을 실습실 파일로 바꾼다
+    if real and fresh:  # 로봇에 연결되고 검사를 통과한 뒤에만 연습 파일을 실제 장비 파일로 바꾼다
         robot_io.ROBOT_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-        print(f"robot.json을 실습실 양식(robot_template.json)으로 만들었습니다. 로봇 IP {data['ip']}")
+        print(f"robot.json을 실제 장비 양식(robot_template.json)으로 만들었습니다. 로봇 IP {data['ip']}")
     found = detect_limits(t_base_cam, pose, float(data.get("tool_offset_mm") or 0.0)) if t_base_cam is not None else None
     save_home(real, joints, pose, t_base_cam is not None, found)
     if t_base_cam is not None:

@@ -72,7 +72,7 @@ def main() -> None:
     target = move_path.read_json(move_path.BASE_PATH, "D6 2_to_base.py를 먼저 실행하세요.")
     place = move_path.read_json(pick.PLACE_PATH, "D7 폴더에서 0_make_sample.py를 먼저 실행하세요.")
     limits = robot_io.load_limits(move_path.ROBOT_PATH)
-    kind = "연습 값" if target.get("practice") is not False else "실습실 값"
+    kind = "연습 값" if target.get("practice") is not False else "실제 장비 값"
     target = move_path.apply_offset(target, pick.read_offset(False))
     place, _ = pick.choose_spot(place, target["name"])
     path = move_path.make_path(target, place, limits.tool_rotation_deg)

@@ -1,6 +1,6 @@
 """D9 3_mm_error — 파이프라인이 로봇에 보낸 물체 위치와 줄자로 잰 물체 위치의 mm 차이를 구해 mm_error.json에 저장한다.
 
-실행: python 3_mm_error.py          실습실: demo_log.csv의 가장 최근 실습실 기본 시연 + captures/final_ruler.csv (줄자로 잰 값)
+실행: python 3_mm_error.py          실제 장비: demo_log.csv의 가장 최근 실제 장비 기본 시연 + captures/final_ruler.csv (줄자로 잰 값)
       python 3_mm_error.py sample   연습: 가장 최근 연습 기본 시연 + 정해 둔 예시 줄자값 (줄자 없이 연습. 결과는 captures/sample/에 쓴다)
 - 파이프라인 값 = 1_demo.py가 회마다 demo_log.csv에 남긴 물체_X_mm, 물체_Y_mm (로봇이 가려던 물체 자리. 3단계 좌표변환이 만든 베이스 좌표에 D6 오프셋을 더한 값. D8 pick_place_log.csv의 object_x_mm)
 - 줄자 값 = captures/final_ruler.csv. 열: 회, 줄자_X_mm, 줄자_Y_mm. 로봇 베이스 기준 물체 중심 X, Y를 줄자로 잰다 (D6 실습 4와 같은 +X, +Y 방향). 같은 물체를 한 번 더 재서 줄자2_X_mm, 줄자2_Y_mm 열에 적으면 줄자 값은 두 값의 평균이 되고, 두 값의 차이로 줄자 읽기 오차를 낸다
@@ -18,7 +18,7 @@ from pathlib import Path
 
 PRACTICE = "sample" in sys.argv[1:]  # 줄자 없이 연습: 실제로 잰 captures 파일은 건드리지 않는다
 CAP = Path("captures/sample") if PRACTICE else Path("captures")
-MODE = "연습" if PRACTICE else "실습실"
+MODE = "연습" if PRACTICE else "실제 장비"
 # 연습 예시 줄자 차이(mm, 파이프라인 − 줄자, (X, Y)). 회 순서대로 돌려 쓴다. 4번째 값만 일부러 크다
 EXAMPLE_ERROR_MM = [(1.5, -2.0), (-3.0, 1.0), (2.0, 2.5), (-22.0, 9.0), (0.5, -1.0)]
 # 연습 예시 줄자 읽기 차이(mm, 같은 물체를 두 번 잰 값의 차이 (X, Y)). 줄자는 눈금 0.5 mm로 읽어도 물체 중심을 짚는 손에 따라 1~2 mm 흔들린다
@@ -69,7 +69,7 @@ def pipeline_positions() -> list[tuple[int, str, float, float]]:
 
 def ruler_positions(found: list[tuple[int, str, float, float]]) -> tuple[dict[int, tuple[float, float]], dict[int, float]]:
     """회 → 줄자 (X, Y), 회 → 줄자 읽기 차이(mm). 읽기 차이는 같은 물체를 두 번 잰 값의 평면 차이다.
-    연습이면 파이프라인 값에서 예시 차이를 뺀 값과 예시 읽기 차이를 쓴다. 실습실은 줄자2 열이 있는 회만 읽기 차이가 있고, 그 회의 줄자 값은 두 번 잰 값의 평균이다."""
+    연습이면 파이프라인 값에서 예시 차이를 뺀 값과 예시 읽기 차이를 쓴다. 실제 장비는 줄자2 열이 있는 회만 읽기 차이가 있고, 그 회의 줄자 값은 두 번 잰 값의 평균이다."""
     positions, reads = {}, {}
     if PRACTICE:
         for run, _, x, y in found:
@@ -152,7 +152,7 @@ def main() -> None:
     (CAP / "mm_error.json").write_text(json.dumps(out, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"저장: {CAP.as_posix()}/mm_error.json")
     if PRACTICE:
-        print("연습 줄자값은 정해 둔 예시다. 실습실에서는 줄자로 잰 값을 captures/final_ruler.csv에 적는다.")
+        print("연습 줄자값은 정해 둔 예시다. 실제 장비에서는 줄자로 잰 값을 captures/final_ruler.csv에 적는다.")
 
 
 if __name__ == "__main__":

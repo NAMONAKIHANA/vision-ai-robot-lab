@@ -113,7 +113,7 @@ async function loadState() {
   state.real = data.real;
   document.body.classList.toggle("real", data.real);
   const mode = $("#mode");
-  mode.textContent = data.real ? "실습실 모드 · 실제 로봇이 움직입니다" : "연습 모드 · 로봇은 움직이지 않습니다";
+  mode.textContent = data.real ? "실제 장비 모드 · 실제 로봇이 움직입니다" : "연습 모드 · 로봇은 움직이지 않습니다";
   mode.classList.toggle("real", data.real);
   $("#moved").textContent = data.moved;
 }
@@ -249,7 +249,7 @@ function prepared(data) {
   } else if (data.done) {
     setStage("검출", "ok", "남은 물체 없음");
     setStage("동작", "ok", `${data.moved}개 끝`);
-    notice(box, "ok", `끝: ${data.moved}개 옮김`, "목표 물체가 더 없습니다. 다른 장면은 「새 장면으로 시작」, 실습실에서는 물체를 다시 놓고 찍습니다.");
+    notice(box, "ok", `끝: ${data.moved}개 옮김`, "목표 물체가 더 없습니다. 다른 장면은 「새 장면으로 시작」, 실제 장비에서는 물체를 다시 놓고 찍습니다.");
   } else if (data.need_home) {
     notice(box, "warn", "촬영 대기 자세가 아닙니다", data.reason);
   } else {
@@ -561,8 +561,8 @@ async function loadGrid() {
   if (!data.ok) return;
   state.grid = data;
   $("#grid-file").textContent = data.practice_file
-    ? "지금 place_grid.json은 연습 기본값입니다(practice: true). 실습실 모드에서 저장해야 실습실 점검(M11)을 통과합니다."
-    : "지금 place_grid.json은 실습실에서 정한 값입니다.";
+    ? "지금 place_grid.json은 연습 기본값입니다(practice: true). 실제 장비 모드에서 저장해야 실제 장비 점검(M11)을 통과합니다."
+    : "지금 place_grid.json은 실제 장비에서 정한 값입니다.";
   if (data.problem) {
     $("#grid-fields").replaceChildren(el("p", { className: "status fail" }, icon("i-fail"), ...withCode(data.problem)));
     refreshButtons();

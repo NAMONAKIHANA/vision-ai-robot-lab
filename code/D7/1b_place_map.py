@@ -1,7 +1,7 @@
 """D7 실습 1 더 해 보기 — 놓을 곳 후보 지도. 놓을 곳 X, Y를 10 mm 칸으로 훑어 어느 칸이 이동 전 검사를 통과하고 어느 칸이 왜 거부되는지 칠한다.
 
 로봇을 움직이지 않는다. 2_move_path.py의 값(SAFE_Z_MM, DOWN_MM, SAME_SPOT_MM …)과 D6 robot_io.check_pose()를 그대로 쓰므로 빈칸을 채우지 않아도 돈다.
-실행: python 1b_place_map.py        place.json 공통 놓을 곳의 윗면 Z로 (연습이면 연습 파일, 실습실이면 우리 조 파일)
+실행: python 1b_place_map.py        place.json 공통 놓을 곳의 윗면 Z로 (연습이면 연습 파일, 실제 장비면 우리 조 파일)
       python 1b_place_map.py 5      놓을 곳 윗면 Z를 5 mm로 바꿔 본다. 같은 X, Y라도 높이가 거부 이유가 된다
 필요: ../D6/robot.json, ../D6/base_target.json, place.json
 결과: 화면에 거부 이유별 칸 수와 놓을 곳 후보 판정, captures/place_map.png (위에서 본 지도. 위쪽이 +X, 왼쪽이 +Y)
@@ -80,7 +80,7 @@ def draw(grid: list[list[str]], spots: dict, target: dict, x_top: float, y_left:
 
 def main() -> None:
     target = move_path.read_json(move_path.BASE_PATH, "D6 2_to_base.py를 먼저 실행하세요.")
-    place = move_path.read_json(move_path.PLACE_PATH, "연습이면 0_make_sample.py, 실습실이면 1_save_place.py를 먼저 실행하세요.")
+    place = move_path.read_json(move_path.PLACE_PATH, "연습이면 0_make_sample.py, 실제 장비면 1_save_place.py를 먼저 실행하세요.")
     limits = robot_io.load_limits(move_path.ROBOT_PATH)
     z_top = float(sys.argv[1]) if len(sys.argv) > 1 else place["z_mm"]
     (x_low, x_high), (y_low, y_high) = limits.workspace_mm[0], limits.workspace_mm[1]
