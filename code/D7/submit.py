@@ -183,12 +183,12 @@ def lab2():
 
 
 def lab3():
-    print("실습 3. 강사와 함께 실제 로봇으로 완주")
+    print("실습 3. 실제 로봇으로 완주")
     photos = [p for p in Path("captures").glob("place_photo.*") if p.suffix.lower() in (".jpg", ".jpeg", ".png")]
     check("captures/place_photo.jpg", bool(photos), "" if photos else "끝단이 놓을 곳 위에 멈춘 사진을 이 이름으로 captures 폴더에 둔다")
     real = complete_runs("real")
     on, off = with_offset(real, True), with_offset(real, False)
-    note = "연습 로봇(practice) 줄은 세지 않는다. 강사와 함께"
+    note = "연습 로봇(practice) 줄은 세지 않는다."
     check_runs("path_log.csv에 실제 장비 완주, D6 보정 켠 1회", on, 1, f"{note} python 2_move_path.py real measure를 실행한다")
     check_runs("path_log.csv에 실제 장비 완주, 보정 끈 1회 (nooffset)", off, 1, f"{note} 같은 자리에서 python 2_move_path.py real nooffset measure를 실행한다")
     times = [number(on[0].get(f"t{i}_s")) for i in range(1, 7)] if on else []
@@ -285,7 +285,7 @@ def lab5():
     else:
         check_list("SPEED_PLAN_S 3개 (가장 짧은 설정이 기본보다 짧다)", plan, 3, lambda v: in_range(v, 0.1, 1e5), "연습 로봇으로 설정 3가지의 「예상 합계 2~6번」 값(s)을 순서대로 넣는다")
     on = with_offset(complete_runs("real"), True)
-    check_runs("path_log.csv에 조 설정으로 실제 장비 완주 1회 (위 8회 + 1회)", on, 9, "2_move_path.py 맨 위 조 설정을 정한 뒤 강사와 함께 python 2_move_path.py real을 실행한다")
+    check_runs("path_log.csv에 조 설정으로 실제 장비 완주 1회 (위 8회 + 1회)", on, 9, "2_move_path.py 맨 위 조 설정을 정한 뒤 python 2_move_path.py real을 실행한다")
     if len(on) >= 9:
         print(f"        조 설정으로 돈 1회(가장 나중 완주): 예상 {on[-1].get('expected_total_s')} s, 실제 {on[-1].get('actual_total_s')} s")
 

@@ -2,7 +2,7 @@
 
   홈 포즈 → 1 물체 위 → 2 집는 높이 → 3 다시 물체 위 → 4 놓을 곳 위 → 5 놓는 높이 → 6 다시 놓을 곳 위 → 홈 포즈
 실행: python 2_move_path.py         연습 로봇 (화면 출력만. 아무것도 움직이지 않는다)
-      python 2_move_path.py real    실제 로봇 HCR-3A (강사와 함께, 비상정지 버튼 옆에 한 사람)
+      python 2_move_path.py real    실제 로봇 HCR-3A (조가 스스로 실행, 비상정지 버튼 옆에 한 사람)
       python 2_move_path.py nooffset      D6 보정(offset.json)을 빼고 간다. 보정 전후 비교용. real과 함께 쓸 수 있다
       python 2_move_path.py real measure  2번(집는 높이)에 도착하면 멈추고 Enter를 기다린다. 그 사이 끝단 바로 아래와 물체 중심 표시의 어긋남을 자로 잰다
       python 2_move_path.py as 원통       연습 전용. 물체 이름을 원통으로 보고 놓을 곳을 고른다(분류 연습). real에는 쓰지 못한다
