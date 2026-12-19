@@ -5,7 +5,7 @@
   그 밖의 클래스(판 등)는 by_class에 없다. 1_pick_place.py는 이때 단일 자리를 쓴다
 실행: python 3_sort_spots.py         by_class를 만든다. 처음 실행하면 지금 place.json을 ../D7/place_single.json에 사본으로 둔다
       python 3_sort_spots.py undo    사본으로 되돌린다 (by_class가 없던 place.json)
-- 실제 장비 place.json(practice false)에도 쓴다. 두 번째 자리가 실제 작업대에서 비어 있는지는 강사가 확인한다
+- 실제 장비 place.json(practice false)에도 쓴다. 두 번째 자리가 실제 작업대에서 비어 있는지는 조가 눈으로 확인한다
 - 두 자리 사이가 MIN_GAP_MM보다 가깝거나 두 번째 자리가 ../D6/robot.json의 작업 범위 밖이면 파일을 바꾸지 않고 멈춘다
 """
 

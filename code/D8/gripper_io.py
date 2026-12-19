@@ -17,7 +17,7 @@ OPEN_DO·CLOSE_DO가 비었거나 같거나, GRIP_WAIT_S가 JEGK_MOVE_S보다 �
 
 from typing import Protocol
 
-OPEN_DO: int | None = None  # 그리퍼 입력 1(다 열기)에 물린 컨트롤러 일반 DO 번호(0~7). 강사가 알려 주는 번호를 넣는다 (실습 3 시작 전에 받는다. 연습만 하는 실습 1, 2, 4는 비워 둔다)
+OPEN_DO: int | None = None  # 그리퍼 입력 1(다 열기)에 물린 컨트롤러 일반 DO 번호(0~7). 강사가 알려 주는 번호를 넣는다 (실습 1 시작 전에 받는다)
 CLOSE_DO: int | None = None  # 그리퍼 입력 3(닫기)에 물린 컨트롤러 일반 DO 번호(0~7). OPEN_DO와 달라야 한다
 GRIP_WAIT_S = 0.5  # DO를 바꾼 뒤 다음 이동까지 기다리는 시간(s). 0.5는 연습 가정값이다. 실제 장비에서는 JEGK_MOVE_S 이상으로 바꾼다
 FAKE_CLOSE_S = 0.4  # 연습 그리퍼가 DO를 바꾼 뒤 다 닫히거나 열리는 데 걸린다고 가정한 시간(s). 강의용 가정이고 실제 그리퍼의 값이 아니다. GRIP_WAIT_S가 이보다 짧으면 연습 그리퍼가 경고한다

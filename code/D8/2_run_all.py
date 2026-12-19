@@ -6,7 +6,7 @@
   4 모션+DO   ./     1_pick_place.py [real]                                        → 로봇 이동, DO 켜기·끄기
 실행: python 2_run_all.py          연습 (장면 0번)
       python 2_run_all.py 3        연습 장면 3번
-      python 2_run_all.py real     실제 카메라와 로봇 HCR-3A (강사와 함께)
+      python 2_run_all.py real     실제 카메라와 로봇 HCR-3A (조가 스스로 실행한다. 필요하면 강사를 부른다)
       python 2_run_all.py summary  run_log.csv와 pick_place_log.csv를 읽어 단계별 평균, 멈춘 실행, DO 횟수, 한 회 예상과 실측을 보여 준다 (아무것도 실행하지 않는다)
 - 단계를 시작하기 전에 그 단계의 출력 파일을 지운다. 지난 결과로 다음 단계가 돌지 않게 한다
 - 단계는 종료 코드(끝날 때 돌려주는 숫자, 0이면 정상)가 0이고 출력 파일이 새로 생겨야 통과다

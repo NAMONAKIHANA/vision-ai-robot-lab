@@ -72,7 +72,7 @@ def _read_json(path: Path) -> tuple[dict | None, str]:
 
 
 def _has_blank(path: Path) -> bool:
-    """코드 이름으로 쓴 ____가 있는가. 문자열·주석 안의 ____는 세지 않는다(D9/1_demo.py와 같은 방식)."""
+    """코드 이름으로 쓴 ____가 있는가. 문자열·주석 안의 ____는 세지 않는다."""
     with path.open("rb") as f:
         return "____" in [t.string for t in tokenize.tokenize(f.readline) if t.type == tokenize.NAME]
 

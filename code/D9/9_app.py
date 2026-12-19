@@ -1,7 +1,7 @@
 """D9 시연 앱 — D1~D8 결과를 읽어 점검하고, 촬영 → 검출 → 경로 → 확인 → 동작으로 물체를 집어 옮긴다.
 
 실행: python 9_app.py            연습 모드 (연습 장면·연습 로봇·연습 그리퍼. 아무것도 움직이지 않는다)
-      python 9_app.py real       실제 장비 모드 (카메라, HCR-3A, 그리퍼. 강사와 함께)
+      python 9_app.py real       실제 장비 모드 (카메라, HCR-3A, 그리퍼. 조가 스스로 실행한다)
       --port 8765                다른 포트로 연다
       --no-browser               브라우저를 자동으로 열지 않는다
 - 이 컴퓨터(127.0.0.1)에서만 열린다. 화면은 app/ 폴더, API는 /api/ 아래다
@@ -174,7 +174,7 @@ class App:
         self.target_path: Path | None = None
         self.calib_result: dict | None = None
         self.run_all = _load(self.root / "D8" / "2_run_all.py", "_d9_app_run_all")
-        self.log_demo = real  # 실제 장비 실행만 시연 기록에 남긴다. 연습 줄은 1_demo.py가 쓴다
+        self.log_demo = real  # 실제 장비 실행만 시연 기록에 남긴다. 연습 모드는 demo_log.csv를 쓰지 않는다
         self.demo = datetime.now().strftime("%Y-%m-%d %H:%M")  # 앱을 켠 시각이 시연 하나의 이름이다
         self.demo_runs = 0
         self.stage_s: dict[str, float] = {}
@@ -281,7 +281,7 @@ class App:
         return {**out, "moved": self.moved}
 
     def _log_demo(self, out: dict) -> None:
-        """「동작」 한 번을 demo_log.csv 한 줄로 남긴다. 열은 1_demo.py와 같아서 2_summarize_log.py, 3_mm_error.py, 5_failure_cases.py가 그대로 읽는다."""
+        """「동작」 한 번을 demo_log.csv 한 줄로 남긴다. 열은 2_summarize_log.py, 3_mm_error.py, 5_failure_cases.py가 그대로 읽는 모양이다."""
         self.demo_runs += 1
         done, obj, spot = out["completed"], out.get("object") or {}, out["slot"]
         stages = [self.stage_s.get(s, 0.0) for s in self.run_all.STAGES[:3]]  # 촬영을 건너뛴 회(연습 장면 재사용)는 0

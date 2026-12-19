@@ -2,7 +2,7 @@
 
 실행: python 4_mm_chain.py
 읽는 파일: ../D2/captures/mm_error.json, ../D5/captures/mm_error.json, ../D6/captures/mm_error.json, ../D7/captures/mm_error.json, captures/mm_error.json
-- captures/mm_error.json을 먼저 읽고 없으면 captures/sample/mm_error.json(연습)을 읽는다. 파일의 practice가 true이면 어느 파일이든 표에 「연습」이라고 적는다. 둘 다 없으면 「없음」이다
+- 각 날 폴더에서 captures/mm_error.json을 먼저 읽고 없으면 captures/sample/mm_error.json(그 날 연습 값)을 읽는다. D9는 실제 장비 값만 만든다. 파일의 practice가 true이면 어느 파일이든 표에 「연습」이라고 적는다. 둘 다 없으면 「없음」이다
 - 파일 모양: {"day", "what", "unit", "practice", "n", "mean_abs_mm", "max_abs_mm", "rows": [...]}. 각 날의 mm 오차 스크립트가 만든다
 - D2는 높이(Z)의 오차이고 D5, D6, D7, D9는 작업대 위 위치(X, Y)의 오차다. 같은 mm지만 방향이 달라 더하지 않는다. 위치 오차끼리만 어느 단계가 큰지 견준다
 결과: captures/mm_chain.json = {"stages": [...], "missing": [...], "largest": 단계 이름, "largest_xy": 위치 오차 중 가장 큰 단계, "practice_mixed": bool}
@@ -32,6 +32,7 @@ def read_stage(name: str, folder: Path, is_height: bool) -> dict | None:
                 "mean_abs_mm": data.get("mean_radial_mm", data["mean_abs_mm"]),  # D9는 X, Y 축별 평균이 따로 있다. D5~D7과 같은 평면 오차 평균으로 견준다
                 "max_abs_mm": data.get("max_radial_mm", data["max_abs_mm"]),
                 "practice": bool(data["practice"]),
+                "demo": data.get("demo"),  # D9 mm_error.json만 있다. 어느 시연으로 만든 값인지 submit.py가 본다
                 "source": "연습" if data["practice"] else "실제 장비",
                 "height": is_height,
             }
