@@ -28,7 +28,8 @@ D9 시연의 3단계 모션에 오늘 정한 place.json과 경유점 6개를 쓴
 | 순서 | 할 일 | 어디서 | 끝났는지 보는 곳 |
 |---|---|---|---|
 | 1 | 홈 포즈 잡기 | 강사가 펜던트로 한다(D6 README 「홈 포즈와 `1_save_home.py`」) | 끝단이 수직이고 작업 범위가 화면에 다 들어온다 |
-| 2 | 손-눈 보정 | `code/D6/handeye` 폴더에 옛 `pair_` 파일이 있으면 먼저 모두 지운다(옛 카메라 위치에서 찍은 쌍이 섞이면 보정이 틀린다). 그다음 `code/D6`에서 `python 0_handeye.py real`(D6 README 「손-눈 보정 다시 하기」). 첫 쌍은 홈 포즈에서 찍는다 | 끝 줄이 「저장: eye_in_hand.json」으로 시작한다 |
+| 2 준비 | 보드 값 파일 만들기 | `code/D9/calib_board.json`을 만들고 `{"type": "chessboard", "cols": 9, "rows": 6, "square_mm": 25.0}`을 넣는다(안쪽 모서리 가로 9개, 세로 6개, 칸 한 변 25 mm). 이 파일이 없으면 2번이 「보드 값 파일 …을 읽지 못했습니다」로 멈춘다 | 파일이 있고 숫자가 실물 보드와 같다 |
+| 2 | 손-눈 보정 | `code/D6/handeye` 폴더에 옛 `pair_` 파일이 있으면 먼저 모두 지운다(옛 카메라 위치에서 찍은 쌍이 섞이면 보정이 틀린다). 그다음 `code/D6`에서 `python 0_handeye.py real`(D6 README 「손-눈 보정 다시 하기」). 첫 쌍은 홈 포즈에서 찍는다 | 끝 줄이 「저장: eye_in_hand.json」으로 시작한다. 조마다 `handeye/board_overlay.png`에서 모든 쌍의 보드가 겹치는지 보고 합격, 불합격을 정한다(D6 README 「글로벌 정합 판정」). 합격해야 3번으로 간다 |
 | 3 | 홈 포즈와 `T_base_cam.json` 저장, 그리퍼 길이 재기 | 로봇을 홈 포즈에 두고 `code/D6`에서 `python 1_save_home.py real`. 이어서 플랜지 면에서 다 닫은 턱 끝까지 자로 재어 `code/D6/robot.json`의 `tool_offset_mm`에 넣는다(처음 값 237은 도면으로 어림한 값이다) | 「저장: T_base_cam.json (손목 카메라, setup eye_in_hand)」가 나오고, `tool_offset_mm`이 우리 조가 잰 값이다 |
 | 4 | 사진 찍기 → 라벨 → 학습 → 검출 확인 | D6 README 「카메라를 다시 설치한 뒤 다시 할 일」의 1\~8번(`code/D3`, `code/D4`, `code/D5`). 옛 결과는 보관하지 않고 덮어쓴다. 1번은 `python 1_capture_shots.py new`, 8번은 `python 1_capture_scene.py new`로 실행한다. 사진은 로봇이 홈 포즈일 때 찍는다 | `code/D5/captures/target.png`의 윤곽이 목표 물체와 맞는다 |
 | 5 | 작업 범위 다시 채우기 | `code/D6`에서 `python 1_save_home.py real`을 한 번 더 실행한다(4번에서 빈 작업대 사진이 새로 생겼다) | 「작업대 면 Z … mm → 최저 높이 …」 줄이 나온다 |

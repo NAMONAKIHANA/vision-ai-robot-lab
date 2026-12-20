@@ -13,8 +13,8 @@
       python 0_handeye.py solve    handeye/에 있는 쌍으로 계산만 다시 한다(오차가 큰 쌍의 파일을 지운 뒤)
 필요: real은 robot.json의 ip, 실제 카메라의 intrinsics.json(python 1_save_intrinsics.py),
       ../D9/calib_board.json {"type": "chessboard", "cols": 안쪽 모서리 수, "rows": 안쪽 모서리 수, "square_mm": 칸 한 변}
-결과: handeye/pair_NNN.json과 png, eye_in_hand.json (옛 파일은 eye_in_hand_<날짜시각>.json으로 남긴다)
-다음: python 1_save_home.py real이 이 파일로 T_base_cam.json을 만든다
+결과: handeye/pair_NNN.json과 png, handeye/board_overlay.png, eye_in_hand.json (옛 파일은 eye_in_hand_<날짜시각>.json으로 남긴다)
+다음: 조에서 모든 쌍의 보드 정합을 확인하고 합격한 뒤에만 python 1_save_home.py real로 T_base_cam.json을 만든다
 """
 
 import importlib
@@ -42,9 +42,11 @@ def report(pairs: list[dict]) -> dict:
         result = calib.solve_wrist(pairs)
     except ValueError as e:
         raise SystemExit(str(e)) from None
-    print(f"{'쌍':<10}{'6번 축 °':>10}{'어긋남 mm':>12}{'°':>8}")
-    for p, q in zip(pairs, result["per_pair"], strict=True):
-        print(f"{q['name']:<10}{p['joints_deg'][5]:>10.1f}{q['mm']:>12.2f}{q['deg']:>8.2f}")
+    print("글로벌 정합: 보드 첫 안쪽 모서리의 로봇 베이스 좌표(mm)")
+    print(f"{'쌍':<10}{'6번 축 °':>10}{'X':>10}{'Y':>10}{'Z':>10}{'어긋남 mm':>12}{'°':>8}")
+    for p, q, pose in zip(pairs, result["per_pair"], result["T_base_board"], strict=True):
+        x, y, z = pose[:3, 3]
+        print(f"{q['name']:<10}{p['joints_deg'][5]:>10.1f}{x:>10.2f}{y:>10.2f}{z:>10.2f}{q['mm']:>12.2f}{q['deg']:>8.2f}")
     for sign, mm in result["by_sign"].items():
         print(f"  {SIGN_TEXT[sign]}고 보면: 보정 오차 {mm:.2f} mm")
     low, high = result["joint6_range_deg"]
@@ -55,6 +57,39 @@ def report(pairs: list[dict]) -> dict:
     return result
 
 
+def board_overlay(result: dict, board: dict) -> np.ndarray:
+    """쌍별 보드의 안쪽 모서리를 같은 베이스 좌표와 축척으로 겹친다. 쌍별로 중심을 맞추지 않는다."""
+    cols, rows = board["cols"], board["rows"]
+    corners = np.zeros((3, rows * cols))
+    corners[:2] = np.mgrid[0:cols, 0:rows].reshape(2, -1) * board["square_mm"]
+    poses = np.asarray(result["T_base_board"])
+    points = poses[:, :3, :3] @ corners + poses[:, :3, 3:4]
+    low, high = points.min(axis=(0, 2)), points.max(axis=(0, 2))
+    center = (low + high) / 2
+    scale = 540 / max(high - low)
+    pixels = np.rint((points - center[:, None]) * scale).astype(np.int32)
+    worst = max(range(len(poses)), key=lambda i: result["per_pair"][i]["mm"])
+    blue, red = (176, 100, 20), (35, 55, 210)
+    image = np.full((680, 1800, 3), 255, np.uint8)
+    label = f"Robot base   |   {len(poses)} pairs   |   {scale:.2f} px/mm   |   ring = first corner"
+    cv2.putText(image, label, (30, 36), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (40, 40, 40), 2, cv2.LINE_AA)
+    label = f"Max position error: {result['per_pair'][worst]['name']}  ({result['err_mm']:.2f} mm)"
+    cv2.putText(image, label, (1120, 36), cv2.FONT_HERSHEY_SIMPLEX, 0.8, red, 2, cv2.LINE_AA)
+    order = [i for i in range(len(poses)) if i != worst] + [worst]  # 위치 오차가 가장 큰 쌍을 맨 위에 그린다
+    for panel, (a, b) in enumerate(((0, 1), (0, 2), (1, 2))):
+        left = 600 * panel
+        label = f"+{'XYZ'[a]} right, +{'XYZ'[b]} up"
+        cv2.putText(image, label, (left + 30, 83), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (40, 40, 40), 2, cv2.LINE_AA)
+        for i in order:
+            color = red if i == worst else blue
+            xy = np.column_stack((left + 300 + pixels[i, a], 380 - pixels[i, b]))
+            cv2.polylines(image, [xy[[0, -rows, -1, rows - 1]]], True, color, 1, cv2.LINE_AA)
+            for point in xy:
+                cv2.circle(image, tuple(point), 2, color, -1, cv2.LINE_AA)
+            cv2.circle(image, tuple(xy[0]), 7, color, 2, cv2.LINE_AA)
+    return image
+
+
 def camera_matrix() -> np.ndarray:
     k = json.loads(INTRINSICS_PATH.read_text(encoding="utf-8")) if INTRINSICS_PATH.exists() else {}
     if k.get("practice") is not False or not all(isinstance(k.get(key), (int, float)) for key in ("fx", "fy", "cx", "cy")):
@@ -62,16 +97,12 @@ def camera_matrix() -> np.ndarray:
     return np.array([[k["fx"], 0, k["cx"]], [0, k["fy"], k["cy"]], [0, 0, 1.0]])
 
 
-def shoot_pairs() -> None:
+def shoot_pairs(board: dict) -> None:
     """Enter마다 보드를 찍고 로봇 자세를 읽어 한 쌍을 저장한다. 이미 있는 쌍 뒤에 이어 붙인다."""
     from mecheye.area_scan_3d_camera import Camera, Frame2DAnd3D
     from mecheye.area_scan_3d_camera_utils import find_and_connect
     from mecheye.shared import show_error
 
-    try:
-        board = calib.load_board(BOARD_PATH)
-    except (OSError, ValueError) as e:
-        raise SystemExit(f'보드 값 파일 {BOARD_PATH.as_posix()}을 읽지 못했습니다({e}). 예: {{"type": "chessboard", "cols": 9, "rows": 6, "square_mm": 25.0}}') from None
     k = camera_matrix()
     home = calib._d6_save_home()  # 로봇 상태 읽기는 1_save_home.py와 같은 방법을 쓴다
     ip = home.lab_robot_json()[0]["ip"]
@@ -110,11 +141,19 @@ def main() -> None:
         off = np.linalg.norm(result["T_flange_cam"][:3, 3] - PRACTICE_T_FLANGE_CAM[:3, 3])
         print(f"연습: 정답 카메라 위치와 {off:.2f} mm 차이. 파일은 쓰지 않았습니다. 실제 장비에서는 python 0_handeye.py real")
         return
+    try:
+        board = calib.load_board(BOARD_PATH)
+    except (OSError, ValueError) as e:
+        raise SystemExit(f'보드 값 파일 {BOARD_PATH.as_posix()}을 읽지 못했습니다({e}). 예: {{"type": "chessboard", "cols": 9, "rows": 6, "square_mm": 25.0}}') from None
     if sys.argv[1] == "real":
-        shoot_pairs()
+        shoot_pairs(board)
     result = report(calib.load_pairs(PAIR_DIR))
+    overlay = PAIR_DIR / "board_overlay.png"
+    if not cv2.imwrite(str(overlay), board_overlay(result, board)):
+        raise SystemExit(f"{overlay.as_posix()}을 저장하지 못했습니다. 보정 결과를 갱신하지 않았습니다.")
+    print(f"글로벌 정합: {overlay.as_posix()} (빨간색은 위치 오차가 가장 큰 쌍입니다. 불합격 표시가 아닙니다.)")
     path = calib.save_wrist_result(result, Path("."))
-    print(f"저장: {path.as_posix()} (T_flange_cam, 6번 축 {result['joint6_deg']:.1f}° 기준). 다음: python 1_save_home.py real")
+    print(f"저장: {path.as_posix()} (T_flange_cam, 6번 축 {result['joint6_deg']:.1f}° 기준). 조에서 정합을 확인하고 합격한 뒤에만 python 1_save_home.py real을 실행하세요.")
 
 
 if __name__ == "__main__":

@@ -191,7 +191,7 @@ def _joint6(pairs: list[dict]) -> list[float]:
 
 
 def solve_wrist(pairs: list[dict]) -> dict:
-    """손목 카메라(eye-in-hand) 보정. 쌍 3개 이상으로 {T_flange_cam, joint6_deg, joint6_sign, joint6_range_deg, by_sign, err_mm, err_deg, per_pair, similar}를 낸다.
+    """손목 카메라(eye-in-hand) 보정. 쌍 3개 이상으로 카메라 자세와 쌍별 보드 자세(T_base_board), 오차를 구한다.
 
     보드는 작업대에 놓여 움직이지 않고 카메라가 로봇과 함께 움직인다. 카메라가 6번 축 앞 링크에 달려 있으면
     6번 축을 돌려도 카메라는 그대로고 플랜지만 돈다. 그래서 쌍마다 6번 축이 첫 쌍보다 더 돈 각도를 플랜지 자세에서
@@ -209,13 +209,15 @@ def solve_wrist(pairs: list[dict]) -> dict:
     for sign in JOINT6_SIGNS:
         hands = [f @ _rz(-sign * (q - q6[0])) for f, q in zip(flanges, q6, strict=True)]
         x = _calibrate(hands, pairs)
-        tried[sign] = (x, _spread(pairs, [h @ x @ p["T_cam_board"] for h, p in zip(hands, pairs, strict=True)]))
-    by_sign = {sign: max(q["mm"] for q in per_pair) for sign, (_, per_pair) in tried.items()}
+        boards = [h @ x @ p["T_cam_board"] for h, p in zip(hands, pairs, strict=True)]
+        tried[sign] = (x, boards, _spread(pairs, boards))
+    by_sign = {sign: max(q["mm"] for q in per_pair) for sign, (_, _, per_pair) in tried.items()}
     sign = min(by_sign, key=by_sign.get)
-    x, per_pair = tried[sign]
+    x, boards, per_pair = tried[sign]
     turns = [_angle_deg(a["T_cam_board"][:3, :3] @ b["T_cam_board"][:3, :3].T) for a, b in zip(pairs, pairs[1:])]
     return {
         "T_flange_cam": x,
+        "T_base_board": boards,
         "joint6_deg": q6[0],
         "joint6_sign": sign,
         "joint6_range_deg": [min(q6), max(q6)],
