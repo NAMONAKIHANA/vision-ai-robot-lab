@@ -98,8 +98,11 @@ def team_board() -> dict:
             board = calib.load_board(BOARD_PATH)
         except (OSError, ValueError) as e:
             raise SystemExit(f"보드 값 파일 {BOARD_PATH.as_posix()}을 읽지 못했습니다({e}). 파일을 지우고 다시 실행하면 값을 다시 묻습니다.") from None
-        print(f"보드 값: 안쪽 모서리 가로 {board['cols']}, 세로 {board['rows']}, 칸 한 변 {board['square_mm']:g} mm. 우리 조 보드와 다르면 {BOARD_PATH.as_posix()}을 지우고 다시 실행하세요.")
+        print(f"보드 값: 안쪽 모서리 가로 {board['cols']}, 세로 {board['rows']}, 칸 한 변 {board['square_mm']:g} mm. 우리 조 보드와 다르면 {BOARD_PATH.as_posix()}과 {PAIR_DIR.as_posix()}/의 pair_ 파일을 지우고 다시 실행해 처음부터 찍으세요.")
         return board
+    old = len(list(PAIR_DIR.glob("pair_*.json")))
+    if old:  # 이 쌍들을 찍을 때의 보드 값을 알 수 없다. 새 값과 섞으면 보정이 틀린다
+        raise SystemExit(f"{PAIR_DIR.as_posix()}/에 이미 찍은 쌍이 {old}개 있는데 보드 값 파일이 없습니다. 다른 보드 값이나 옛 카메라 위치에서 찍은 쌍일 수 있어 새 값과 섞어 쓰지 못합니다. pair_ 파일을 지우거나 다른 폴더로 옮긴 뒤 다시 실행해 처음부터 찍으세요.")
     print("우리 조 체스보드 값을 입력하세요. 안쪽 모서리 수는 칸 수 − 1이고, 칸 한 변은 자로 잰 값입니다.")
     while True:
         try:
