@@ -266,10 +266,16 @@ body.real .practice-only { display: none !important; }
 body:not(.real) .real-only { display: none !important; }
 
 /* ---------- 디지털 트윈 ---------- */
-.twin-view { margin: 1rem 0 0.75rem; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; min-height: 380px; cursor: grab; }
+.twin-stage { position: relative; margin: 1rem 0 0.75rem; }
+.twin-view { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; min-height: 380px; cursor: grab; }
+.twin-photo { position: absolute; top: 0.6rem; right: 0.6rem; width: min(26%, 220px); margin: 0; padding: 4px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); pointer-events: none; }
+.twin-photo[hidden] { display: none; }
+.twin-photo img { display: block; width: 100%; }
+.twin-photo figcaption { font-size: 0.8rem; padding-top: 2px; }
 .twin-view canvas { display: block; }
 .twin-legend { border-collapse: collapse; margin-bottom: 1rem; }
 .twin-legend caption { text-align: left; margin-bottom: 0.3rem; }
 .twin-legend th, .twin-legend td { text-align: left; padding: 0.3rem 0.9rem 0.3rem 0; border-bottom: 1px solid var(--line); }
+.twin-legend td { white-space: normal; }
 #twin-notice { display: block; }
 #twin-notice[hidden] { display: none; }

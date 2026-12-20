@@ -1,15 +1,16 @@
-// D9 시연 앱 — 디지털 트윈 탭. /api/twin이 준 베이스 좌표(mm)로 작업 범위·로봇·카메라·물체·경로·놓을 곳 칸을 3D로 그린다.
+// D9 시연 앱 — 디지털 트윈 탭. /api/twin이 준 베이스 좌표(mm)로 작업 범위·로봇·그리퍼·카메라·찍은 사진·물체·경로·놓을 곳 칸을 한 화면에 3D로 그린다.
 // 그림만 그린다. 로봇은 「로봇 자세 읽기」(/api/test/robot, 움직이지 않음)를 누를 때만 접속한다.
 import * as THREE from "three";
 import { OrbitControls } from "./vendor/OrbitControls.js";
 
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);  // 로봇 베이스처럼 Z가 위
 
-const COLORS = { target: "#c2410c", other: "#5b7a8c", robot: "#3c4a55", tool: "#0f6c80", camera: "#6b3fa0", path: "#0f6c80", slot: "#1d6b3a", ws: "#8a98a3" };
+const COLORS = { target: "#c2410c", other: "#5b7a8c", robot: "#3c4a55", tool: "#0f6c80", camera: "#6b3fa0", path: "#0f6c80", slot: "#1d6b3a", ws: "#8a98a3", jaw: "#26262b", body: "#8f99a1", guide: "#1a73d9" };
 const panel = document.getElementById("panel-twin");
 const view = document.getElementById("twin-view");
 const legend = document.getElementById("twin-legend");
 const box = document.getElementById("twin-notice");
+const photoBox = document.getElementById("twin-photo");
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(window.devicePixelRatio);
@@ -23,7 +24,11 @@ const eye = new THREE.PerspectiveCamera(40, 1, 10, 20000);
 const controls = new OrbitControls(eye, renderer.domElement);
 controls.addEventListener("change", render);
 let world = new THREE.Group();
-let tool = null;  // 툴 끝 표시. 「로봇 자세 읽기」·「경로 재생」이 옮긴다
+let tool = null;  // 손가락 끝(그리퍼가 없으면 툴 끝) 표시. 「로봇 자세 읽기」·「경로 재생」이 옮긴다
+let gripper = null;  // { group, tip }: 플랜지에 붙어 움직이는 그리퍼와 플랜지에서 본 손가락 끝 좌표계
+let wristCam = null;  // { body, text, local }: 손목 카메라. 6번 축 앞 링크에 붙어 로봇과 함께 움직인다
+let photo = null;  // 작업대에 펼쳐 그린 사진
+let seen = [];  // 찍힌 범위의 네 귀퉁이. 보는 자리를 잡을 때 쓴다
 let data = null;
 let model = null;  // 화면 속 HCR-3A: { dh, links: 링크 메쉬 7개 }. /api/twin/robot에서 처음 한 번 받는다
 let playing = false;
@@ -124,14 +129,42 @@ function linkFrames(dh, q) {
 
 function addRobot(d) {
   world.add(new THREE.AxesHelper(180), label("로봇 베이스 (0, 0, 0)", new THREE.Vector3(0, -120, 80), COLORS.robot));
-  tool = new THREE.Mesh(new THREE.SphereGeometry(14, 20, 14), mat(COLORS.tool));
+  tool = new THREE.Mesh(new THREE.SphereGeometry(10, 20, 14), mat(COLORS.tool));
   world.add(tool);
-  if (model && d.home_joints) {
-    world.add(...model.links);
-    setJoints(d.home_joints, "촬영 대기 자세");
-  } else {
-    placeTool(d.home, "촬영 대기 자세(저장값)");  // 로봇 모양을 그릴 수 없으면 툴 끝만
+  gripper = null;
+  if (!(model && d.home_joints)) return;
+  world.add(...model.links);
+  if (d.gripper) addGripper(d.gripper);
+}
+
+/** D7 path_sim.add_gripper와 같은 모양: 몸체(어림 기둥), 다 벌린 세 턱, 손가락 끝에서 각 턱으로 가는 파란 선, 턱 안쪽 면이 닿는 파란 원 둘(벌림, 닫음). */
+function addGripper(g) {
+  const group = new THREE.Group(), r = g.open_mm / 2, len = g.jaw_length_mm;
+  group.matrixAutoUpdate = false;
+  if (g.length_mm > len) {  // 몸체: 플랜지 면에서 턱이 시작하는 곳까지
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(g.closed_mm / 2 + g.thick_mm, g.closed_mm / 2 + g.thick_mm, g.length_mm - len, 24), mat(COLORS.body));
+    body.rotation.x = Math.PI / 2;  // 기둥 축을 도구 Z축으로
+    body.position.z = -(g.length_mm + len) / 2;
+    group.add(body);
   }
+  for (let n = 0; n < 3; n += 1) {
+    const arm = new THREE.Group();
+    arm.rotation.z = (-(g.jaw_offset_deg + n * 120) * Math.PI) / 180;  // 끝단이 아래를 보면 도구 Z축이 베이스 Z축과 반대라 부호를 바꾼다(D7 jaw_angles)
+    const jaw = new THREE.Mesh(new THREE.BoxGeometry(g.thick_mm, g.width_mm, len), mat(COLORS.jaw));
+    jaw.position.set(r + g.thick_mm / 2, 0, -len / 2);  // 안쪽 면이 벌린 원에 닿는다
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(r + g.thick_mm, g.width_mm, 4), mat(COLORS.body));
+    foot.position.set((r + g.thick_mm) / 2, 0, -len - 2);
+    arm.add(jaw, foot, line([new THREE.Vector3(), new THREE.Vector3(r, 0, 0)], COLORS.guide));
+    group.add(arm);
+  }
+  [g.open_mm, g.closed_mm].forEach((d) => {
+    const ring = [];
+    for (let k = 0; k <= 48; k += 1) ring.push(new THREE.Vector3((d / 2) * Math.cos((k * Math.PI) / 24), (d / 2) * Math.sin((k * Math.PI) / 24), 0));
+    group.add(line(ring, COLORS.guide));
+  });
+  group.add(label("그리퍼", new THREE.Vector3(0, 0, -g.length_mm / 2), COLORS.jaw, 14));
+  world.add(group);
+  gripper = { group, tip: new THREE.Matrix4().set(...g.tip.flat()) };
 }
 
 function setJoints(q, what) {
@@ -140,7 +173,17 @@ function setJoints(q, what) {
     m.matrix.copy(frames[i]);
     m.matrixWorldNeedsUpdate = true;
   });
-  const p = new THREE.Vector3().setFromMatrixPosition(frames[6]);
+  const end = frames[6].clone();
+  if (gripper) {
+    gripper.group.matrix.copy(end.multiply(gripper.tip));
+    gripper.group.matrixWorldNeedsUpdate = true;
+  }
+  if (wristCam) {
+    wristCam.body.matrix.multiplyMatrices(frames[5], wristCam.local);
+    wristCam.body.matrixWorldNeedsUpdate = true;
+    wristCam.text.position.setFromMatrixPosition(wristCam.body.matrix).z += 80;
+  }
+  const p = new THREE.Vector3().setFromMatrixPosition(end);
   placeTool([p.x, p.y, p.z], what);
 }
 
@@ -156,7 +199,7 @@ function placeTool(pose, what) {
     world.remove(tool.userData.text);
     tool.userData.text.material.map.dispose();
   }
-  tool.userData.text = label(`툴 끝 · ${what}`, new THREE.Vector3(pose[0], pose[1], pose[2] + 70), COLORS.tool);
+  tool.userData.text = label(`${gripper ? "손가락 끝" : "툴 끝"} · ${what}`, new THREE.Vector3(pose[0], pose[1], pose[2] + 70), COLORS.tool);
   world.add(tool.userData.text);
   tool.userData.what = what;
 }
@@ -188,20 +231,60 @@ function play() {
   requestAnimationFrame(step);
 }
 
-function addCamera(cam, z0) {
+/** 카메라 몸체, 찍은 범위(사진 네 귀퉁이로 가는 선), 작업대에 펼친 사진. 범위와 사진은 촬영 대기 자세에서 찍은 자리에 그대로 둔다. */
+function addCamera(d, z0) {
+  wristCam = null;
+  seen = [];
+  const cam = d.camera;
   if (!cam) return;
   const p = v3(cam.position), look = v3(cam.look).normalize(), down = v3(cam.up).negate().normalize();
   const right = new THREE.Vector3().crossVectors(down, look).normalize();
   const tv = Math.tan((cam.fov_deg * Math.PI) / 360), th = tv * cam.aspect;
-  const reach = look.z < -0.2 ? (z0 - p.z) / look.z : 400;  // 아래를 보면 작업대까지, 아니면 400 mm
-  const corner = (a, b) => p.clone().addScaledVector(look, reach).addScaledVector(right, a * th * reach).addScaledVector(down, b * tv * reach);
-  const c = [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)];
+  const ray = (a, b) => look.clone().addScaledVector(right, a * th).addScaledVector(down, b * tv);  // 사진 안 자리(−1~1)로 가는 방향
+  const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  const onTable = corners.every(([a, b]) => ray(a, b).z < -0.05);  // 사진 네 귀퉁이가 모두 작업대에 닿는가
+  const hit = (a, b) => {
+    const r = ray(a, b);
+    return p.clone().addScaledVector(r, onTable ? (z0 - p.z) / r.z : 400);  // 작업대까지, 아래를 보지 않으면 400 mm
+  };
+  const c = seen = corners.map(([a, b]) => hit(a, b));
   c.forEach((q) => world.add(line([p, q], COLORS.camera)));
-  world.add(line([...c, c[0]], COLORS.camera));
+  world.add(line([...c, c[0]], COLORS.camera), label("찍힌 범위", c[3].clone().add(new THREE.Vector3(0, 0, 12)), COLORS.camera, 14));
+  if (onTable && d.photo) addPhoto(d.photo, hit);
   const body = new THREE.Mesh(new THREE.BoxGeometry(90, 60, 50), mat(COLORS.camera));
-  body.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(right, down, look));
-  body.position.copy(p);
-  world.add(body, label(`카메라 (${cam.position.map((a) => a.toFixed(0)).join(", ")})`, p.clone().add(new THREE.Vector3(0, 0, 80)), COLORS.camera));
+  body.matrixAutoUpdate = false;
+  body.matrix.makeBasis(right, down, look).setPosition(p);
+  const text = label(cam.on_wrist ? "카메라 (손목)" : "카메라 (고정)", p.clone().add(new THREE.Vector3(0, 0, 80)), COLORS.camera);
+  world.add(body, text);
+  if (cam.on_wrist && model && d.home_joints) {  // 촬영 대기 자세에서 6번 축 앞 링크가 본 카메라 자리
+    wristCam = { body, text, local: linkFrames(model.dh, d.home_joints)[5].invert().multiply(body.matrix) };
+  }
+}
+
+/** 찍은 사진을 작업대 높이에 펼친다. 사진 안 자리마다 카메라에서 나간 선이 작업대와 만나는 곳에 놓는다. */
+function addPhoto(name, hit) {
+  const n = 8, positions = [], uvs = [], index = [];
+  for (let j = 0; j <= n; j += 1) {
+    for (let i = 0; i <= n; i += 1) {
+      const q = hit(-1 + (2 * i) / n, -1 + (2 * j) / n);
+      positions.push(q.x, q.y, q.z + 0.6);  // 바닥 눈금 바로 위
+      uvs.push(i / n, 1 - j / n);
+    }
+  }
+  for (let j = 0; j < n; j += 1) {
+    for (let i = 0; i < n; i += 1) {
+      const a = j * (n + 1) + i, b = a + n + 1;
+      index.push(a, b, a + 1, a + 1, b, b + 1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  g.setIndex(index);
+  const map = new THREE.TextureLoader().load(`/api/image/${name}?t=${Date.now()}`, render);
+  map.colorSpace = THREE.SRGBColorSpace;
+  photo = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));  // 바닥 눈금 선이 사진 위로 비치지 않게
+  world.add(photo);
 }
 
 function addObjects(objects, z0) {
@@ -239,12 +322,24 @@ function addSlots(grid, slot) {
   });
 }
 
+/** 로봇, 카메라, 작업 범위, 물체, 놓을 곳이 모두 화면에 들어오게 보는 자리를 잡는다. */
 function aim(d, z0) {
-  const [x, y, z] = d.box;
-  const center = new THREE.Vector3((x[0] + x[1]) / 2 - 100, (y[0] + y[1]) / 2, z0 + 120);
-  controls.target.copy(center);
-  eye.position.set(center.x - 250, center.y - 1150, center.z + 700);
-  if (d.camera) eye.far = Math.max(20000, d.camera.position[2] * 6);
+  const [x, y, z] = d.box, fit = new THREE.Box3();
+  const add = (a, b, c) => fit.expandByPoint(new THREE.Vector3(a, b, c));
+  add(0, 0, z0);
+  add(x[0], y[0], z0);
+  add(x[1], y[1], z[1]);
+  if (d.camera) add(...d.camera.position);
+  seen.forEach((q) => fit.expandByPoint(q));
+  if (model && d.home_joints) linkFrames(model.dh, d.home_joints).forEach((m) => fit.expandByPoint(new THREE.Vector3().setFromMatrixPosition(m)));
+  d.objects.forEach((o) => add(o.x_mm, o.y_mm, o.z_top_mm));
+  d.grid.classes.forEach((c) => c.slots.forEach((s) => add(s.x_mm, s.y_mm, s.z_mm)));
+  const ball = fit.getBoundingSphere(new THREE.Sphere());
+  const half = Math.atan(Math.tan((eye.fov * Math.PI) / 360) * Math.min(1, eye.aspect));  // 좁은 쪽 화각의 절반
+  const far = (ball.radius / Math.sin(half)) * 0.85;  // 공으로 어림한 크기라 조금 당겨 본다
+  controls.target.copy(ball.center);
+  eye.position.copy(ball.center).addScaledVector(new THREE.Vector3(-0.25, -0.85, 0.5).normalize(), far);
+  eye.far = Math.max(20000, far * 4);
   eye.updateProjectionMatrix();
   controls.update();
 }
@@ -252,10 +347,12 @@ function aim(d, z0) {
 const fmt = (a) => a.map((n) => Number(n).toFixed(1)).join(", ");
 
 function writeLegend(d) {
-  const target = d.objects.find((o) => o.target);
+  const target = d.objects.find((o) => o.target), g = gripper && d.gripper;
   const rows = [
-    ["로봇 툴 끝", tool.visible ? `${fmt([tool.position.x, tool.position.y, tool.position.z])} mm (${tool.userData.what})` : "촬영 대기 자세가 저장되어 있지 않습니다"],
-    ["카메라", d.camera ? `${fmt(d.camera.position)} mm, 보는 방향 ${fmt(d.camera.look)}` : "T_base_cam.json을 읽지 못했습니다"],
+    [gripper ? "로봇 손가락 끝" : "로봇 툴 끝", tool.visible ? `${fmt([tool.position.x, tool.position.y, tool.position.z])} mm (${tool.userData.what})` : "촬영 대기 자세가 저장되어 있지 않습니다"],
+    ["그리퍼", g ? `길이 ${g.length_mm} mm(플랜지 면 → 손가락 끝) · 첫 턱 방향 ${g.jaw_offset_deg}°(도구 X축에서) · 턱 안쪽 원 ${g.open_mm} mm(벌림), ${g.closed_mm} mm(닫음)` : "그리지 않았습니다"],
+    ["카메라", d.camera ? `${fmt(d.camera.position)} mm · 보는 방향 ${fmt(d.camera.look)} · ${d.camera.on_wrist ? "손목 카메라(촬영 대기 자세의 자리. 경로 재생 때 로봇과 함께 움직입니다)" : "고정 카메라"}` : "T_base_cam.json을 읽지 못했습니다"],
+    ["찍힌 범위", photo ? "찍은 사진을 작업대 높이에 펼쳤습니다. 높이가 있는 물체는 사진에서 바깥쪽으로 밀려 보입니다" : "사진이 없거나 카메라가 아래를 보지 않아 테두리만 그렸습니다"],
     ["물체", `${d.objects.length}개${target ? ` · 목표 ${target.class} (${fmt([target.x_mm, target.y_mm, target.z_top_mm])}) mm` : ""}`],
     ["경로", d.path.length ? `경유점 ${d.path.length}개${d.slot ? ` → 놓을 칸 ${d.slot.name}` : ""}` : "아직 만들지 않았습니다"],
   ];
@@ -286,20 +383,30 @@ async function load() {
   if (!reply.ok) return show("fail", reply.reason);
   data = reply;
   scene.remove(world);
+  if (photo) {
+    photo.material.map.dispose();
+    photo.geometry.dispose();
+    photo = null;
+  }
   world = new THREE.Group();
   scene.add(world);
   const z0 = tableZ(data);
   await loadModel();
   addWorkspace(data, z0);
   addRobot(data);
-  addCamera(data.camera, z0);
+  addCamera(data, z0);
+  if (model && data.home_joints) setJoints(data.home_joints, "촬영 대기 자세");
+  else placeTool(data.home, "촬영 대기 자세(저장값)");  // 로봇 모양을 그릴 수 없으면 툴 끝만
   addObjects(data.objects, z0);
   addPath(data.path);
   addSlots(data.grid, data.slot);
-  aim(data, z0);
+  photoBox.hidden = !data.photo;
+  if (data.photo) photoBox.querySelector("img").src = `/api/image/${data.photo}?t=${Date.now()}`;
   writeLegend(data);
   show("info", data.notes.join(" "));
   resize();
+  aim(data, z0);
+  render();
 }
 
 async function readRobot() {

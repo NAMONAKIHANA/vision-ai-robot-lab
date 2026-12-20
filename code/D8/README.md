@@ -97,7 +97,20 @@ D9 실제 장비 시연은 앱 `python 9_app.py real`로 한다. D9에는 연습
 
 5. 실습 1(10:10) 시작 전에 강사에게 DO 번호 두 개를 받아(D7 활동 A1 뒤에 이미 넣었으면 값만 확인한다) `code/D8/gripper_io.py` 맨 위에 넣는다: `OPEN_DO`(그리퍼 입력 1은 열기), `CLOSE_DO`(그리퍼 입력 3은 닫기). `OPEN_DO = 0`, `CLOSE_DO = 2`처럼 서로 다른 정수다(숫자는 예시). 같은 파일의 `GRIP_WAIT_S`를 `1.3`으로 바꾼다(아래 「그리퍼 JEGK와 DO 신호」). 값이 비었거나 같거나 `GRIP_WAIT_S`가 1.3보다 짧으면 `real`이 DO를 바꾸기 전에 멈춘다.
 
-6. D6에서 만든 `../D6/offset.json`(물체 X, Y에 더할 보정 mm)과 D2\~D7의 `captures/mm_error.json`이 있는지 본다. `offset.json`이 없으면 `1_pick_place.py`의 연습 실행은 보정 없이 가고 `real` 실행은 멈춘다(보정 없이 가려면 `real nooffset`). `mm_error.json`이 없는 날이 있으면 강사에게 알린다. `5_error_chain.py`는 `mm_error.json`이 두 날 이상 있어야 표를 만든다. D7 `2_move_path.py`에 `apply_offset`, `choose_place`가 있어야 한다.
+6. 그리퍼가 6번 축 플랜지에 달린 모양을 값 둘로 넣는다. 실습 1(10:10) 전에 둘 다 확인한다.
+
+   | 값 | 뜻 | 넣는 곳 | 정하는 법 |
+   |---|---|---|---|
+   | 길이 | 플랜지 면에서 다 닫은 턱 끝까지(mm) | `../D6/robot.json`의 `tool_offset_mm` | D7 「0. 준비」에서 자로 잰 값이 들어 있는지 본다 |
+   | 도는 각도 | 첫 턱이 도구 X축에서 돌아간 각도(°) | `../D7/2_move_path.py`의 `JAW_OFFSET_FROM_TOOL_X_DEG` | D7 실습 3 순서 1에서 적은 턱 방향(베이스 +X에서 잰 각도)에서 `robot.json`의 `tool_rotation_deg` 셋째 값(rz)을 뺀 값을 넣는다 |
+
+   D7에서 턱 방향을 적지 못했으면 로봇이 홈 포즈에 있을 때 바로 위에서 내려다보고, 그리퍼 가운데에서 턱 하나가 뻗은 방향이 베이스 +X에서 몇 도 돌아가 있는지 본다(+Y 쪽이면 +, 15° 단위면 된다). 그리퍼에는 손을 대지 않는다. 턱이 세 개라 120°씩 다른 값은 같은 답이다.
+
+   넣은 값은 실습 1에서 확인한다. `python 1_pick_place.py real`이 Enter를 묻기 전에 띄우는 시뮬레이션 창에서 화면 속 세 턱의 방향이 실물과 같은지 본다. 다르면 Enter를 누르지 않고 Ctrl+C로 끝낸 뒤 값을 고친다. 이 값이 틀리면 「집기 전 검사」가 턱이 내려가지 않는 자리를 본다.
+
+   넣는 곳이 없는 것: 그리퍼가 옆으로 치우친 양과 기울기. 프로그램은 세 턱의 한가운데가 6번 축의 축 위에 있고 그리퍼가 플랜지 면에 곧게 달렸다고 본다. 눈으로 보아 치우쳤으면 강사에게 알린다.
+
+7. D6에서 만든 `../D6/offset.json`(물체 X, Y에 더할 보정 mm)과 D2\~D7의 `captures/mm_error.json`이 있는지 본다. `offset.json`이 없으면 `1_pick_place.py`의 연습 실행은 보정 없이 가고 `real` 실행은 멈춘다(보정 없이 가려면 `real nooffset`). `mm_error.json`이 없는 날이 있으면 강사에게 알린다. `5_error_chain.py`는 `mm_error.json`이 두 날 이상 있어야 표를 만든다. D7 `2_move_path.py`에 `apply_offset`, `choose_place`가 있어야 한다.
 
 ### 그리퍼 JEGK와 DO 신호
 
@@ -162,7 +175,7 @@ D9 실제 장비 시연은 앱 `python 9_app.py real`로 한다. D9에는 연습
 | 다 벌렸을 때 세 턱 안쪽 면에 닿는 원의 지름 | 111.9 mm | `gripper_io.py`의 `JAW_OPEN_DIAMETER_MM`. 제조사 2D 도면값 |
 | 턱 두께 × 폭 | 8 × 14 mm | `gripper_io.py`의 `JAW_THICK_MM`, `JAW_WIDTH_MM`. 같은 도면 |
 | 다 닫았을 때 세 턱 안쪽 면에 닿는 원의 지름 | 35 mm | `gripper_io.py`의 `JAW_CLOSED_DIAMETER_MM`. 같은 도면. 턱에 부품을 덧붙였으면 단 상태에서 재서 바꾼다 [확인 필요: 실측] |
-| 첫 턱의 방향 | 집는 자세의 rz + `JAW_OFFSET_FROM_TOOL_X_DEG` | D7 `2_move_path.py`. 지금 0 [확인 필요: 실제 장비에서 턱 방향을 보고 넣는다]. 나머지 두 턱은 120°씩 돌린 방향 |
+| 첫 턱의 방향 | 집는 자세의 rz + `JAW_OFFSET_FROM_TOOL_X_DEG` | D7 `2_move_path.py`. 「0. 준비」 6번에서 넣는다. 넣지 않으면 0(도구 X축과 같다는 가정)이다. 나머지 두 턱은 120°씩 돌린 방향 |
 | 물체 가운데 | `base_target.json`의 `x_mm`, `y_mm` | `offset.json` 보정 전 값. 사진 속 점들과 같은 좌표라야 하기 때문이다 |
 | 집는 높이 | 경유점 2번의 Z | 물체 가장 높은 곳 + `DOWN_MM`. `GRIP_DEPTH_MM`을 넣었으면 가장 높은 곳 − `GRIP_DEPTH_MM` |
 

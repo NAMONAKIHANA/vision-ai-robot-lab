@@ -45,6 +45,7 @@ LOG_HEADER = [
     "completed", "result", "wait_ok", "overrides",
 ]
 SETTING_KEYS = ("SAFE_Z_MM", "DOWN_MM", "JAW_OFFSET_FROM_TOOL_X_DEG", "WRIST_RZ_RANGE_DEG")
+JAW_DRAW_LENGTH_MM = 28.0  # D8 gripper_io.py의 JAW_LENGTH_MM이 비어 있을 때 디지털 트윈이 그리는 턱 길이(도면의 턱 막대 길이. D7 path_sim.py와 같은 값)
 MISMATCH = "확인 번호가 맞지 않습니다. 경로를 다시 만든 뒤 새 확인 번호로 동작하세요. 로봇은 움직이지 않았습니다."
 STALE = "경로를 만든 뒤 ../D6/base_target.json이나 ../D6/offset.json이 바뀌었습니다. 경로를 다시 만드세요."
 
@@ -104,23 +105,56 @@ def _load_robot_view(root: Path | None) -> ModuleType | None:
     return _modules[key]
 
 
-def reach(root: Path | None, real: bool, limits, poses: list) -> tuple[list | None, list, str]:
-    """D3 HCR-3A 모델 관절값: (촬영 대기 자세, 경유점마다, 못 푼 이유 한 줄). poses는 손가락 끝 자세.
+def _flange_from_tip(view: ModuleType, dh, real: bool, limits) -> tuple[np.ndarray, np.ndarray | None]:
+    """(손가락 끝 자세 → HCR-3A 모델 플랜지 4×4, 촬영 대기 관절값 또는 None).
 
     플랜지 = 손가락 끝에서 tool_offset_mm만큼 도구 Z축으로 뺀 자리. 실제 장비는 저장한 촬영 대기 관절값·플랜지 자세 한 쌍으로
-    로봇이 보고한 플랜지 좌표계와 모델 플랜지 좌표계의 차이를 맞춘다. 연습 로봇은 관절값이 없어 촬영 대기 자세 자리에서 구한다.
-    촬영 대기 자세를 풀지 못해도 경유점은 시작 자세 여러 개로 풀어 본다. 경유점 n을 못 풀면 그 앞까지만 돌려준다."""
-    view = _load_robot_view(root)
-    if view is None:
-        return None, [], "D3 robot_view.py·robot_model/hcr3a.npz가 없어 HCR-3A 모델로 팔이 닿는지 보지 못합니다. D3 폴더를 D9 옆에 두세요."
-    dh, to_flange = view.load_dh(), np.eye(4)
+    로봇이 보고한 플랜지 좌표계와 모델 플랜지 좌표계의 차이를 맞춘다. 연습 로봇은 관절값이 없어 촬영 대기 자세 자리에서 구한다."""
+    to_flange = np.eye(4)
     to_flange[2, 3] = -limits.tool_offset_mm
     if real and limits.home_joints_deg is not None:
         home = np.array(limits.home_joints_deg, dtype=float)
         if limits.home_pose is not None:
             to_flange = to_flange @ np.linalg.inv(view.pose_matrix(view.pose6(limits.home_pose))) @ view.link_frames(dh, home)[6]
-    else:
-        home = None if limits.home_pose is None else view.practice_joints(dh, limits.home_pose)
+        return to_flange, home
+    return to_flange, None if limits.home_pose is None else view.practice_joints(dh, limits.home_pose)
+
+
+def gripper_shape(root: Path | None, real: bool, limits) -> tuple[dict | None, str]:
+    """디지털 트윈이 그릴 그리퍼와 못 그리는 이유 한 줄. 그리퍼가 6번 축 플랜지에 달린 모양은 값 둘로 정한다:
+    길이(robot.json의 tool_offset_mm)와 첫 턱이 도구 X축에서 돌아간 각도(JAW_OFFSET_FROM_TOOL_X_DEG, pick_settings.json이 있으면 그 값).
+
+    tip은 모델 플랜지에서 본 손가락 끝 좌표계(4×4)다. 턱 치수는 D8 gripper_io.py에서 읽는다."""
+    view = _load_robot_view(root)
+    if view is None:
+        return None, ""  # 로봇을 못 그리는 이유는 reach가 알린다
+    if limits.tool_offset_mm <= 0:
+        return None, "D6/robot.json의 tool_offset_mm(그리퍼 길이)이 0이라 그리퍼를 그리지 않았습니다. 연습 파일은 0입니다."
+    jaw = _load_gripper_io(root)
+    sizes = (jaw.JAW_OPEN_DIAMETER_MM, jaw.JAW_CLOSED_DIAMETER_MM, jaw.JAW_THICK_MM, jaw.JAW_WIDTH_MM)
+    if any(size is None for size in sizes):
+        return None, "D8 gripper_io.py의 턱 치수(JAW_…)가 비어 있어 그리퍼를 그리지 않았습니다."
+    offset = read_settings(root).get("JAW_OFFSET_FROM_TOOL_X_DEG")
+    if offset is None:
+        offset = _load_move_path(root).JAW_OFFSET_FROM_TOOL_X_DEG
+    to_flange, _ = _flange_from_tip(view, view.load_dh(), real, limits)
+    return {
+        "tip": np.linalg.inv(to_flange).round(3).tolist(), "length_mm": limits.tool_offset_mm, "jaw_offset_deg": float(offset),
+        "open_mm": sizes[0], "closed_mm": sizes[1], "thick_mm": sizes[2], "width_mm": sizes[3],
+        "jaw_length_mm": min(jaw.JAW_LENGTH_MM or JAW_DRAW_LENGTH_MM, limits.tool_offset_mm),
+    }, ""
+
+
+def reach(root: Path | None, real: bool, limits, poses: list) -> tuple[list | None, list, str]:
+    """D3 HCR-3A 모델 관절값: (촬영 대기 자세, 경유점마다, 못 푼 이유 한 줄). poses는 손가락 끝 자세.
+
+    손가락 끝 자세를 플랜지로 바꾸는 식은 _flange_from_tip이다.
+    촬영 대기 자세를 풀지 못해도 경유점은 시작 자세 여러 개로 풀어 본다. 경유점 n을 못 풀면 그 앞까지만 돌려준다."""
+    view = _load_robot_view(root)
+    if view is None:
+        return None, [], "D3 robot_view.py·robot_model/hcr3a.npz가 없어 HCR-3A 모델로 팔이 닿는지 보지 못합니다. D3 폴더를 D9 옆에 두세요."
+    dh = view.load_dh()
+    to_flange, home = _flange_from_tip(view, dh, real, limits)
     joints, near = [], home
     for n, pose in enumerate(poses, 1):
         flange = view.pose_matrix(view.pose6(pose)) @ to_flange

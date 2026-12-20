@@ -511,7 +511,7 @@ class App:
     # ---------- 디지털 트윈 ----------
 
     def twin(self, _body: dict) -> dict:
-        """작업 범위, 로봇(촬영 대기 자세), 카메라, 물체, 경로, 놓을 곳 칸을 베이스 좌표(mm)로. 파일만 읽고 로봇에 접속하지 않는다."""
+        """작업 범위, 로봇(촬영 대기 자세)과 그리퍼, 카메라와 찍은 사진, 물체, 경로, 놓을 곳 칸을 베이스 좌표(mm)로. 파일만 읽고 로봇에 접속하지 않는다."""
         to_base = _load(self.root / "D6" / "2_to_base.py", "to_base_twin")
         _, limits = self._robot()
         notes, camera, objects = [], None, []
@@ -524,6 +524,7 @@ class App:
                 "position": [round(float(a), 1) + 0.0 for a in t[:3, 3]], "look": [round(float(a), 4) + 0.0 for a in t[:3, 2]],
                 "up": [round(float(-a), 4) + 0.0 for a in t[:3, 1]], "fov_deg": round(math.degrees(2 * math.atan(k["cy"] / k["fy"])), 1),
                 "aspect": round(k["cx"] / k["cy"], 3),
+                "on_wrist": (_read_json(self.root / "D6" / "T_base_cam.json") or {}).get("setup") == "eye_in_hand",  # 손목 카메라는 로봇과 함께 움직인다
             }
             objects = twin_objects(d5 / "objects.csv", k, t, (target["u"], target["v"]) if target else None)
             names = readiness._class_names(self.root) or {}  # objects.csv의 class는 번호다. torch가 없으면 번호 그대로
@@ -537,10 +538,17 @@ class App:
         path = [{"name": name, "x_mm": p.x_mm, "y_mm": p.y_mm, "z_mm": p.z_mm} for name, p, _ in poses]
         h = limits.home_pose
         home_joints, path_joints = self._twin_joints(limits, [p for _, p, _ in poses], notes)
+        try:
+            gripper, why = pick_engine.gripper_shape(self.root, self.real, limits)
+        except SystemExit as e:
+            gripper, why = None, f"그리퍼를 그리지 못했습니다: {e}"
+        if why:
+            notes.append(why)
+        photo = next((name for name in ("target", "scene") if self.image_path(name).exists()), None)  # 검출 결과 사진이 없으면 찍은 사진 그대로
         return {
             "ok": True, "real": self.real, "box": [list(axis) for axis in limits.workspace_mm],
             "home": None if h is None else [h.x_mm, h.y_mm, h.z_mm, *h.rotation_deg], "home_joints": home_joints, "path_joints": path_joints,
-            "camera": camera, "objects": objects, "base_target": _read_json(self.root / "D6" / "base_target.json"),
+            "camera": camera, "photo": photo, "gripper": gripper, "objects": objects, "base_target": _read_json(self.root / "D6" / "base_target.json"),
             "path": path, "slot": pick_engine._latest.get("slot"), "grid": self.grid_status({}), "notes": notes,
         }
 
