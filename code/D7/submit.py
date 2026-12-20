@@ -24,7 +24,7 @@ ARRIVE_DY_MM = [None, None, None, None, None]
 # 2번(집는 높이)에서 끝단이 물체 바로 위였나, 5번(놓는 높이)에서 놓을 곳 바로 위였나. 예: [True, True, False, True, True]
 AT_PICK_OK = [None, None, None, None, None]
 AT_PLACE_OK = [None, None, None, None, None]
-# 실습 4 분류 2회(클래스마다 1회): 5번(놓는 높이)에서 끝단이 그 클래스 놓을 곳 바로 위였나. 회 순서대로 2개. 예: [True, False]
+# 실습 5 분류 2회(클래스마다 1회): 5번(놓는 높이)에서 끝단이 그 클래스 놓을 곳 바로 위였나. 회 순서대로 2개. 예: [True, False]
 SORT_AT_PLACE_OK = [None, None]
 # 실습 5: 줄자로 잰 물체 높이(mm). base_target.json의 z_mm(물체 윗면 Z)에서 빼서 작업대 면 Z를 구한다. 예: 45
 OBJECT_HEIGHT_MM = None
@@ -252,9 +252,6 @@ def lab4():
     else:
         detail = f"평균 {error.get('mean_abs_mm')} mm, 최대 {error.get('max_abs_mm')} mm"
     check("captures/mm_error.json (실제 장비 5회)", error is not None and error.get("practice") is False and error.get("n") == 5, detail)
-    ok, detail = check_sort(on[five[-1][0] + 1 :] if len(five) == 5 else [])
-    check("path_log.csv에 클래스별 놓을 곳으로 분류 2회", ok, detail)
-    check_bools("SORT_AT_PLACE_OK (2개)", SORT_AT_PLACE_OK, 2, "분류 회마다 5번에서 끝단이 그 클래스 놓을 곳 바로 위였는지 True 또는 False를 넣는다")
 
 
 def check_settings(settings, base):
@@ -287,10 +284,14 @@ def check_settings(settings, base):
 
 def lab5():
     print("실습 5. 조 설정 정리하고 결과 보고")
+    on = with_offset(complete_runs("real"), True)
+    five = measured_spots(on)[1:6]
+    ok, detail = check_sort(on[five[-1][0] + 1 :] if len(five) == 5 else [])
+    check("path_log.csv에 클래스별 놓을 곳으로 분류 2회", ok, detail)
+    check_bools("SORT_AT_PLACE_OK (2개)", SORT_AT_PLACE_OK, 2, "분류 회마다 5번에서 끝단이 그 클래스 놓을 곳 바로 위였는지 True 또는 False를 넣는다")
     check_ruler("OBJECT_HEIGHT_MM", OBJECT_HEIGHT_MM, 1, 300, "물체 높이를 줄자로 재어 맨 위에 넣는다")
     check_ruler("HIGHEST_ITEM_MM", HIGHEST_ITEM_MM, 1, 1000, "작업대 위 가장 높은 물건의 높이를 줄자로 재어 맨 위에 넣는다")
     check_settings(read_settings(), read_json(D6 / "base_target.json"))
-    on = with_offset(complete_runs("real"), True)
     check_runs("path_log.csv에 조 설정으로 실제 장비 완주 1회 (위 9회 + 1회)", on, 10, "2_move_path.py 맨 위 조 설정을 정한 뒤 python 2_move_path.py real을 실행한다")
     if len(on) >= 10:
         print(f"        조 설정으로 돈 1회(가장 나중 완주): 예상 {on[-1].get('expected_total_s')} s, 실제 {on[-1].get('actual_total_s')} s")
