@@ -27,18 +27,17 @@ D9 시연의 3단계 모션에 오늘 정한 place.json과 경유점 6개를 쓴
 
 | 순서 | 할 일 | 어디서 | 끝났는지 보는 곳 |
 |---|---|---|---|
-| 1 | 옛 결과 보관 | D6 README 「카메라를 다시 설치한 뒤 다시 할 일」의 0번. 이어서 `code/D6`에서 `mv offset.json offset_old.json`, `mv base_target.json base_target_old.json` | `code/D3`과 `code/D5`에 `captures` 폴더가 없고 `code/D6`에 `offset.json`이 없다 |
-| 2 | 홈 포즈 잡기 | 강사가 펜던트로 한다(D6 README 「홈 포즈와 `1_save_home.py`」) | 끝단이 수직이고 작업 범위가 화면에 다 들어온다 |
-| 3 | 손-눈 보정 | `code/D6`에서 `python 0_handeye.py real`(D6 README 「손-눈 보정 다시 하기」). 첫 쌍은 홈 포즈에서 찍는다 | 끝 줄이 「저장: eye_in_hand.json」으로 시작한다 |
-| 4 | 홈 포즈와 `T_base_cam.json` 저장, 그리퍼 길이 재기 | 로봇을 홈 포즈에 두고 `code/D6`에서 `python 1_save_home.py real`. 이어서 플랜지 면에서 다 닫은 턱 끝까지 자로 재어 `code/D6/robot.json`의 `tool_offset_mm`에 넣는다(처음 값 237은 도면으로 어림한 값이다) | 「저장: T_base_cam.json (손목 카메라, setup eye_in_hand)」가 나오고, `tool_offset_mm`이 우리 조가 잰 값이다 |
-| 5 | 사진 찍기 → 라벨 → 학습 → 검출 확인 | D6 README 같은 절의 1\~8번(`code/D3`, `code/D4`, `code/D5`). 사진은 로봇이 홈 포즈일 때 찍는다 | `code/D5/captures/target.png`의 윤곽이 목표 물체와 맞는다 |
-| 6 | 작업 범위 다시 채우기 | `code/D6`에서 `python 1_save_home.py real`을 한 번 더 실행한다(5번에서 빈 작업대 사진이 새로 생겼다) | 「작업대 면 Z … mm → 최저 높이 …」 줄이 나온다 |
-| 7 | 좌표변환과 보정값 | D6 README 실습 2\~5(`2_to_base.py`, 첫 이동, 5회 오차, `5_make_offset.py`) | `code/D6`에 `base_target.json`과 `offset.json`이 새로 있다 |
+| 1 | 홈 포즈 잡기 | 강사가 펜던트로 한다(D6 README 「홈 포즈와 `1_save_home.py`」) | 끝단이 수직이고 작업 범위가 화면에 다 들어온다 |
+| 2 | 손-눈 보정 | `code/D6`에서 `python 0_handeye.py real`(D6 README 「손-눈 보정 다시 하기」). 첫 쌍은 홈 포즈에서 찍는다 | 끝 줄이 「저장: eye_in_hand.json」으로 시작한다 |
+| 3 | 홈 포즈와 `T_base_cam.json` 저장, 그리퍼 길이 재기 | 로봇을 홈 포즈에 두고 `code/D6`에서 `python 1_save_home.py real`. 이어서 플랜지 면에서 다 닫은 턱 끝까지 자로 재어 `code/D6/robot.json`의 `tool_offset_mm`에 넣는다(처음 값 237은 도면으로 어림한 값이다) | 「저장: T_base_cam.json (손목 카메라, setup eye_in_hand)」가 나오고, `tool_offset_mm`이 우리 조가 잰 값이다 |
+| 4 | 사진 찍기 → 라벨 → 학습 → 검출 확인 | D6 README 같은 절의 1\~8번(`code/D3`, `code/D4`, `code/D5`). 옛 결과는 보관하지 않고 덮어쓴다. 1번은 `python 1_capture_shots.py new`, 8번은 `python 1_capture_scene.py new`로 실행한다. 사진은 로봇이 홈 포즈일 때 찍는다 | `code/D5/captures/target.png`의 윤곽이 목표 물체와 맞는다 |
+| 5 | 작업 범위 다시 채우기 | `code/D6`에서 `python 1_save_home.py real`을 한 번 더 실행한다(4번에서 빈 작업대 사진이 새로 생겼다) | 「작업대 면 Z … mm → 최저 높이 …」 줄이 나온다 |
+| 6 | 좌표변환과 보정값 | D6 README 실습 2\~5(`2_to_base.py`, 첫 이동, 5회 오차, `5_make_offset.py`). 옛 `base_target.json`과 `offset.json`을 덮어쓴다 | 「저장: base_target.json」 줄과 「저장: captures/mm_error.json …, offset.json …」 줄이 나온다 |
 
-- 4번의 그리퍼 길이는 오늘 첫 실제 이동(실습 2) 전에 꼭 잰다. 프로그램은 이 길이만큼 플랜지를 높여 보내므로, 실제 그리퍼가 `tool_offset_mm`보다 길면 그 차이만큼 턱 끝이 더 내려간다. 실습 2는 물체 윗면 위 `DOWN_MM`(20 mm)에서 멈추므로 20 mm 넘게 길면 턱이 물체에 닿는다. 6번의 `1_save_home.py real`이 이 값으로 작업 범위 Z를 다시 계산한다.
-- `2_move_path.py real`은 `../D6/offset.json`이 없으면 멈춘다. 7번까지 끝나야 오늘 실습 2의 실제 로봇 이동을 할 수 있다.
-- 실습 1과 2도 위 순서가 끝나야 한다. 실습 1은 손계산과 실물 측정에 우리 조 `../D6/base_target.json`, `../D6/offset.json` 값을 쓰고, 실습 1의 놓을 곳 저장(`1_save_place.py`)은 5번 뒤에 한다(새 모델과 새 `T_base_cam.json`으로 놓을 곳 좌표를 구한다). 실습 2는 7번까지 끝난 `offset.json`으로 실제 로봇을 움직인다.
-- 위 1\~7번은 오늘 09:00 시작 바로 뒤에 조마다 한다. 드는 시간은 재지 않았다. 설명 1부터의 오전 시각은 이 순서가 끝난 만큼 뒤로 민다.
+- 3번의 그리퍼 길이는 오늘 첫 실제 이동(실습 2) 전에 꼭 잰다. 프로그램은 이 길이만큼 플랜지를 높여 보내므로, 실제 그리퍼가 `tool_offset_mm`보다 길면 그 차이만큼 턱 끝이 더 내려간다. 실습 2는 물체 윗면 위 `DOWN_MM`(20 mm)에서 멈추므로 20 mm 넘게 길면 턱이 물체에 닿는다. 5번의 `1_save_home.py real`이 이 값으로 작업 범위 Z를 다시 계산한다.
+- 옛 `../D6/base_target.json`과 `../D6/offset.json`은 지우지 않으므로 `2_move_path.py real`은 6번 전에도 실행된다. 그러면 옛 카메라 위치에서 계산한 자리와 보정값으로 움직인다. 6번까지 끝낸 뒤에 오늘 실습 2의 실제 로봇 이동을 한다.
+- 실습 1과 2도 위 순서가 끝나야 한다. 실습 1은 손계산과 실물 측정에 우리 조 `../D6/base_target.json`, `../D6/offset.json` 값을 쓰고, 실습 1의 놓을 곳 저장(`1_save_place.py`)은 4번 뒤에 한다(새 모델과 새 `T_base_cam.json`으로 놓을 곳 좌표를 구한다). 실습 2는 6번까지 끝난 `offset.json`으로 실제 로봇을 움직인다.
+- 위 1\~6번은 오늘 09:00 시작 바로 뒤에 조마다 한다. 드는 시간은 재지 않았다. 설명 1부터의 오전 시각은 이 순서가 끝난 만큼 뒤로 민다.
 - 그리퍼가 달려 있으면 `SAFE_Z_MM` 기본값 200이 팔이 닿지 않는 높이일 수 있다. 플랜지는 손가락 끝보다 `tool_offset_mm`(237)만큼 높아서 Z 437 mm까지 올라가야 하는데, 모델로 계산하면 물체 자리에서 399.8 mm까지만 닿는다(`t18_reach_safez.py`. 실제 로봇으로 확인하지 않았다). `2_move_path.py`의 경로 검사는 작업 범위 Z 위쪽 끝(홈 포즈의 손가락 끝 높이)까지만 보고 팔이 닿는지는 보지 않는다. 실습 2 전에 `python t18_reach_safez.py`의 끝 줄 「SAFE_Z_MM 위쪽 끝」을 읽고 `SAFE_Z_MM`을 그 값 이하로 낮춘다 [확인 필요: 강사가 실제 로봇에서 닿는 높이를 확인한다].
 
 ## 카메라 설치 방식에 따라 다른 것
@@ -941,7 +940,7 @@ SAFE_Z_MM   물건 위 여유   2~6번 합계   판정
 
 1. 강사가 펜던트 I/O 화면에서 DO 두 개를 차례로 켜고 꺼서 그리퍼가 열리고 닫히는 것을 조와 같이 본다. 어느 번호가 열기이고 어느 번호가 닫기인지 받아 `code/D8/gripper_io.py` 맨 위 `OPEN_DO`, `CLOSE_DO`에 넣는다(D8 README 「0. 준비」 5번과 같은 값이다. `GRIP_WAIT_S`는 내일 실습 3 직전에 바꾼다).
 2. 턱 길이를 자로 잰다. 벌린 턱 끝에서 그 위로 가장 먼저 걸리는 곳(턱 받침이나 그리퍼 몸체 밑면)까지다. 같은 파일의 `JAW_LENGTH_MM`에 넣는다.
-3. `code/D6/robot.json`의 `tool_offset_mm`이 오늘 아침 「오늘 먼저」 4번에서 잰 값인지 본다.
+3. `code/D6/robot.json`의 `tool_offset_mm`이 오늘 아침 「오늘 먼저」 3번에서 잰 값인지 본다.
 
 **진행 체크포인트**: `OPEN_DO`와 `CLOSE_DO`가 서로 다른 숫자이고 `JAW_LENGTH_MM`이 숫자다. 그리퍼가 열리고 닫히는 것을 눈으로 봤다.
 

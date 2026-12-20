@@ -105,41 +105,27 @@ D9 시연에서 2단계 좌표변환은 오늘 만든 `2_to_base.py`와 robot.js
 
 | 순서 | 할 일 | 폴더 | 명령 | 끝났는지 보는 곳 |
 |---|---|---|---|---|
-| 0 | 옛 결과 보관 | `code/D3`, `code/D4`, `code/D5` | 아래 「옛 결과 보관」 | `code/D3`과 `code/D5`에 `captures` 폴더가 없고 `code/D4`에 `model.pt`가 없다 |
-| 1 | 사진 찍기 | `code/D3` | `python 1_capture_shots.py` | 빈 작업대를 먼저 찍어 `captures/floor_depth.tiff`가 생기고, 물체 사진이 `color_000.png`부터 저장된다 |
+| 1 | 사진 찍기 | `code/D3` | `python 1_capture_shots.py new` | 지울 것을 보여 주고 y를 묻는다. y를 입력하면 빈 작업대를 먼저 찍어 `captures/floor_depth.tiff`가 새로 생기고, 물체 사진이 `color_000.png`부터 저장된다 |
 | 2 | contour 자르기 | `code/D3` | `python 2_crop_blobs.py` | `blobs` 폴더에 파일이 생긴다 |
 | 3 | 라벨 붙이기 | `code/D3` | `python 3_label_blobs.py` | `labels` 폴더에 클래스별로 옮겨진다 |
 | 4 | 라벨 점검 | `code/D3` | `python 4_review_labels.py` | `review` 그림에 다른 물체가 섞이지 않았다 |
 | 5 | 학습 파일 내보내기 | `code/D4` | `python 1_export_dataset.py` | `dataset/export_report.json`이 생긴다 |
 | 6 | 모델 학습 | `code/D4` | `python 2_train_maskrcnn.py` | 끝 줄이 `저장: model.pt`로 시작한다 |
 | 7 | 검증용 사진으로 평가 | `code/D4` | `python 3_evaluate.py`, `python 3b_per_class.py` | `results/summary.txt`, `results/per_class.txt`와 `results` 그림 |
-| 8 | 새 장면에서 검출 확인 | `code/D5` | `cp ../D4/model.pt .`, `python 1_capture_scene.py`, `python 2_pick_target.py`, `python 3_check_with_depth.py` | `captures/target.png`의 윤곽이 목표 물체와 맞고 `target.json`, `depth_check.csv`가 새로 저장된다 |
+| 8 | 새 장면에서 검출 확인 | `code/D5` | `cp ../D4/model.pt .`, `python 1_capture_scene.py new`, `python 2_pick_target.py`, `python 3_check_with_depth.py` | 빈 작업대를 다시 찍고, `captures/target.png`의 윤곽이 목표 물체와 맞고 `target.json`, `depth_check.csv`가 새로 저장된다 |
 | 9 | D6 조 파일 | `code/D6` | 카메라 보정으로 새 `T_base_cam.json`을 만들어 실습 1의 1번부터 한다 | `python submit.py`의 「실습 1」 |
 
-옛 결과 보관(0번). 옛 카메라 위치에서 만든 파일이 새 파일과 섞이지 않게 이름을 바꿔 둔다. `1_capture_shots.py`는 이미 찍은 장수 다음 번호부터 이어 찍고 `floor_depth.tiff`가 있으면 빈 작업대를 다시 찍지 않으므로, `captures` 폴더를 그대로 두면 옛 사진과 새 사진이 섞인다. 없는 파일은 오류가 나와도 넘어간다.
+옛 결과는 보관하지 않고 덮어쓴다.
 
-```bash
-cd code/D3
-mv captures captures_old
-mv blobs blobs_old
-mv labels labels_old
-mv excluded excluded_old
-mv review review_old
-cd ../D4
-mv model.pt model_old.pt
-mv results results_old
-mv error_cases.csv error_cases_old.csv
-mv dataset dataset_old
-cd ../D5
-mv captures captures_old
-mv model.pt model_old.pt
-```
+- `code/D3`: `python 1_capture_shots.py new`가 옛 사진과 빈 작업대 사진, 그 사진으로 만든 `blobs`, `labels`, `excluded`, `review` 폴더를 지우고 000번부터 다시 찍는다. 지우기 전에 지울 것을 보여 주고 y를 묻는다. 지운 것은 되살릴 수 없다. 찍다가 q로 끝낸 뒤 이어 찍을 때는 `new`를 붙이지 않는다. `new`를 다시 붙이면 방금 찍은 사진도 지운다.
+- `code/D4`: `1_export_dataset.py`는 `dataset` 폴더를, `2_train_maskrcnn.py`는 `model.pt`를, `3_evaluate.py`와 `3b_per_class.py`는 `results` 폴더의 파일을 덮어쓴다. `error_cases.csv`만 이미 있으면 그대로 둔다. 새 목록이 필요하면 이 파일을 지우고 `python 3b_per_class.py`를 다시 실행한다.
+- `code/D5`: `python 1_capture_scene.py new`가 빈 작업대를 다시 찍어 `captures/floor_depth.tiff`를 덮어쓴다. 장면 사진, `target.json`, `depth_check.csv`는 실행할 때마다 덮어쓴다. `runs.csv`에는 옛 줄 아래에 새 줄이 덧붙는다.
 
 - 1번: 사진 장수와 놓는 방법은 D3 README 「실습 2. 사진 찍기」와 같다. Enter를 누를 때마다 한 장(약 7초)이고 q로 끝낸다.
 - 2번: `find_objects.py`의 H_MIN, MIN_AREA는 그대로 둔다. 자른 contour가 물체와 맞지 않을 때만 `python 2a_decide_hmin.py`로 H_MIN을 다시 정한다(D3 README 실습 3).
 - 7번: 틀린 검출이 많으면 D4 README 「틀린 검출 줄이기」의 표를 본다. `detector.py`의 SCORE_MIN은 `python 5_score_curve.py`로 다시 확인한다.
 - 8번: `1_capture_scene.py`도 빈 작업대를 먼저 찍는다. 조에서 고른 `model.pt` 하나를 조원 모두의 `code/D5`에 둔다.
-- 연습 파일(`captures/sample`)은 `captures`와 함께 옮겨진다. 연습이 필요하면 각 폴더에서 `python 0_make_sample.py`를 다시 실행한다.
+- 연습 파일(`captures/sample`)은 지우지 않는다.
 
 ## 목차
 
