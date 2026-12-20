@@ -46,6 +46,7 @@ LOG_HEADER = [
 ]
 SETTING_KEYS = ("SAFE_Z_MM", "DOWN_MM", "JAW_OFFSET_FROM_TOOL_X_DEG", "WRIST_RZ_RANGE_DEG")
 MISMATCH = "확인 번호가 맞지 않습니다. 경로를 다시 만든 뒤 새 확인 번호로 동작하세요. 로봇은 움직이지 않았습니다."
+STALE = "경로를 만든 뒤 ../D6/base_target.json이나 ../D6/offset.json이 바뀌었습니다. 경로를 다시 만드세요."
 
 _modules: dict[Path, ModuleType] = {}  # shortcut: 한 번 불러온 D6~D8 모듈은 앱을 다시 켜기 전까지 다시 읽지 않는다
 _latest: dict = {}  # 마지막 plan 결과. 한 번에 한 실행만 돈다(스펙 5절)
@@ -341,7 +342,7 @@ def _plan_inner(real: bool, cls_name: str | None, root: Path | None) -> dict:
     token = secrets.token_hex(4)
     _latest.clear()
     _latest.update(
-        token=token, used=False, real=real, root=root, path=path, limits=limits, target=target, raw=raw, slot=slot, spot=spot,
+        token=token, used=False, real=real, root=root, path=path, limits=limits, target=target, raw=raw, offset=offset, slot=slot, spot=spot,
         cls=name, overrides=used, expected_s=round(sum(r["expected_s"] or 0.0 for r in rows), 1),
     )
     return {"token": token, "path": rows, "slot": slot, "overrides_used": used, "ok": True, "reason": "", **grip}
@@ -445,6 +446,18 @@ def _write_log(p: dict, real: bool, run: _Run) -> None:
         writer.writerow(row)
 
 
+def _inputs_changed(move_path: ModuleType, p: dict) -> str:
+    """plan이 읽은 base_target.json, offset.json이 없어졌거나 값이 바뀌었으면 그 이유, 그대로면 빈 문자열.
+
+    plan 뒤에 D6 1_save_home.py real을 실행하면 두 파일을 지운다. 그 전에 만든 경로로 실제 로봇이 움직이지 않게 execute가 다시 읽는다.
+    """
+    _, d6, _, _, _ = _dirs(p["root"])
+    try:
+        same = move_path.read_json(d6 / "base_target.json", "D6 2_to_base.py를 먼저 실행하세요.") == p["raw"] and _read_offset(move_path, d6, True) == p["offset"]
+    except SystemExit as e:
+        return str(e)
+    return "" if same else STALE
+
 def execute(token: str, real: bool, root: Path | None = None) -> dict:
     """마지막 plan의 확인 번호와 같고 아직 안 쓴 번호일 때만 로봇을 움직인다. 아니면 로봇 함수를 하나도 부르지 않는다.
 
@@ -461,6 +474,9 @@ def execute(token: str, real: bool, root: Path | None = None) -> dict:
         mods = (_load_move_path(root), _load_gripper_io(root))
     except SystemExit as e:
         return {"ok": False, "reason": str(e), "completed": False, "slot": p["slot"]}
+    changed = _inputs_changed(mods[0], p) if real else ""
+    if changed:
+        return {"ok": False, "reason": f"{changed} 로봇은 움직이지 않았습니다.", "completed": False, "slot": p["slot"]}
     run = _Run()
     _drive(mods, p, real, run)
     if run.started:
