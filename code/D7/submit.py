@@ -6,7 +6,6 @@
 """
 
 import csv
-import itertools
 import json
 import math
 import re
@@ -199,27 +198,37 @@ def lab3():
     check_ruler("NOOFFSET_DY_MM", NOOFFSET_DY_MM, -50, 50, "nooffset 1회의 Y 어긋남을 재어 맨 위에 넣는다")
 
 
-def check_spacing(runs):
-    """5회 각각이 앞 회와 MOVED_MM 이상 떨어져 있는지 본다. runs는 실습 3의 1회부터 6줄."""
-    if len(runs) < 6:
-        return False, "먼저 보정 켠 완주 7회가 필요하다"
-    spots = [(number(r.get("object_x_mm")), number(r.get("object_y_mm"))) for r in runs]
-    gaps = [math.dist(a, b) if None not in a + b else 0.0 for a, b in itertools.pairwise(spots)]
-    near = [str(i + 1) for i, g in enumerate(gaps) if g < MOVED_MM]  # gaps[0]은 실습 3의 1회와 5회 중 1회의 거리다
-    if near:
-        return False, f"{', '.join(near)}회가 앞 회와 {MOVED_MM:.0f} mm 안이다. 이 검사는 정해진 줄만 읽어서 뒤에 더 돌아도 바뀌지 않는다. 강사를 부른다(README 오류 대처 표)"
-    return True, f"앞 회와 가장 가까운 거리 {min(gaps):.1f} mm"
+def xy(row):
+    return number(row.get("object_x_mm")), number(row.get("object_y_mm"))
+
+
+def measured_spots(runs):
+    """runs(보정 켠 실제 장비 완주 줄, 순서대로)에서 measure를 붙여 돈 줄만 골라 물체 자리마다 (그 줄의 순번, 줄) 하나씩 돌려준다.
+
+    앞 자리와 MOVED_MM 안이면 같은 회를 다시 돈 것으로 보고 뒤 줄로 바꾼다. 0번이 실습 3의 1회, 1~5번이 실습 4의 5회다.
+    measure 없이 돈 줄(실습 2, 분류, 실습 5)은 넣지 않으므로 그런 줄이 사이에 있어도 5회가 밀리지 않는다. 3_arrival_error.py도 이 함수를 쓴다.
+    """
+    spots = []
+    for index, row in enumerate(runs):
+        if row.get("measure") != "1":
+            continue
+        again = bool(spots) and None not in xy(row) + xy(spots[-1][1]) and math.dist(xy(row), xy(spots[-1][1])) < MOVED_MM
+        if again:
+            spots[-1] = (index, row)
+        else:
+            spots.append((index, row))
+    return spots
 
 
 def check_sort(rows):
-    """분류 2회를 했는지 본다. rows는 앞 7회 뒤의 완주 줄이다.
+    """분류 2회를 했는지 본다. rows는 5회째 뒤의 완주 줄이다(5회가 모자라면 빈 목록).
 
     클래스 놓을 곳으로 간 줄 중 놓을 곳 이름이 서로 다른 것이 2개 있으면 통과다. 같은 클래스로 두 번 돈 뒤 다른 클래스로 다시 돌아도 센다.
     """
     places = [r.get("place") for r in rows if r.get("place") != "공통"]
     kinds = list(dict.fromkeys(places))  # 처음 나온 순서로 겹치지 않게
     if len(places) < 2:
-        return False, f"지금 분류 {len(places)}회, 필요 2회. 물체 종류가 다른 2회를 python 2_move_path.py real로 실행한다"
+        return False, f"지금 분류 {len(places)}회, 필요 2회. 5회를 끝낸 뒤 물체 종류가 다른 2회를 measure 없이 python 2_move_path.py real로 실행한다"
     if len(kinds) < 2:
         return False, f"분류 {len(places)}회의 path_log.csv place 칸이 모두 {kinds[0]}이다. 클래스 이름 두 개가 서로 달라야 한다. D5 TARGET을 다른 물체로 바꿔 한 번 더 돈다. 이름이 by_class에 없으면 python 1_save_place.py class로 저장하고 다시 돈다"
     return True, f"놓을 곳 {kinds[0]}, {kinds[1]}"
@@ -228,9 +237,9 @@ def check_sort(rows):
 def lab4():
     print("실습 4. 물체 자리를 바꿔 5회 완주")
     on = with_offset(complete_runs("real"), True)
-    check_runs("path_log.csv에 실제 장비 완주, 보정 켠 5회 (실습 2, 3의 2회 + 5회)", on, 7, "물체 자리를 바꾸고 D5, D6을 다시 한 뒤 python 2_move_path.py real measure를 실행한다")
-    ok, detail = check_spacing(on[1:7])
-    check("5회 물체 자리가 앞 회와 10 mm 이상 다르다", ok, detail)
+    five = measured_spots(on)[1:6]
+    action = "물체 자리를 바꾸고 D5, D6을 다시 한 뒤 python 2_move_path.py real measure를 실행한다. 실습 3의 1회 뒤부터 세고, measure 없이 돈 줄은 세지 않는다. 앞 회에서 10 mm 안으로 다시 돈 줄은 새 회가 아니라 그 회를 다시 돈 것으로 센다"
+    check_runs("path_log.csv에 실제 장비 measure 완주 5회 (보정 켠, 자리가 앞 회와 10 mm 이상 다른 회)", five, 5, action)
     check_bools("AT_PICK_OK (5개)", AT_PICK_OK, 5, "회마다 2번(집는 높이)에서 끝단이 물체 바로 위였는지 True 또는 False를 넣는다")
     check_bools("AT_PLACE_OK (5개)", AT_PLACE_OK, 5, "회마다 5번(놓는 높이)에서 끝단이 놓을 곳 바로 위였는지 True 또는 False를 넣는다")
     check_numbers("ARRIVE_DX_MM (5개)", ARRIVE_DX_MM, 5, -50, 50, "회마다 2번에서 멈췄을 때 X 어긋남(끝단 − 물체 중심)을 자로 재어 넣는다")
@@ -243,7 +252,7 @@ def lab4():
     else:
         detail = f"평균 {error.get('mean_abs_mm')} mm, 최대 {error.get('max_abs_mm')} mm"
     check("captures/mm_error.json (실제 장비 5회)", error is not None and error.get("practice") is False and error.get("n") == 5, detail)
-    ok, detail = check_sort(on[7:])
+    ok, detail = check_sort(on[five[-1][0] + 1 :] if len(five) == 5 else [])
     check("path_log.csv에 클래스별 놓을 곳으로 분류 2회", ok, detail)
     check_bools("SORT_AT_PLACE_OK (2개)", SORT_AT_PLACE_OK, 2, "분류 회마다 5번에서 끝단이 그 클래스 놓을 곳 바로 위였는지 True 또는 False를 넣는다")
 

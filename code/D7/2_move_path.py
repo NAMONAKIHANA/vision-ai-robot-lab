@@ -44,7 +44,7 @@ NEAR_MM_S = 20.0  # 물체 가까이에서 내려가고 올라오는 속도
 SAME_SPOT_MM = 50.0  # 물체와 놓을 곳이 이보다 가까우면 같은 자리로 본다
 OFFSET_LIMIT_MM = 20.0  # D6 보정의 크기(√(dx²+dy²))가 이보다 크면 단위나 부호를 잘못 넣은 것으로 보고 멈춘다
 LOG_PATH = Path("captures") / "path_log.csv"
-LOG_HEADER = "mode,object_x_mm,object_y_mm,reached,home_ok,expected_total_s,actual_total_s,t1_s,t2_s,t3_s,t4_s,t5_s,t6_s,place,offset_used,offset_dx_mm,offset_dy_mm"
+LOG_HEADER = "mode,object_x_mm,object_y_mm,reached,home_ok,expected_total_s,actual_total_s,t1_s,t2_s,t3_s,t4_s,t5_s,t6_s,place,offset_used,offset_dx_mm,offset_dy_mm,measure"
 JAW_OFFSET_FROM_TOOL_X_DEG = 0.0  # 가정: 그리퍼 턱이 벌어지는 방향이 홈 포즈에서 도구 X축과 같다(0°). 그리퍼를 달면 실제 장착 각도로 고친다
 WRIST_RZ_RANGE_DEG = (-150.0, 150.0)  # 가정: 손목이 돌 수 있는 rz 범위. 실제 장비 값은 강사에게 확인한다. 밖이면 경고만 하고 멈추지 않는다
 
@@ -210,14 +210,14 @@ def prepare_log() -> None:
 def append_log(real: bool, target: dict, path: list[tuple], times: list[float], home_ok: bool, info: dict | None = None) -> None:
     """이번 실행을 path_log.csv 끝에 한 줄 덧붙인다. 경유점마다 실제로 걸린 시간(s)과 홈 포즈 복귀 성공 여부(home_ok)도 남긴다.
 
-    info: 놓을 곳 이름 place(공통이면 「공통」), 보정 사용 여부 offset_used(1/0)와 보정값 offset_dx_mm, offset_dy_mm.
+    info: 놓을 곳 이름 place(공통이면 「공통」), 보정 사용 여부 offset_used(1/0)와 보정값 offset_dx_mm, offset_dy_mm, measure를 붙였는지 measure(1/0).
     """
     info = info or {}
     prepare_log()
     expected = sum(s for s in segment_seconds(path) if s is not None)
     cells = [f"{t:.2f}" for t in times] + [""] * (len(path) - len(times))
     row = ["real" if real else "practice", f"{target['x_mm']:.1f}", f"{target['y_mm']:.1f}", str(len(times)), "1" if home_ok else "0", f"{expected:.1f}", f"{sum(times[1:]):.1f}", *cells]
-    row += [str(info.get("place", "공통")), str(info.get("offset_used", 0)), f"{info.get('offset_dx_mm', 0.0):.2f}", f"{info.get('offset_dy_mm', 0.0):.2f}"]
+    row += [str(info.get("place", "공통")), str(info.get("offset_used", 0)), f"{info.get('offset_dx_mm', 0.0):.2f}", f"{info.get('offset_dy_mm', 0.0):.2f}", str(info.get("measure", 0))]
     with LOG_PATH.open("a", encoding="utf-8", newline="") as f:
         f.write(",".join(row) + "\n")
 
@@ -384,7 +384,7 @@ def main() -> None:
     raw, offset, target, place, name, label, limits = load_inputs(real, nooffset, as_name)
     path = checked_path(raw, target, offset, place, name, label, limits)
     dx, dy = (0.0, 0.0) if offset is None else (offset["dx_mm"], offset["dy_mm"])
-    info = {"place": label, "offset_used": int(offset is not None), "offset_dx_mm": dx, "offset_dy_mm": dy}
+    info = {"place": label, "offset_used": int(offset is not None), "offset_dx_mm": dx, "offset_dy_mm": dy, "measure": int(measure)}
     times = run_path(real, measure, limits, path, raw, info, lambda: check_unchanged(raw, offset, nooffset))
     print("완주: 경유점 6개를 모두 지나 홈 포즈로 돌아왔습니다.")
     if real:
