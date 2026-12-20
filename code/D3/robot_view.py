@@ -213,6 +213,12 @@ class Scene:
         floor = self.o3d.geometry.TriangleMesh.create_box(800.0, 800.0, 2.0)
         return self._moved(floor, pose_matrix((-400.0, -400.0, -2.0, 0, 0, 0)), FLOOR_COLOR)
 
+    def add_tool_shape(self, mesh, color) -> None:
+        """플랜지에 붙어 같이 움직이는 모양을 더한다(플랜지 좌표, mm). 창을 띄우기 전에 부른다."""
+        mesh.paint_uniform_color(color)
+        mesh.compute_vertex_normals()
+        self._attach(mesh, 6)
+
     def tool_point(self, joints_deg) -> np.ndarray:
         """그 관절값에서 끝단(TCP)의 자리(mm)."""
         return (link_frames(self.dh, joints_deg)[6] @ self.tool)[:3, 3]

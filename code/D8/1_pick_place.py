@@ -3,9 +3,11 @@
   홈 포즈 → 1 물체 위 → 2 집는 높이 [DO 켬] → 3 다시 물체 위 → 4 놓을 곳 위 → 5 놓는 높이 [DO 끔] → 6 다시 놓을 곳 위 → 홈 포즈
 실행: python 1_pick_place.py         연습 로봇과 연습 그리퍼 (화면 출력만. 아무것도 움직이지 않는다)
       python 1_pick_place.py real    실제 로봇 HCR-3A와 DO (조가 스스로 실행한다. 비상정지 버튼 옆에 한 사람. 필요하면 강사를 부른다)
+      python 1_pick_place.py sim     연습 로봇으로 움직이기 전 시뮬레이션 창(../D7/path_sim.py)을 본다. real은 sim을 붙이지 않아도 Enter 전에 창이 뜬다
       python 1_pick_place.py nooffset   D6 보정(offset.json)을 빼고 간다. real과 함께 쓸 수 있다(real nooffset). offset.json이 없을 때 실제 장비를 보정 없이 움직이는 방법이다
 - 경로, 검사, 조 설정 4개(SAFE_Z_MM, DOWN_MM, TRAVEL_MM_S, NEAR_MM_S)는 D7 2_move_path.py를 그대로 쓴다
 - 사진은 로봇이 홈 포즈에 있을 때 찍으므로(카메라가 손목에 달려 있다) 홈 포즈에서 출발하고 6번 뒤 홈 포즈로 돌아온다(D7과 같다). 로봇이 홈이 아니면 홈으로 돌려놓고 멈춘다
+- 실제 장비(real)는 Enter를 받기 전에 화면 속 로봇과 그리퍼가 경로를 구간마다 보여 준다. Space나 →로 다음 구간, 창을 닫으면 Enter를 묻는다. 구간 이름에 DO를 바꾸는 자리가 적혀 있다. 턱이 여닫는 움직임은 그리지 않는다
 - 움직이기 전에 DO를 끈다. 지난 실행이 DO를 켠 채 멈췄을 수 있다
 - 집는 깊이(gripper_io.py의 GRIP_DEPTH_MM): 비어 있으면 D7처럼 2번·5번이 윗면 + DOWN_MM이라 턱이 물체 위에서 닫힌다(집지 않는다). 숫자면 2번·5번이 윗면 − 깊이다.
   깊이가 물체 높이 − 5 mm보다 깊거나(작업대) JAW_LENGTH_MM 이상이면(턱 받침) 움직이기 전에 멈춘다. 실제 장비(real)은 JAW_LENGTH_MM을 재서 넣기 전에는 윗면 아래로 내려가지 않는다
@@ -175,11 +177,11 @@ def lower_for_grip(path: list[tuple], raw: dict, target: dict, place: dict, real
     return grasp_check.lower_to_depth(path, {GRIP_AT: target["z_mm"], RELEASE_AT: place["z_mm"]}, depth)
 
 
-def parse_args(args: list[str]) -> tuple[bool, bool]:
-    """인자를 (real, nooffset)으로 푼다. 둘은 순서 없이 쓴다."""
-    if set(args) - {"real", "nooffset"} or len(args) != len(set(args)):
-        raise SystemExit(f"'{' '.join(args)}'는 쓸 수 없다. 연습은 인자 없이 python 1_pick_place.py, 실제 장비는 real, D6 보정을 빼고 가려면 nooffset을 붙인다(real nooffset)")
-    return "real" in args, "nooffset" in args
+def parse_args(args: list[str]) -> tuple[bool, bool, bool]:
+    """인자를 (real, nooffset, sim)으로 푼다. 순서 없이 쓴다."""
+    if set(args) - {"real", "nooffset", "sim"} or len(args) != len(set(args)):
+        raise SystemExit(f"'{' '.join(args)}'는 쓸 수 없다. 연습은 인자 없이 python 1_pick_place.py, 실제 장비는 real, D6 보정을 빼고 가려면 nooffset(real nooffset), 연습에서 시뮬레이션 창을 보려면 sim을 붙인다")
+    return "real" in args, "nooffset" in args, "sim" in args
 
 
 def load_inputs(real: bool, nooffset: bool) -> tuple[dict, dict | None, dict, dict, robot_io.Limits]:
@@ -293,10 +295,17 @@ def stop_message(e: robot_io.SafetyError, run: Progress) -> str:
     )
 
 
-def run_path(run: Progress, real: bool, limits: robot_io.Limits, path: list[tuple], planned: list[float | None], recheck: Callable[[], None]) -> None:
+def show_simulation(robot, real: bool, limits: robot_io.Limits, path: list[tuple], tops: list[tuple]) -> None:
+    """움직이기 전에 화면 속 로봇으로 경로를 구간마다 보여 준다(D7 path_sim.py). 구간 이름에 DO를 바꾸는 자리를 적는다."""
+    marks = {GRIP_AT: " [도착하면 DO 켬]", RELEASE_AT: " [도착하면 DO 끔]"}
+    move_path.show_simulation(robot, real, limits, [(name + marks.get(n, ""), pose, speed) for n, (name, pose, speed) in enumerate(path, 1)], tops)
+
+
+def run_path(run: Progress, real: bool, limits: robot_io.Limits, path: list[tuple], planned: list[float | None], recheck: Callable[[], None], tops: list[tuple] | None = None) -> None:
     """로봇과 그리퍼에 연결해 경로를 한 번 돌고 홈 포즈로 돌아온다. 멈춰도 연결은 닫는다.
 
     recheck는 실제 장비에서 Enter를 받은 뒤 부른다(입력 파일이 그대로인지 다시 본다).
+    tops(물체 윗면과 놓을 곳 윗면)를 주면 움직이기 전에 시뮬레이션 창을 먼저 보여 준다.
     """
     robot = None
     gripper = None
@@ -304,6 +313,9 @@ def run_path(run: Progress, real: bool, limits: robot_io.Limits, path: list[tupl
         robot = robot_io.connect(real, limits)  # 실제 장비면 펜던트 브리지 스크립트가 접속할 때까지 기다린다
         run.where = "그리퍼 연결"
         gripper = gripper_io.connect_gripper(real, limits, robot)
+        if tops is not None:
+            run.where = "움직이기 전 시뮬레이션"
+            show_simulation(robot, real, limits, path, tops)
         run.where = "홈 포즈 확인"
         if real:
             input("위 경로를 확인했고, 비상정지 버튼 옆에 한 사람이 서 있고 로봇 주변이 비었으면 Enter > ")
@@ -329,7 +341,7 @@ def run_path(run: Progress, real: bool, limits: robot_io.Limits, path: list[tupl
 
 
 def main() -> None:
-    real, nooffset = parse_args(sys.argv[1:])
+    real, nooffset, sim = parse_args(sys.argv[1:])
     raw, offset, target, place, limits = load_inputs(real, nooffset)
     place, spot_name = pick_spot(place, target)
     path = checked_path(raw, target, place, limits, real)
@@ -343,7 +355,8 @@ def main() -> None:
     planned = [first_leg_s, *seconds]  # 경유점 1~6번으로 가는 예상 시간
     run = Progress()
     try:
-        run_path(run, real, limits, path, planned, lambda: check_unchanged(raw, offset, nooffset))
+        tops = [(spot["x_mm"], spot["y_mm"], spot["z_mm"]) for spot in (target, place)] if real or sim else None  # 실제 장비는 늘 보여 준다
+        run_path(run, real, limits, path, planned, lambda: check_unchanged(raw, offset, nooffset), tops)
     finally:
         if run.started:
             write_pick_log(

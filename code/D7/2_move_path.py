@@ -340,13 +340,16 @@ def checked_path(raw: dict, target: dict, offset: dict | None, place: dict, name
     return path
 
 
-def show_simulation(robot, real: bool, limits: robot_io.Limits, path: list[tuple]) -> None:
-    """움직이기 전에 화면 속 로봇으로 경로를 구간마다 보여 준다(path_sim.py). 그릴 수 없으면 이유만 출력하고 넘어간다."""
-    if not Path("path_sim.py").exists():
+def show_simulation(robot, real: bool, limits: robot_io.Limits, path: list[tuple], tops: list[tuple] | None = None) -> None:
+    """움직이기 전에 화면 속 로봇으로 경로를 구간마다 보여 준다(path_sim.py). 그릴 수 없으면 이유만 출력하고 넘어간다.
+
+    tops는 회색 공으로 그릴 물체 윗면과 놓을 곳 윗면이다. 비우면 2번·5번에서 DOWN_MM을 뺀 자리를 쓴다(D8은 집는 깊이가 있어 직접 준다)."""
+    if not Path(__file__).with_name("path_sim.py").exists():  # D8에서 불러도 이 파일 옆에서 찾는다
         print("시뮬레이션: path_sim.py가 없어 창을 띄우지 않습니다. git pull로 code 폴더를 다시 받으세요.")
         return
-    tops = [(pose.x_mm, pose.y_mm, pose.z_mm - DOWN_MM) for _, pose, _ in (path[1], path[4])]  # 물체 윗면, 놓을 곳 윗면
-    importlib.import_module("path_sim").show(robot_io, robot, real, limits, path, tops)
+    if tops is None:
+        tops = [(pose.x_mm, pose.y_mm, pose.z_mm - DOWN_MM) for _, pose, _ in (path[1], path[4])]
+    importlib.import_module("path_sim").show(robot_io, robot, real, limits, path, tops, JAW_OFFSET_FROM_TOOL_X_DEG)
 
 
 def run_path(real: bool, measure: bool, limits: robot_io.Limits, path: list[tuple], raw: dict, info: dict, recheck: Callable[[], None], sim: bool = False) -> list[float]:
