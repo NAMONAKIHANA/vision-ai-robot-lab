@@ -23,9 +23,10 @@ scene.add(new THREE.HemisphereLight("#ffffff", "#c9d2d8", 2.2), sun);
 const eye = new THREE.PerspectiveCamera(40, 1, 10, 20000);
 const controls = new OrbitControls(eye, renderer.domElement);
 controls.addEventListener("change", render);
+const JAW_FRAMES = 30;  // 턱을 닫거나 여는 데 쓰는 화면 수 (60 Hz 화면에서 0.5초)
 let world = new THREE.Group();
 let tool = null;  // 손가락 끝(그리퍼가 없으면 툴 끝) 표시. 「로봇 자세 읽기」·「경로 재생」이 옮긴다
-let gripper = null;  // { group, tip }: 플랜지에 붙어 움직이는 그리퍼와 플랜지에서 본 손가락 끝 좌표계
+let gripper = null;  // { group, tip, arms, shape }: 플랜지에 붙어 움직이는 그리퍼, 플랜지에서 본 손가락 끝 좌표계, 턱 세 개의 부품, /api/twin의 gripper
 let wristCam = null;  // { body, text, local }: 손목 카메라. 6번 축 앞 링크에 붙어 로봇과 함께 움직인다
 let photo = null;  // 작업대에 펼쳐 그린 사진
 let seen = [];  // 찍힌 범위의 네 귀퉁이. 보는 자리를 잡을 때 쓴다
@@ -139,7 +140,7 @@ function addRobot(d) {
 
 /** D7 path_sim.add_gripper와 같은 모양: 몸체(어림 기둥), 다 벌린 세 턱, 손가락 끝에서 각 턱으로 가는 파란 선, 턱 안쪽 면이 닿는 파란 원 둘(벌림, 닫음). */
 function addGripper(g) {
-  const group = new THREE.Group(), r = g.open_mm / 2, len = g.jaw_length_mm;
+  const group = new THREE.Group(), r = g.open_mm / 2, len = g.jaw_length_mm, arms = [];
   group.matrixAutoUpdate = false;
   if (g.length_mm > len) {  // 몸체: 플랜지 면에서 턱이 시작하는 곳까지
     const body = new THREE.Mesh(new THREE.CylinderGeometry(g.closed_mm / 2 + g.thick_mm, g.closed_mm / 2 + g.thick_mm, g.length_mm - len, 24), mat(COLORS.body));
@@ -154,7 +155,9 @@ function addGripper(g) {
     jaw.position.set(r + g.thick_mm / 2, 0, -len / 2);  // 안쪽 면이 벌린 원에 닿는다
     const foot = new THREE.Mesh(new THREE.BoxGeometry(r + g.thick_mm, g.width_mm, 4), mat(COLORS.body));
     foot.position.set((r + g.thick_mm) / 2, 0, -len - 2);
-    arm.add(jaw, foot, line([new THREE.Vector3(), new THREE.Vector3(r, 0, 0)], COLORS.guide));
+    const guide = line([new THREE.Vector3(), new THREE.Vector3(r, 0, 0)], COLORS.guide);
+    arm.add(jaw, foot, guide);
+    arms.push({ jaw, foot, guide });
     group.add(arm);
   }
   [g.open_mm, g.closed_mm].forEach((d) => {
@@ -164,7 +167,18 @@ function addGripper(g) {
   });
   group.add(label("그리퍼", new THREE.Vector3(0, 0, -g.length_mm / 2), COLORS.jaw, 14));
   world.add(group);
-  gripper = { group, tip: new THREE.Matrix4().set(...g.tip.flat()) };
+  gripper = { group, tip: new THREE.Matrix4().set(...g.tip.flat()), arms, shape: g };
+}
+
+/** 세 턱의 안쪽 면을 가운데에서 r mm인 자리로 옮긴다. 「경로 재생」이 턱을 닫고 열 때 쓴다. */
+function setJaws(r) {
+  const g = gripper.shape, open = g.open_mm / 2;
+  gripper.arms.forEach(({ jaw, foot, guide }) => {
+    jaw.position.x = r + g.thick_mm / 2;
+    foot.scale.x = (r + g.thick_mm) / (open + g.thick_mm);
+    foot.position.x = (r + g.thick_mm) / 2;
+    guide.scale.x = r / open;
+  });
 }
 
 function setJoints(q, what) {
@@ -204,26 +218,38 @@ function placeTool(pose, what) {
   tool.userData.what = what;
 }
 
-/** 촬영 대기 자세 → 경유점 1~6 → 촬영 대기 자세를 관절값을 고르게 바꿔 가며 보여 준다. 화면 속 로봇만 움직인다. */
+/** 촬영 대기 자세 → 경유점 1~6 → 촬영 대기 자세를 관절값을 고르게 바꿔 가며 보여 준다. 화면 속 로봇만 움직인다.
+ * 그리퍼는 실제 동작과 같은 경유점(close_at, open_at)에 멈춰서 닫고 연다. 닫는 자리는 화면 속 목표 상자의 한 변에 닿는 곳이고,
+ * 목표가 없으면 다 닫은 원이다. 실제 턱이 멈추는 자리와 다를 수 있다. */
 function play() {
   if (playing || !model || !data.home_joints || !data.path_joints.length) return;
   const stops = [data.home_joints, ...data.path_joints, data.home_joints];
   const names = ["촬영 대기 자세", ...data.path.slice(0, data.path_joints.length).map((p, i) => `${i + 1} ${p.name}`), "촬영 대기 자세"];
+  const g = gripper && gripper.shape, open = g ? g.open_mm / 2 : 0, target = data.objects.find((o) => o.target);
+  const shut = g ? Math.min(open, Math.max(g.closed_mm / 2, target ? target.size_mm / 2 : 0)) : 0;
   const frames = [];
+  let r = open;
   for (let s = 1; s < stops.length; s += 1) {
     const a = stops[s - 1], b = stops[s];
     const count = Math.max(12, Math.ceil(Math.max(...a.map((v, i) => Math.abs(b[i] - v))) / 1.5));
-    for (let k = 1; k <= count; k += 1) frames.push([a.map((v, i) => v + ((b[i] - v) * k) / count), names[s]]);
-    for (let k = 0; k < 15; k += 1) frames.push([b, names[s]]);  // 경유점에서 잠깐 멈춘다
+    for (let k = 1; k <= count; k += 1) frames.push([a.map((v, i) => v + ((b[i] - v) * k) / count), names[s], r]);
+    const to = !g ? r : s === g.close_at ? shut : s === g.open_at ? open : r;  // stops[s]는 경유점 s번이다
+    const name = to === r ? names[s] : `${names[s]} · 그리퍼 ${to < r ? "닫기" : "열기"}`;
+    if (to !== r) for (let k = 1; k <= JAW_FRAMES; k += 1) frames.push([b, name, r + ((to - r) * k) / JAW_FRAMES]);
+    r = to;
+    for (let k = 0; k < 15; k += 1) frames.push([b, name, r]);  // 경유점에서 잠깐 멈춘다
   }
   playing = true;
   document.getElementById("twin-play").disabled = true;
   let n = 0;
   const step = () => {
-    setJoints(...frames[n]);
+    setJoints(frames[n][0], frames[n][1]);
+    if (gripper) setJaws(frames[n][2]);
     render();
     n += 1;
     if (n < frames.length) return requestAnimationFrame(step);
+    if (gripper) setJaws(open);  // 닿지 않는 경유점 때문에 여는 자리 전에 끝나도 벌린 채로 돌아온다
+    render();
     playing = false;
     document.getElementById("twin-play").disabled = false;
     writeLegend(data);
@@ -350,7 +376,7 @@ function writeLegend(d) {
   const target = d.objects.find((o) => o.target), g = gripper && d.gripper;
   const rows = [
     [gripper ? "로봇 손가락 끝" : "로봇 툴 끝", tool.visible ? `${fmt([tool.position.x, tool.position.y, tool.position.z])} mm (${tool.userData.what})` : "촬영 대기 자세가 저장되어 있지 않습니다"],
-    ["그리퍼", g ? `길이 ${g.length_mm} mm(플랜지 면 → 손가락 끝) · 첫 턱 방향 ${g.jaw_offset_deg}°(도구 X축에서) · 턱 안쪽 원 ${g.open_mm} mm(벌림), ${g.closed_mm} mm(닫음)` : "그리지 않았습니다"],
+    ["그리퍼", g ? `길이 ${g.length_mm} mm(플랜지 면 → 손가락 끝) · 첫 턱 방향 ${g.jaw_offset_deg}°(도구 X축에서) · 턱 안쪽 원 ${g.open_mm} mm(벌림), ${g.closed_mm} mm(닫음) · 경로 재생 때 ${g.close_at}번에서 닫고 ${g.open_at}번에서 엽니다` : "그리지 않았습니다"],
     ["카메라", d.camera ? `${fmt(d.camera.position)} mm · 보는 방향 ${fmt(d.camera.look)} · ${d.camera.on_wrist ? "손목 카메라(촬영 대기 자세의 자리. 경로 재생 때 로봇과 함께 움직입니다)" : "고정 카메라"}` : "T_base_cam.json을 읽지 못했습니다"],
     ["찍힌 범위", photo ? "찍은 사진을 작업대 높이에 펼쳤습니다. 높이가 있는 물체는 사진에서 바깥쪽으로 밀려 보입니다" : "사진이 없거나 카메라가 아래를 보지 않아 테두리만 그렸습니다"],
     ["물체", `${d.objects.length}개${target ? ` · 목표 ${target.class} (${fmt([target.x_mm, target.y_mm, target.z_top_mm])}) mm` : ""}`],
