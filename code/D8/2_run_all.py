@@ -29,8 +29,6 @@ LOG_PATH = Path("run_log.csv")
 PICK_LOG = Path("captures/pick_place_log.csv")  # 4단계(1_pick_place.py)가 쓴다
 STAGES = ("촬영", "검출", "좌표변환", "모션+DO")
 USAGE = "python 2_run_all.py, python 2_run_all.py 3 (연습 장면 번호), python 2_run_all.py real, python 2_run_all.py summary 중 하나로 실행하세요. D6 보정을 빼려면 뒤에 nooffset을 붙입니다(summary에는 붙이지 않습니다)."
-PRACTICE4_START = "15:00"  # 시간표의 실습 4 시작 시각. 실습 4의 real 실행도 모드 열에 「실제 장비」로 적히므로 summary가 이 시간의 줄을 뺀다
-PRACTICE5_START = "16:05"  # 실습 5 시작 시각. 시간표가 바뀌면 이 두 값을 고친다
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"  # run_log.csv의 시각 열과 pick_place_log.csv의 time 열이 쓰는 모양
 
 
@@ -196,7 +194,7 @@ def summary() -> None:
     first = next((r for r in pick if r["mode"] == "practice" and r["completed"] == "true"), None)
     if practice_avg and first:
         print(f"실제 장비 1회 예상(홈 복귀, 1번 구간 제외): {sum(practice_avg[:3]) + float(first['expected_total_s']) + 1.0:.1f} s (연습 평균 촬영+검출+좌표변환 + 연습 첫 완주 줄의 예상 합계 + 1.0)")
-    real = [r for r in log if r["모드"] == "실제 장비" and not PRACTICE4_START <= r["시각"][11:16] < PRACTICE5_START]
+    real = [r for r in log if r["모드"] == "실제 장비"]
     real_summary(real, practice_avg, pick)
 
 

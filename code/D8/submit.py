@@ -8,18 +8,15 @@
 
 import csv
 import json
-import re
 from pathlib import Path
 
 CAP = Path("captures")
 RUN_LOG = Path("run_log.csv")
 PICK_LOG = CAP / "pick_place_log.csv"
 PLACE_PATH = Path("../D7/place.json")
-ROBOT_PATH = Path("../D6/robot.json")
-TARGET_FILE = Path("../D5/2_pick_target.py")
 STAGES = ("촬영", "검출", "좌표변환", "모션+DO")
-PRACTICE4_START = "15:00"  # 시간표의 실습 4 시작 시각. 실제 장비 줄을 실습 3 / 실습 5로 나누는 데만 쓴다
-PRACTICE5_START = "16:05"  # 시간표가 바뀌면 이 두 값을 고친다 (2_run_all.py 맨 위 값과 같다)
+PRACTICE4_START = "15:00"  # 시간표의 실습 4 시작 시각. 실제 장비 줄을 실습 3 / 실습 4 / 실습 5로 나누는 데만 쓴다
+PRACTICE5_START = "16:05"  # 실습 5 시작 시각. 시간표가 바뀌면 이 두 값을 고친다
 missing = []
 
 
@@ -47,13 +44,6 @@ def read_json(path):
     return data if isinstance(data, dict) else {}
 
 
-def read_text(path):
-    try:
-        return path.read_text(encoding="utf-8")
-    except (OSError, UnicodeDecodeError):
-        return ""
-
-
 def num(value):
     """숫자로 읽히면 float, 아니면 None."""
     try:
@@ -65,12 +55,6 @@ def num(value):
 def in_range(value, low, high):
     n = num(value)
     return n is not None and low <= n <= high
-
-
-def const_of(path, name):
-    """스크립트 맨 위 `NAME = 숫자` 줄의 숫자. 못 찾으면 None."""
-    found = re.search(rf"^{name}\s*=\s*(-?\d+(?:\.\d+)?)", read_text(path), re.MULTILINE)
-    return float(found.group(1)) if found else None
 
 
 def at(row, key):
@@ -167,43 +151,23 @@ def lab3_timing():
     check("captures/do_timing.csv에 손으로 잰 DO 켜진 시간 3회 이상", ok, detail, fail="없음" if len(rows) < 3 else "범위 밖")
 
 
-def stops_in_lab4(log, stage, word):
-    """실습 4 시간(PRACTICE4_START~PRACTICE5_START)에 stage에서 word 때문에 멈춘 실제 장비 줄."""
-    return [r for r in log if r.get("모드") == "실제 장비" and PRACTICE4_START <= hhmm(r, "시각") < PRACTICE5_START and (r.get("결과") or "").startswith(stage) and word in (r.get("멈춘 이유") or "")]
+def in_lab4(row, key):
+    """row의 시각(key 열)이 실습 4 시간(PRACTICE4_START~PRACTICE5_START)인가."""
+    return PRACTICE4_START <= hhmm(row, key) < PRACTICE5_START
 
 
-def lab4(log):
-    print("실습 4. 일부러 망가뜨리고 멈춘 단계 찾기")
-    ask = {
-        ("2단계", "클래스에 없습니다"): "D5 2_pick_target.py의 TARGET = 9로 바꿔 python 2_run_all.py real을 실행한다",
-        ("3단계", "T_base_cam"): "D6 T_base_cam.json 이름을 바꿔 python 2_run_all.py real을 실행한다",
-        ("4단계", "작업 범위"): "D7 place.json의 y_mm를 robot.json workspace_mm y 최솟값보다 50 작게 바꿔 python 2_run_all.py real을 실행한다 (Enter를 묻는 줄이 나오면 누르지 말고 Ctrl+C)",
-    }
-    for (stage, word), how in ask.items():
-        check(f"run_log.csv에 실제 장비 {stage} 멈춤 줄 (이유에 「{word}」)", bool(stops_in_lab4(log, stage, word)), how=f"{how}. 끝나면 바로 되돌린다")
-    lab4_restored()
-
-
-def workspace_y():
-    pair = (read_json(ROBOT_PATH).get("workspace_mm") or {}).get("y")
-    if isinstance(pair, list) and len(pair) == 2 and all(num(v) is not None for v in pair):
-        return float(pair[0]), float(pair[1])
-    return None
-
-
-def lab4_restored():
-    target = const_of(TARGET_FILE, "TARGET")
-    check("되돌림: D5 TARGET이 망가뜨린 값 9가 아닌 정수", target is not None and target != 9, f"지금 TARGET {target:g}" if target is not None else "../D5/2_pick_target.py 맨 위 TARGET = 숫자 줄을 읽지 못했다. 파일이 있고 TARGET이 정수인지 본다", fail="범위 밖" if TARGET_FILE.exists() else "없음")
-    check("되돌림: D6 T_base_cam.json", Path("../D6/T_base_cam.json").exists(), how="이름을 바꿨으면 원래 이름 T_base_cam.json으로 되돌린다")
-    place = read_json(PLACE_PATH)
-    y, box = num(place.get("y_mm")), workspace_y()
-    ok = y is not None and (box[0] <= y <= box[1] if box else y != -400)
-    check("되돌림: D7 place.json y_mm가 ../D6/robot.json 작업 범위 Y 안", ok, f"지금 y_mm {y:g}" if y is not None else "", fail="범위 밖" if y is not None else "없음", how="D8 폴더에서 python 3_sort_spots.py undo를 실행한 뒤 python 3_sort_spots.py를 다시 실행한다")
-    check("되돌림: place.json by_class 두 자리", len(spots_of(place)) >= 2, how="python 3_sort_spots.py를 다시 실행한다")
+def lab4(log, real):
+    print("실습 4. 물체 3개 연속 분류 미션")
+    runs = [r for r in log if r.get("모드") == "실제 장비" and in_lab4(r, "시각")]
+    done = sum(r.get("결과") == "완주" for r in runs)
+    ask = "D5 2_pick_target.py의 TARGET을 이번 물체 번호로 맞추고 python 2_run_all.py real을 실행한다. 놓인 물체는 회마다 치운다"
+    check(f"run_log.csv에 {PRACTICE4_START} 뒤 실제 장비 완주 3회", done >= 3, f"완주 {done}회, 멈춤 {len(runs) - done}회", how=f"{ask}. 지금 완주 {done}회, 멈춤 {len(runs) - done}회")
+    named = sorted({r.get("place_spot") for r in real if in_lab4(r, "time") and r.get("place_spot") not in (None, "", "single")})
+    check("미션에서 서로 다른 클래스 자리 2곳으로 갔다", len(named) >= 2, f"place_spot: {', '.join(named)}", how=f"상자와 원통을 섞어 실행한다. 지금 place_spot: {', '.join(named) or '없음'}")
 
 
 def lab5_real(log):
-    real = [r for r in log if r.get("모드") == "실제 장비" and not PRACTICE4_START <= hhmm(r, "시각") < PRACTICE5_START]
+    real = [r for r in log if r.get("모드") == "실제 장비"]
     stops = [r for r in real if r.get("결과") != "완주"]
     names = "".join(f" / {hhmm(r, '시각')} {r.get('결과')}" for r in stops)
     done = len(real) - len(stops)
@@ -229,7 +193,7 @@ def main():
     lab1(real)
     lab2(real, place)
     lab3(log, real)
-    lab4(log)
+    lab4(log, real)
     print("실습 5. 실행 기록 정리하고 결과 보고")
     lab5_real(log)
     lab5_chain()
