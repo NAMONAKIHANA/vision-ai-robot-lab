@@ -1,7 +1,7 @@
 """D6 손-눈 보정 — 손목 카메라가 로봇의 어디에 어떤 방향으로 달렸는지 구해 eye_in_hand.json으로 저장한다.
 
 카메라나 그리퍼를 다시 달았으면 카메라 위치가 바뀌어 옛 eye_in_hand.json을 쓰지 못한다. 그때 이 코드로 다시 구한다.
-보정 보드(체스보드)를 작업대에 놓고 움직이지 않게 한 뒤, 펜던트로 로봇 자세를 바꿔 가며 보드를 찍는다.
+보정 보드(ChArUco나 체스보드)를 작업대에 놓고 움직이지 않게 한 뒤, 펜던트로 로봇 자세를 바꿔 가며 보드를 찍는다.
 한 장마다 「그때의 플랜지 자세와 관절 각도」와 「카메라가 본 보드 자세」를 한 쌍으로 handeye/에 저장한다.
 카메라는 6번 축 앞 링크에 달려 있다. 6번 축을 돌리면 플랜지와 그리퍼만 돌고 카메라는 그대로다.
 그래서 계산할 때 쌍마다 6번 축이 돈 만큼을 플랜지 자세에서 되돌린다(../D9/calib.py의 solve_wrist).
@@ -12,8 +12,8 @@
       python 0_handeye.py real     실제 장비: Enter마다 한 쌍을 찍고, q로 끝내면 계산해 eye_in_hand.json을 저장한다. 로봇은 움직이지 않는다
       python 0_handeye.py solve    handeye/에 있는 쌍으로 계산만 다시 한다(오차가 큰 쌍의 파일을 지운 뒤)
 필요: real은 robot.json의 ip, 실제 카메라의 intrinsics.json(python 1_save_intrinsics.py),
-      ../D9/calib_board.json {"type": "chessboard", "cols": 안쪽 모서리 수, "rows": 안쪽 모서리 수, "square_mm": 칸 한 변}
-      (없으면 real과 solve가 조에게 세 값을 물어 만든다. 조마다 자기 보드를 세고 잰 값을 넣는다)
+      ../D9/calib_board.json {"type": "charuco", "cols": 칸 수, "rows": 칸 수, "square_mm": 칸 한 변, "marker_mm": 마커 한 변}
+      (없으면 real과 solve가 조에게 보드 종류와 값을 물어 만든다. 조마다 자기 보드를 세고 잰 값을 넣는다)
 결과: handeye/pair_NNN.json과 png, handeye/board_overlay.png, eye_in_hand.json (옛 파일은 eye_in_hand_<날짜시각>.json으로 남긴다)
 다음: 조에서 모든 쌍의 보드 정합을 확인하고 합격한 뒤에만 python 1_save_home.py real로 T_base_cam.json을 만든다
 """
@@ -60,7 +60,7 @@ def report(pairs: list[dict]) -> dict:
 
 def board_overlay(result: dict, board: dict) -> np.ndarray:
     """쌍별 보드의 안쪽 모서리를 같은 베이스 좌표와 축척으로 겹친다. 쌍별로 중심을 맞추지 않는다."""
-    cols, rows = board["cols"], board["rows"]
+    cols, rows = calib.corner_grid(board)
     corners = np.zeros((3, rows * cols))
     corners[:2] = np.mgrid[0:cols, 0:rows].reshape(2, -1) * board["square_mm"]
     poses = np.asarray(result["T_base_board"])
@@ -91,24 +91,40 @@ def board_overlay(result: dict, board: dict) -> np.ndarray:
     return image
 
 
+def ask_board() -> dict:
+    """조에게 보드 종류와 값을 묻는다. 1, 2나 숫자가 아니면 ValueError."""
+    kind = input("보드 종류 (1 = ChArUco: 흰 칸마다 마커가 있다, 2 = 체스보드) > ").strip()
+    if kind == "1":
+        return {"type": "charuco", "cols": int(input("가로 칸 수 > ")), "rows": int(input("세로 칸 수 > ")), "square_mm": float(input("칸 한 변 (mm) > ")), "marker_mm": float(input("마커 한 변 (mm) > "))}
+    if kind == "2":
+        return {"type": "chessboard", "cols": int(input("안쪽 모서리 가로 수 > ")), "rows": int(input("안쪽 모서리 세로 수 > ")), "square_mm": float(input("칸 한 변 (mm) > "))}
+    raise ValueError(kind)
+
+
+def board_text(board: dict) -> str:
+    if board["type"] == "charuco":
+        return f"ChArUco 가로 {board['cols']}칸, 세로 {board['rows']}칸, 칸 한 변 {board['square_mm']:g} mm, 마커 한 변 {board['marker_mm']:g} mm"
+    return f"체스보드 안쪽 모서리 가로 {board['cols']}, 세로 {board['rows']}, 칸 한 변 {board['square_mm']:g} mm"
+
+
 def team_board() -> dict:
-    """우리 조 보드 값. calib_board.json이 없으면 조에게 세 값을 물어 저장하고, 틀린 값이면 다시 묻는다."""
+    """우리 조 보드 값. calib_board.json이 없으면 조에게 보드 종류와 값을 물어 저장하고, 틀린 값이면 다시 묻는다."""
     if BOARD_PATH.exists():
         try:
             board = calib.load_board(BOARD_PATH)
         except (OSError, ValueError) as e:
             raise SystemExit(f"보드 값 파일 {BOARD_PATH.as_posix()}을 읽지 못했습니다({e}). 파일을 지우고 다시 실행하면 값을 다시 묻습니다.") from None
-        print(f"보드 값: 안쪽 모서리 가로 {board['cols']}, 세로 {board['rows']}, 칸 한 변 {board['square_mm']:g} mm. 우리 조 보드와 다르면 {BOARD_PATH.as_posix()}과 {PAIR_DIR.as_posix()}/의 pair_ 파일을 지우고 다시 실행해 처음부터 찍으세요.")
+        print(f"보드 값: {board_text(board)}. 우리 조 보드와 다르면 {BOARD_PATH.as_posix()}과 {PAIR_DIR.as_posix()}/의 pair_ 파일을 지우고 다시 실행해 처음부터 찍으세요.")
         return board
     old = len(list(PAIR_DIR.glob("pair_*.json")))
     if old:  # 이 쌍들을 찍을 때의 보드 값을 알 수 없다. 새 값과 섞으면 보정이 틀린다
         raise SystemExit(f"{PAIR_DIR.as_posix()}/에 이미 찍은 쌍이 {old}개 있는데 보드 값 파일이 없습니다. 다른 보드 값이나 옛 카메라 위치에서 찍은 쌍일 수 있어 새 값과 섞어 쓰지 못합니다. pair_ 파일을 지우거나 다른 폴더로 옮긴 뒤 다시 실행해 처음부터 찍으세요.")
-    print("우리 조 체스보드 값을 입력하세요. 안쪽 모서리 수는 칸 수 − 1이고, 칸 한 변은 자로 잰 값입니다.")
+    print("우리 조 보정 보드 값을 입력하세요. 칸 수는 세고 길이는 자로 잽니다. 체스보드의 안쪽 모서리 수는 칸 수 − 1입니다.")
     while True:
         try:
-            board = {"type": "chessboard", "cols": int(input("안쪽 모서리 가로 수 > ")), "rows": int(input("안쪽 모서리 세로 수 > ")), "square_mm": float(input("칸 한 변 (mm) > "))}
+            board = ask_board()
         except ValueError:
-            print("숫자만 입력하세요. 모서리 수는 정수입니다.")
+            print("보드 종류는 1이나 2, 나머지는 숫자만 입력하세요. 칸 수와 모서리 수는 정수입니다.")
             continue
         BOARD_PATH.write_text(json.dumps(board, indent=2), encoding="utf-8")
         try:
@@ -117,7 +133,7 @@ def team_board() -> dict:
             BOARD_PATH.unlink()
             print(f"{e} 다시 입력하세요.")
             continue
-        print(f"보드 값 저장: {BOARD_PATH.as_posix()}")
+        print(f"보드 값 저장: {BOARD_PATH.as_posix()} ({board_text(board)})")
         return board
 
 
@@ -153,7 +169,7 @@ def shoot_pairs(board: dict) -> None:
             color = frame.frame_2d().get_color_image().data()
             t_cam_board = calib.find_board(cv2.cvtColor(color, cv2.COLOR_BGR2GRAY), board, k)
             if t_cam_board is None:
-                print("보드 못 찾음: 이 자세는 저장하지 않았습니다. 보드가 사진 안에 다 들어오고 반사가 없게 자세를 바꾸세요.")
+                print("보드 못 찾음: 이 자세는 저장하지 않았습니다. 반사가 없게 자세를 바꾸세요. ChArUco는 안쪽 모서리가 6개 이상 보이면 되고, 체스보드는 사진 안에 다 들어와야 합니다.")
                 continue
             pose, joints = home.read_real(ip)
             name = calib.save_pair([pose.x_mm, pose.y_mm, pose.z_mm, *pose.rotation_deg], t_cam_board, color, PAIR_DIR, joints)

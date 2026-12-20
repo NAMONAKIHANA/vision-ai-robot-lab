@@ -1,13 +1,14 @@
 """D9 보정 계산 (eye-to-hand) — 보드 사진과 플랜지 자세 쌍으로 T_base_cam을 구한다. 화면과 로봇 없이 쓴다.
 
-  find_board     사진에서 체스보드를 찾아 T_cam_board를 낸다(cornerSubPix + solvePnP)
+  find_board     사진에서 보드(ChArUco나 체스보드)를 찾아 T_cam_board를 낸다(solvePnP). ChArUco는 모서리 6개 이상만 보이면 된다
   save_pair      플랜지 자세와 T_cam_board를 한 쌍으로 calib/에 저장한다(사진 있으면 png도)
   solve          쌍 3개 이상으로 T_base_cam과 보정 오차(mm, °)를 낸다(cv2.calibrateHandEye)
   save_result    D6/T_base_cam.json으로 저장한다. 옛 파일은 T_base_cam_<날짜시각>.json으로 남긴다
   solve_wrist    손목 카메라(eye-in-hand)용. 보드를 작업대에 두고 찍은 쌍으로 T_flange_cam을 낸다. 6번 축 각도를 함께 쓴다
   save_wrist_result  D6/eye_in_hand.json으로 저장한다(D6/0_handeye.py가 부른다)
 실행: 앱이 부른다(import calib). 단위는 mm와 °, 플랜지 자세는 로봇 브리지 get_state의 flange_pose [x, y, z, rx, ry, rz]
-읽는 것: D9/calib_board.json {"type": "chessboard", "cols": 안쪽 모서리 수, "rows": 안쪽 모서리 수, "square_mm": 칸 한 변}, D9/calib/*.json
+읽는 것: D9/calib_board.json {"type": "chessboard", "cols": 안쪽 모서리 수, "rows": 안쪽 모서리 수, "square_mm": 칸 한 변}
+        또는 {"type": "charuco", "cols": 칸 수, "rows": 칸 수, "square_mm": 칸 한 변, "marker_mm": 마커 한 변}, D9/calib/*.json
 쓰는 것: D9/calib/pair_NNN.json(+png), D6/T_base_cam.json
 오일러 각 규칙은 D6/1_save_home.py의 pose_matrix를 그대로 쓴다(R = Rz @ Ry @ Rx).
 """
@@ -29,6 +30,9 @@ CALIB_DIR = D9_DIR / "calib"
 MIN_PAIRS = 3
 ROTATION_MIN_DEG = 10.0  # 앞 자세와 회전 차이가 이보다 작으면 경고(측정 제안)
 JOINT6_SIGNS = (1, -1, 0)  # 6번 축 각도가 늘 때 플랜지가 플랜지 Z축으로 도는 방향(+, −). 0은 카메라가 플랜지와 함께 도는 경우
+CHARUCO_DICTS = ("DICT_5X5_1000", "DICT_4X4_1000", "DICT_6X6_1000", "DICT_7X7_1000")  # 작은 사전(_50, _100, _250)은 _1000의 앞부분이라 함께 찾는다
+CHARUCO_MIN_CORNERS = 6
+SWAP_XY = np.array([[0.0, 1, 0, 0], [1, 0, 0, 0], [0, 0, -1, 0], [0, 0, 0, 1]])  # 가로와 세로를 바꿔 찾은 보드 좌표를 입력한 방향으로 돌린다
 
 
 def load_board(path: Path = BOARD_PATH) -> dict:
@@ -36,13 +40,37 @@ def load_board(path: Path = BOARD_PATH) -> dict:
     if not path.exists():
         raise ValueError(f"{path.name}이 없습니다. 보드의 안쪽 모서리 수(cols, rows)와 칸 한 변 mm(square_mm)를 적어 두세요.")
     board = json.loads(path.read_text(encoding="utf-8"))
-    if board.get("type") != "chessboard":
-        raise ValueError(f"{path.name}의 type은 chessboard만 지원합니다.")
+    if board.get("type") not in ("chessboard", "charuco"):
+        raise ValueError(f"{path.name}의 type은 chessboard나 charuco여야 합니다.")
     if not (isinstance(board.get("cols"), int) and isinstance(board.get("rows"), int) and board["cols"] >= 3 and board["rows"] >= 3):
-        raise ValueError(f"{path.name}의 cols, rows는 3 이상의 정수여야 합니다(안쪽 모서리 수).")
+        raise ValueError(f"{path.name}의 cols, rows는 3 이상의 정수여야 합니다(체스보드는 안쪽 모서리 수, ChArUco는 칸 수).")
     if not isinstance(board.get("square_mm"), (int, float)) or board["square_mm"] <= 0:
         raise ValueError(f"{path.name}의 square_mm는 0보다 큰 숫자(mm)여야 합니다.")
+    if board["type"] == "charuco" and not (isinstance(board.get("marker_mm"), (int, float)) and 0 < board["marker_mm"] < board["square_mm"]):
+        raise ValueError(f"{path.name}의 marker_mm는 0보다 크고 square_mm보다 작은 숫자(mm)여야 합니다.")
     return board
+
+
+def corner_grid(board: dict) -> tuple[int, int]:
+    """안쪽 모서리 수(가로, 세로). ChArUco의 cols, rows는 칸 수라 하나씩 적다."""
+    less = 1 if board.get("type") == "charuco" else 0
+    return board["cols"] - less, board["rows"] - less
+
+
+def _charuco_points(gray: np.ndarray, board: dict) -> tuple[np.ndarray, np.ndarray, bool] | None:
+    """ChArUco 보드에서 보이는 모서리의 (보드 좌표 mm, 사진 좌표, 가로와 세로를 바꿔 찾았는가). 6개가 안 보이면 None.
+
+    마커 번호가 놓인 방향은 보드를 봐서는 알 수 없어 입력한 가로, 세로와 바꾼 것을 모두 찾아본다.
+    """
+    square = board["square_mm"]
+    for name in CHARUCO_DICTS:
+        for swap in (False, True):
+            size = (board["rows"], board["cols"]) if swap else (board["cols"], board["rows"])
+            grid = cv2.aruco.CharucoBoard(size, square, board["marker_mm"], cv2.aruco.getPredefinedDictionary(getattr(cv2.aruco, name)))
+            corners, ids, _, _ = cv2.aruco.CharucoDetector(grid).detectBoard(gray)
+            if ids is not None and len(ids) >= CHARUCO_MIN_CORNERS:
+                return (grid.getChessboardCorners()[ids.ravel()] - (square, square, 0)).astype(np.float32), corners, swap
+    return None
 
 
 @lru_cache(maxsize=1)
@@ -66,14 +94,22 @@ def find_board(gray: np.ndarray, board: dict, k: np.ndarray, dist: np.ndarray | 
     """회색 사진에서 보드를 찾아 T_cam_board(4×4, 이동 mm)를 낸다. 못 찾으면 None.
 
     보드 좌표는 첫 안쪽 모서리가 원점, X는 cols 방향, Y는 rows 방향, Z는 보드 면에 수직이다.
+    체스보드는 모든 안쪽 모서리가 보여야 하고, ChArUco는 보이는 모서리만 쓴다.
     """
-    size = (board["cols"], board["rows"])
-    found, corners = cv2.findChessboardCorners(gray, size)
-    if not found:
-        return None
-    corners = cv2.cornerSubPix(gray, corners, (11, 11), (-1, -1), (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 30, 0.001))
-    obj = np.zeros((size[0] * size[1], 3), np.float32)
-    obj[:, :2] = np.mgrid[0 : size[0], 0 : size[1]].T.reshape(-1, 2) * board["square_mm"]
+    swap = False
+    if board.get("type") == "charuco":
+        seen = _charuco_points(gray, board)
+        if seen is None:
+            return None
+        obj, corners, swap = seen
+    else:
+        size = (board["cols"], board["rows"])
+        found, corners = cv2.findChessboardCorners(gray, size)
+        if not found:
+            return None
+        corners = cv2.cornerSubPix(gray, corners, (11, 11), (-1, -1), (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 30, 0.001))
+        obj = np.zeros((size[0] * size[1], 3), np.float32)
+        obj[:, :2] = np.mgrid[0 : size[0], 0 : size[1]].T.reshape(-1, 2) * board["square_mm"]
     dist = np.zeros(5) if dist is None else dist
     ok, rvec, tvec = cv2.solvePnP(obj, corners, np.asarray(k, dtype=float), dist)
     if not ok:
@@ -81,7 +117,7 @@ def find_board(gray: np.ndarray, board: dict, k: np.ndarray, dist: np.ndarray | 
     t = np.eye(4)
     t[:3, :3] = cv2.Rodrigues(rvec)[0]
     t[:3, 3] = tvec.ravel()
-    return t
+    return t @ SWAP_XY if swap else t
 
 
 def save_pair(flange_pose, t_cam_board: np.ndarray, image: np.ndarray | None = None, calib_dir: Path = CALIB_DIR, joints_deg=None) -> str:
