@@ -28,6 +28,7 @@ import importlib
 import math
 import sys
 import time
+from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
@@ -174,11 +175,15 @@ def lower_for_grip(path: list[tuple], raw: dict, target: dict, place: dict, real
     return grasp_check.lower_to_depth(path, {GRIP_AT: target["z_mm"], RELEASE_AT: place["z_mm"]}, depth)
 
 
-def main() -> None:
-    args = sys.argv[1:]
+def parse_args(args: list[str]) -> tuple[bool, bool]:
+    """인자를 (real, nooffset)으로 푼다. 둘은 순서 없이 쓴다."""
     if set(args) - {"real", "nooffset"} or len(args) != len(set(args)):
         raise SystemExit(f"'{' '.join(args)}'는 쓸 수 없다. 연습은 인자 없이 python 1_pick_place.py, 실제 장비는 real, D6 보정을 빼고 가려면 nooffset을 붙인다(real nooffset)")
-    real, nooffset = "real" in args, "nooffset" in args
+    return "real" in args, "nooffset" in args
+
+
+def load_inputs(real: bool, nooffset: bool) -> tuple[dict, dict | None, dict, dict, robot_io.Limits]:
+    """파일을 읽어 (보정 전 물체 자리, 오프셋, 보정한 물체 자리, place.json 내용, 로봇 한계)를 돌려준다."""
     target = move_path.read_json(move_path.BASE_PATH, "D6 2_to_base.py를 먼저 실행하세요.")
     place = move_path.read_json(PLACE_PATH, "D7 폴더에서 0_make_sample.py(연습)나 1_save_place.py(실제 장비)를 먼저 실행하세요.")
     if not move_path.ROBOT_PATH.exists():
@@ -196,6 +201,11 @@ def main() -> None:
     dx, dy = (target["x_mm"] - raw["x_mm"], target["y_mm"] - raw["y_mm"])
     if offset is not None:
         print(f"오프셋 적용: dx {dx:+.1f} dy {dy:+.1f} mm  X {raw['x_mm']:.1f} → {target['x_mm']:.1f}  Y {raw['y_mm']:.1f} → {target['y_mm']:.1f}")
+    return raw, offset, target, place, limits
+
+
+def pick_spot(place: dict, target: dict) -> tuple[dict, str]:
+    """물체 이름으로 놓을 곳을 고르고 화면에 낸다. 물체와 같은 자리이거나 윗면이 너무 높으면 멈춘다. (놓을 곳, 자리 이름)을 돌려준다."""
     place, spot_name = choose_spot(place, target["name"])
     label = "단일 자리 (place.json)" if spot_name == "single" else f"{spot_name} 자리 (place.json by_class)"
     print(f"놓을 곳: {label}  X {place['x_mm']:.1f}  Y {place['y_mm']:.1f}")
@@ -204,7 +214,11 @@ def main() -> None:
     for label, spot in (("물체", target), ("놓을 곳", place)):
         if spot["z_mm"] + move_path.DOWN_MM >= move_path.SAFE_Z_MM:
             raise SystemExit(f"{label} 윗면 Z {spot['z_mm']:.1f} mm + DOWN_MM이 SAFE_Z_MM {move_path.SAFE_Z_MM:.0f} mm 이상입니다.")
+    return place, spot_name
 
+
+def checked_path(raw: dict, target: dict, place: dict, limits: robot_io.Limits, real: bool) -> list[tuple]:
+    """경로를 만들어 화면에 내고 검사한다. 실제 장비(real)는 세 턱이 내려갈 자리까지 본다. 로봇에 접속하지 않는다."""
     path = move_path.grip_path(target, place, limits)  # 1~3번은 물체 각도에 맞춰 손목을 돌리고, 4~6번은 되돌린다
     path = lower_for_grip(path, raw, target, place, real)
     grip_rz, home_rz = path[0][1].rotation_deg[2], limits.tool_rotation_deg[2]
@@ -222,6 +236,91 @@ def main() -> None:
         print(grasp_check.check(Path(".."), raw["x_mm"], raw["y_mm"], grip.z_mm, jaw0_deg, gripper_io.JAW_OPEN_DIAMETER_MM, gripper_io.JAW_THICK_MM, gripper_io.JAW_WIDTH_MM, gripper_io.JAW_CLOSED_DIAMETER_MM))
     else:
         print("연습 실행: 집기 전 검사(세 턱이 내려갈 자리)는 건너뜁니다. 실제 장비 실행(real)에서만 D5 장면 depth로 봅니다.")
+    return path
+
+
+class Progress:
+    """동작이 어디까지 갔는지 적어 둔다. 멈췄을 때의 안내와 로그 한 줄에 쓴다."""
+
+    def __init__(self) -> None:
+        self.timing = Timing()
+        self.wait_ok = True  # DO를 바꾼 뒤 기다린 시간이 그리퍼가 다 닫히거나 열리기에 충분했는가
+        self.do_on = False
+        self.on_n = self.off_n = 0  # DO를 켠 / 끈 경유점 번호. 아직 안 바꿨으면 0
+        self.done = False
+        self.started = False  # 첫 이동을 시작했는가. 시작 전에 멈춘 실행(경로 검사 실패 등)은 로그에 남기지 않는다
+        self.where = "로봇 연결"  # 멈춘 곳을 알려 주는 말
+
+
+def move_all(run: Progress, robot: robot_io.Robot, gripper: gripper_io.Gripper, limits: robot_io.Limits, path: list[tuple], planned: list[float | None], real: bool) -> None:
+    """경유점 6개를 차례로 지나며 GRIP_AT, RELEASE_AT에 도착하면 DO를 바꾼다."""
+    do_steps = {GRIP_AT: (gripper.grip, True), RELEASE_AT: (gripper.release, False)}  # 도착하면 부를 메서드, 부른 뒤 DO 상태
+    for n, (name, pose, speed) in enumerate(path, 1):
+        run.where = f"경유점 {n}({name})로 가는 중"
+        start = time.monotonic()
+        robot_io.move_to(robot, limits, pose, speed)
+        run.timing.legs.append(time.monotonic() - start)
+        if real:
+            print(leg_line(n, name, run.timing.legs[-1], planned[n - 1]))
+        if n in do_steps:
+            switch, after = do_steps[n]
+            switch()
+            run.timing.mark_do(after)
+            run.do_on = after
+            run.on_n, run.off_n = (n, run.off_n) if after else (run.on_n, n)
+            run.wait_ok = wait_settled(gripper) and run.wait_ok
+
+
+def stop_message(e: robot_io.SafetyError, run: Progress) -> str:
+    """안전 검사로 멈췄을 때 화면에 낼 말. 첫 이동 전과 후가 다르다."""
+    if not run.started:  # 첫 이동 전에 멈췄다. DO도 바꾸지 않았다
+        again = "위 안내대로 한 뒤 D5 촬영부터 다시 실행합니다" if run.where == "홈 포즈 확인" else "원인을 해결한 뒤 다시 실행합니다"
+        return f"안전 검사: {e}\n{run.where}에서 멈췄습니다. 첫 이동 전이라 DO는 바뀌지 않았습니다. {again}."
+    state = "DO가 켜진 채" if run.do_on else "DO가 꺼진 채"
+    return (
+        f"안전 검사: {e}\n강사가 펜던트로 끝단을 SAFE_Z_MM 높이로 올리고, DO가 켜져 있으면 I/O 화면에서 끈 뒤 처음부터 다시 실행합니다.\n"
+        f"{run.where}에 {state} 멈췄습니다. 다음 동작으로 가지 않고 DO도 바꾸지 않습니다."
+    )
+
+
+def run_path(run: Progress, real: bool, limits: robot_io.Limits, path: list[tuple], planned: list[float | None], recheck: Callable[[], None]) -> None:
+    """로봇과 그리퍼에 연결해 경로를 한 번 돌고 홈 포즈로 돌아온다. 멈춰도 연결은 닫는다.
+
+    recheck는 실제 장비에서 Enter를 받은 뒤 부른다(입력 파일이 그대로인지 다시 본다).
+    """
+    robot = None
+    gripper = None
+    try:
+        robot = robot_io.connect(real, limits)  # 실제 장비면 펜던트 브리지 스크립트가 접속할 때까지 기다린다
+        run.where = "그리퍼 연결"
+        gripper = gripper_io.connect_gripper(real, limits, robot)
+        run.where = "홈 포즈 확인"
+        if real:
+            input("위 경로를 확인했고, 비상정지 버튼 옆에 한 사람이 서 있고 로봇 주변이 비었으면 Enter > ")
+            recheck()
+        robot_io.require_home(robot, limits)  # 사진을 찍은 홈 포즈에서 출발한다. 아니면 홈으로 돌려놓고 멈춘다
+        gripper.release()  # 시작 전에 끈다
+        run.started = True
+        move_all(run, robot, gripper, limits, path, planned, real)
+        run.where = "홈 포즈로 돌아오는 중"
+        start = time.monotonic()
+        robot_io.move_home(robot, limits)  # 6번 뒤 관절 이동으로 홈 포즈에 돌아온다
+        run.timing.home_s = time.monotonic() - start
+        run.done = True
+    except robot_io.SafetyError as e:
+        raise SystemExit(stop_message(e, run)) from None
+    finally:
+        if gripper is not None:
+            gripper.disconnect()
+        if robot is not None:
+            robot.close()
+
+
+def main() -> None:
+    real, nooffset = parse_args(sys.argv[1:])
+    raw, offset, target, place, limits = load_inputs(real, nooffset)
+    place, spot_name = pick_spot(place, target)
+    path = checked_path(raw, target, place, limits, real)
 
     seconds = [s for s in move_path.segment_seconds(path) if s is not None]  # 2~6번 예상 시간
     do_on_s = round(sum(seconds[1:4]) + gripper_io.GRIP_WAIT_S, 1)  # DO가 켜져 있을 예상 시간 = 3번+4번+5번 예상 + GRIP_WAIT_S
@@ -230,61 +329,11 @@ def main() -> None:
     if first_leg_s is not None:
         print(f"1번 구간 (홈 포즈 → 물체 위): 예상 {first_leg_s:.1f} s (위 합계에 없다)")
     planned = [first_leg_s, *seconds]  # 경유점 1~6번으로 가는 예상 시간
-    timing = Timing()
-    wait_ok = True  # DO를 바꾼 뒤 기다린 시간이 그리퍼가 다 닫히거나 열리기에 충분했는가
-    robot = None
-    gripper = None
-    do_on = False
-    on_n = off_n = 0  # DO를 켠 / 끈 경유점 번호. 아직 안 바꿨으면 0
-    done = False
-    started = False  # 첫 이동을 시작했는가. 시작 전에 멈춘 실행(경로 검사 실패 등)은 로그에 남기지 않는다
-    where = "로봇 연결"  # 멈춘 곳을 알려 주는 말
+    run = Progress()
     try:
-        robot = robot_io.connect(real, limits)  # 실제 장비면 펜던트 브리지 스크립트가 접속할 때까지 기다린다
-        where = "그리퍼 연결"
-        gripper = gripper_io.connect_gripper(real, limits, robot)
-        do_steps = {GRIP_AT: (gripper.grip, True), RELEASE_AT: (gripper.release, False)}  # 도착하면 부를 메서드, 부른 뒤 DO 상태
-        where = "홈 포즈 확인"
-        if real:
-            input("위 경로를 확인했고, 비상정지 버튼 옆에 한 사람이 서 있고 로봇 주변이 비었으면 Enter > ")
-            check_unchanged(raw, offset, nooffset)
-        robot_io.require_home(robot, limits)  # 사진을 찍은 홈 포즈에서 출발한다. 아니면 홈으로 돌려놓고 멈춘다
-        gripper.release()  # 시작 전에 끈다
-        started = True
-        for n, (name, pose, speed) in enumerate(path, 1):
-            where = f"경유점 {n}({name})로 가는 중"
-            start = time.monotonic()
-            robot_io.move_to(robot, limits, pose, speed)
-            timing.legs.append(time.monotonic() - start)
-            if real:
-                print(leg_line(n, name, timing.legs[-1], planned[n - 1]))
-            if n in do_steps:
-                switch, after = do_steps[n]
-                switch()
-                timing.mark_do(after)
-                do_on = after
-                on_n, off_n = (n, off_n) if after else (on_n, n)
-                wait_ok = wait_settled(gripper) and wait_ok
-        where = "홈 포즈로 돌아오는 중"
-        start = time.monotonic()
-        robot_io.move_home(robot, limits)  # 6번 뒤 관절 이동으로 홈 포즈에 돌아온다
-        timing.home_s = time.monotonic() - start
-        done = True
-    except robot_io.SafetyError as e:
-        if not started:  # 첫 이동 전에 멈췄다. DO도 바꾸지 않았다
-            again = "위 안내대로 한 뒤 D5 촬영부터 다시 실행합니다" if where == "홈 포즈 확인" else "원인을 해결한 뒤 다시 실행합니다"
-            raise SystemExit(f"안전 검사: {e}\n{where}에서 멈췄습니다. 첫 이동 전이라 DO는 바뀌지 않았습니다. {again}.") from None
-        state = "DO가 켜진 채" if do_on else "DO가 꺼진 채"
-        raise SystemExit(
-            f"안전 검사: {e}\n강사가 펜던트로 끝단을 SAFE_Z_MM 높이로 올리고, DO가 켜져 있으면 I/O 화면에서 끈 뒤 처음부터 다시 실행합니다.\n"
-            f"{where}에 {state} 멈췄습니다. 다음 동작으로 가지 않고 DO도 바꾸지 않습니다."
-        ) from None
+        run_path(run, real, limits, path, planned, lambda: check_unchanged(raw, offset, nooffset))
     finally:
-        if gripper is not None:
-            gripper.disconnect()
-        if robot is not None:
-            robot.close()
-        if started:
+        if run.started:
             write_pick_log(
                 {
                     "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -296,22 +345,22 @@ def main() -> None:
                     "place_y_mm": place["y_mm"],
                     "expected_total_s": round(sum(seconds), 1),
                     "expected_do_on_s": do_on_s,
-                    "do_on_waypoint": on_n,
-                    "do_off_waypoint": off_n,
-                    "completed": str(done).lower(),
+                    "do_on_waypoint": run.on_n,
+                    "do_off_waypoint": run.off_n,
+                    "completed": str(run.done).lower(),
                     "object_name": target["name"],
                     "raw_x_mm": raw["x_mm"],
                     "raw_y_mm": raw["y_mm"],
-                    "offset_dx_mm": round(dx, 3),
-                    "offset_dy_mm": round(dy, 3),
+                    "offset_dx_mm": round(target["x_mm"] - raw["x_mm"], 3),
+                    "offset_dy_mm": round(target["y_mm"] - raw["y_mm"], 3),
                     "place_spot": spot_name,
-                    "wait_ok": str(wait_ok).lower(),
+                    "wait_ok": str(run.wait_ok).lower(),
                     "grip_wait_s": gripper_io.GRIP_WAIT_S,
-                    **timing.columns(real, first_leg_s),
+                    **run.timing.columns(real, first_leg_s),
                 }
             )
     if real:
-        timing.report(sum(seconds), do_on_s)
+        run.timing.report(sum(seconds), do_on_s)
     print(f"완주: 경유점 6개를 모두 지났고, DO를 {GRIP_AT}번에서 켜고 {RELEASE_AT}번에서 껐습니다.")
     print(f"기록: 2번 Z {path[1][1].z_mm:.1f} mm, DO가 켜져 있을 예상 {do_on_s:.1f} s")
 
