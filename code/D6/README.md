@@ -49,7 +49,7 @@ D9 시연에서 2단계 좌표변환은 오늘 만든 `2_to_base.py`와 robot.js
 | 카메라 보정 | 조가 직접 한다. 보정 보드를 작업대에 놓고 `python 0_handeye.py real`로 쌍 찍기, 계산, 저장을 한다(아래 「손-눈 보정 다시 하기」). 결과는 `eye_in_hand.json`의 `T_flange_cam`(카메라에서 플랜지로 가는 변환) | 조가 직접 한다. 보정 보드를 로봇 플랜지에 달고 D9 앱 「카메라 보정」 탭에서 보드 값 저장, 쌍 찍기, 계산, 저장을 한다(`code/D9/README.md` 「처음 한 번」 2\~5) |
 | `T_base_cam.json` | `python 1_save_home.py real`이 만든다(`"setup": "eye_in_hand"`) | D9 앱이 저장한다(`"setup": "eye_to_hand"`). 그 전에 `code/D6`의 `eye_in_hand.json`을 지운다 |
 | 홈 포즈 | 사진을 찍는 자세. 끝단이 수직이고 카메라가 작업대를 내려다본다 | 로봇 팔이 카메라 화면에 들어오지 않게 비켜 선 자세. 끝단이 수직이 아니어도 된다 |
-| 홈 포즈를 바꾸면 | `T_base_cam.json`을 새로 만들고 D5 바닥 depth와 촬영부터 다시 한다. 옛 `base_target.json`은 `1_save_home.py real`이 지운다 | 사진, 모델, `T_base_cam.json`은 그대로 쓴다. `python 1_save_home.py real`만 다시 실행한다 |
+| 홈 포즈를 바꾸면 | `T_base_cam.json`을 새로 만들고 D5 바닥 depth와 촬영부터 다시 한다. 옛 `base_target.json`과 `offset.json`은 `1_save_home.py real`이 지운다 | 사진, 모델, `T_base_cam.json`은 그대로 쓴다. `python 1_save_home.py real`만 다시 실행한다 |
 | 카메라를 건드리면 | 손-눈 보정부터 다시 한다. 강사에게 알린다 | 카메라 보정부터 다시 한다 |
 
 - 손목 카메라로 만든 `T_base_cam.json`, 5회 오차, `offset.json`은 손목 카메라의 값이다. 고정 카메라 값과 섞어 쓰지 않는다.
@@ -1155,7 +1155,7 @@ R = np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1]])
 | intrinsics.json이 없습니다 | 0_make_sample.py 또는 1_save_intrinsics.py를 실행한다 |
 | T_base_cam.json이 없습니다 | 연습이면 `python 0_make_sample.py`를 실행한다. 실제 장비면 `eye_in_hand.json`을 `code/D6`에 두고 `python 1_save_home.py real`로 만든다(고정 카메라면 D9 앱 「카메라 보정」 탭으로 만든다) |
 | T_base_cam.json은 손목 카메라로 만든 파일인데 code/D6에 eye_in_hand.json이 없습니다 | 홈 포즈만 바뀌고 옛 행렬이 남는 것을 막으려고 멈춘다. `eye_in_hand.json`을 `code/D6`에 두고 `python 1_save_home.py real`을 다시 실행한다. 카메라를 고정했으면 `T_base_cam.json`을 지우고 카메라 보정으로 새로 만든다 |
-| base_target.json을 지우지 못했습니다 | `1_save_home.py real`은 새 `T_base_cam.json`을 저장하기 전에 옛 `base_target.json`을 지운다. 이 파일을 연 프로그램을 닫고 다시 실행한다. 홈 포즈와 `T_base_cam.json`은 바뀌지 않았다 |
+| base_target.json을(또는 offset.json을) 지우지 못했습니다 | `1_save_home.py real`은 새 `T_base_cam.json`을 저장하기 전에 옛 `base_target.json`과 `offset.json`을 지운다. 이 파일을 연 프로그램을 닫고 다시 실행한다. 홈 포즈와 `T_base_cam.json`은 바뀌지 않았다 |
 | 끝단이 수직에서 … 기울어 있습니다 | 손목 카메라의 홈 포즈는 끝단이 수직이어야 한다(2° 안). 강사가 펜던트로 자세를 rx 180, ry 0으로 맞춘 뒤 다시 실행한다 |
 | T_base_cam의 이동 성분이 모두 10보다 작습니다 | T_base_cam.json이 m 단위이거나 손으로 고친 파일이다. `python 1_save_home.py real`을 다시 실행한다(고정 카메라면 카메라 보정을 다시 해 저장한다) |
 | T_base_cam의 방향 R(왼쪽 위 3×3)이 회전 행렬이 아닙니다 | 손으로 고친 파일이다. `python 1_save_home.py real`을 다시 실행한다(고정 카메라면 카메라 보정을 다시 해 저장한다) |

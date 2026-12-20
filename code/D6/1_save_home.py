@@ -15,7 +15,7 @@ T_flange_cam은 카메라 → 플랜지 행렬(mm)이다. 펜던트의 TCP 설�
       python 1_save_home.py real    실제 로봇 (상태만 읽는다. 로봇은 움직이지 않고 펜던트 스크립트도 필요 없다)
 필요: robot.json (연습이면 0_make_sample.py가 만든다. real이면 robot_template.json으로 이 코드가 만든다)
 결과: robot.json의 home_joints_deg, home_tool_pose. eye_in_hand.json이 있고 real이면 T_base_cam.json도
-      T_base_cam.json을 새로 저장하기 전에 옛 base_target.json을 지운다. 옛 T_base_cam으로 계산한 자리로 로봇이 가지 않게 2_to_base.py부터 다시 하게 한다
+      T_base_cam.json을 새로 저장하기 전에 옛 base_target.json과 offset.json을 지운다. 옛 T_base_cam으로 계산한 자리와 보정값으로 로봇이 가지 않게 2_to_base.py부터 다시 하게 한다
       그때 intrinsics.json과 D5 빈 작업대 depth(../D5/captures/floor_depth.tiff)가 있으면 robot.json의 z_min_mm, workspace_mm도 채운다
 연습 실행(인자 없음)은 실제 장비 값 파일(practice가 false인 robot.json)을 덮어쓰지 않는다. 화면에 읽은 값만 보여 준다.
 """
@@ -34,6 +34,7 @@ import robot_io
 HAND_EYE_PATH = Path("eye_in_hand.json")  # 있으면 카메라가 손목에 달린 것으로 보고 real 실행에서 T_base_cam.json도 만든다
 EXTRINSIC_PATH = Path("T_base_cam.json")
 BASE_PATH = Path("base_target.json")  # 2_to_base.py가 T_base_cam.json으로 계산한 물체 자리. T_base_cam.json을 새로 저장하면 지운다
+OFFSET_PATH = Path("offset.json")  # 5_make_offset.py가 그 자리로 간 5회의 오차로 만든 보정값. base_target.json과 함께 지운다
 TEMPLATE_PATH = Path("robot_template.json")  # 실제 장비 robot.json 양식. real 실행에서 robot.json이 없거나 연습 파일이면 이것으로 만든다
 INTRINSICS_PATH = Path("intrinsics.json")
 FLOOR_PATH = Path("../D5/captures/floor_depth.tiff")  # D5 1_capture_scene.py가 홈 포즈에서 찍은 빈 작업대 depth
@@ -186,6 +187,17 @@ def save_home(real: bool, joints: tuple[float, ...], pose: robot_io.Pose, vertic
         print("robot.json의 z_min_mm, workspace_mm이 아직 비어 있습니다. 이 값을 채우기 전에는 실제 로봇이 움직이지 않습니다. 위 안내대로 준비한 뒤 python 1_save_home.py real을 다시 실행하세요.")
 
 
+def remove_stale() -> None:
+    """옛 T_base_cam.json으로 만든 base_target.json과 offset.json을 지운다. 지우지 못하면 멈춘다."""
+    for path, redo in ((BASE_PATH, "python 2_to_base.py를 다시 실행하세요"), (OFFSET_PATH, "실습 4의 5회 측정과 python 5_make_offset.py를 다시 하세요")):
+        if not path.exists():
+            continue
+        try:
+            path.unlink()
+        except OSError:
+            raise SystemExit(f"{path.name}을 지우지 못했습니다. 이 파일을 연 프로그램을 닫고 다시 실행하세요. 저장하지 않았습니다.") from None
+        print(f"지움: {path.name} (옛 T_base_cam.json으로 만든 값입니다. 저장이 끝나면 {redo}.)")
+
 def main() -> None:
     if sys.argv[1:] not in ([], ["real"]):
         raise SystemExit(f"모드는 소문자 real만 쓴다. '{' '.join(sys.argv[1:])}'는 쓸 수 없다. 연습은 python 1_save_home.py, 실제 장비는 python 1_save_home.py real")
@@ -203,12 +215,8 @@ def main() -> None:
     if real and not HAND_EYE_PATH.exists() and old.get("setup") == "eye_in_hand":  # 홈 포즈만 바꾸고 옛 행렬을 남기지 않게 막는다
         raise SystemExit("T_base_cam.json은 손목 카메라로 만든 파일인데 code/D6에 eye_in_hand.json이 없습니다. 홈 포즈를 다시 저장하면 이 행렬도 다시 만들어야 합니다. eye_in_hand.json을 code/D6에 두고 다시 실행하세요. 카메라를 고정했으면 T_base_cam.json을 지우고 카메라 보정으로 새로 만드세요. 저장하지 않았습니다.")
     t_base_cam = wrist_extrinsic(pose, joints) if real and HAND_EYE_PATH.exists() else None
-    if t_base_cam is not None and BASE_PATH.exists():  # 새 값을 저장하기 전에 지운다. 지우지 못하면 여기서 멈춰 새 행렬과 옛 자리가 함께 남지 않는다
-        try:
-            BASE_PATH.unlink()
-        except OSError:
-            raise SystemExit("base_target.json을 지우지 못했습니다. 이 파일을 연 프로그램을 닫고 다시 실행하세요. 저장하지 않았습니다.") from None
-        print("지움: base_target.json (옛 T_base_cam.json으로 계산한 자리입니다. 저장이 끝나면 python 2_to_base.py를 다시 실행하세요.)")
+    if t_base_cam is not None:  # 새 값을 저장하기 전에 지운다. 지우지 못하면 여기서 멈춰 새 행렬과 옛 자리, 옛 보정값이 함께 남지 않는다
+        remove_stale()
     if real and fresh:  # 로봇에 연결되고 검사를 통과한 뒤에만 연습 파일을 실제 장비 파일로 바꾼다
         robot_io.ROBOT_PATH.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
         print(f"robot.json을 실제 장비 양식(robot_template.json)으로 만들었습니다. 로봇 IP {data['ip']}")
