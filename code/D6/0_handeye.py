@@ -13,6 +13,7 @@
       python 0_handeye.py solve    handeye/에 있는 쌍으로 계산만 다시 한다(오차가 큰 쌍의 파일을 지운 뒤)
 필요: real은 robot.json의 ip, 실제 카메라의 intrinsics.json(python 1_save_intrinsics.py),
       ../D9/calib_board.json {"type": "chessboard", "cols": 안쪽 모서리 수, "rows": 안쪽 모서리 수, "square_mm": 칸 한 변}
+      (없으면 real과 solve가 조에게 세 값을 물어 만든다. 조마다 자기 보드를 세고 잰 값을 넣는다)
 결과: handeye/pair_NNN.json과 png, handeye/board_overlay.png, eye_in_hand.json (옛 파일은 eye_in_hand_<날짜시각>.json으로 남긴다)
 다음: 조에서 모든 쌍의 보드 정합을 확인하고 합격한 뒤에만 python 1_save_home.py real로 T_base_cam.json을 만든다
 """
@@ -90,6 +91,33 @@ def board_overlay(result: dict, board: dict) -> np.ndarray:
     return image
 
 
+def team_board() -> dict:
+    """우리 조 보드 값. calib_board.json이 없으면 조에게 세 값을 물어 저장하고, 틀린 값이면 다시 묻는다."""
+    if BOARD_PATH.exists():
+        try:
+            board = calib.load_board(BOARD_PATH)
+        except (OSError, ValueError) as e:
+            raise SystemExit(f"보드 값 파일 {BOARD_PATH.as_posix()}을 읽지 못했습니다({e}). 파일을 지우고 다시 실행하면 값을 다시 묻습니다.") from None
+        print(f"보드 값: 안쪽 모서리 가로 {board['cols']}, 세로 {board['rows']}, 칸 한 변 {board['square_mm']:g} mm. 우리 조 보드와 다르면 {BOARD_PATH.as_posix()}을 지우고 다시 실행하세요.")
+        return board
+    print("우리 조 체스보드 값을 입력하세요. 안쪽 모서리 수는 칸 수 − 1이고, 칸 한 변은 자로 잰 값입니다.")
+    while True:
+        try:
+            board = {"type": "chessboard", "cols": int(input("안쪽 모서리 가로 수 > ")), "rows": int(input("안쪽 모서리 세로 수 > ")), "square_mm": float(input("칸 한 변 (mm) > "))}
+        except ValueError:
+            print("숫자만 입력하세요. 모서리 수는 정수입니다.")
+            continue
+        BOARD_PATH.write_text(json.dumps(board, indent=2), encoding="utf-8")
+        try:
+            board = calib.load_board(BOARD_PATH)
+        except ValueError as e:
+            BOARD_PATH.unlink()
+            print(f"{e} 다시 입력하세요.")
+            continue
+        print(f"보드 값 저장: {BOARD_PATH.as_posix()}")
+        return board
+
+
 def camera_matrix() -> np.ndarray:
     k = json.loads(INTRINSICS_PATH.read_text(encoding="utf-8")) if INTRINSICS_PATH.exists() else {}
     if k.get("practice") is not False or not all(isinstance(k.get(key), (int, float)) for key in ("fx", "fy", "cx", "cy")):
@@ -141,10 +169,7 @@ def main() -> None:
         off = np.linalg.norm(result["T_flange_cam"][:3, 3] - PRACTICE_T_FLANGE_CAM[:3, 3])
         print(f"연습: 정답 카메라 위치와 {off:.2f} mm 차이. 파일은 쓰지 않았습니다. 실제 장비에서는 python 0_handeye.py real")
         return
-    try:
-        board = calib.load_board(BOARD_PATH)
-    except (OSError, ValueError) as e:
-        raise SystemExit(f'보드 값 파일 {BOARD_PATH.as_posix()}을 읽지 못했습니다({e}). 예: {{"type": "chessboard", "cols": 9, "rows": 6, "square_mm": 25.0}}') from None
+    board = team_board()
     if sys.argv[1] == "real":
         shoot_pairs(board)
     result = report(calib.load_pairs(PAIR_DIR))
