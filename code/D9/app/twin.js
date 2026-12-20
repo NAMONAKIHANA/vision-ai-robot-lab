@@ -244,11 +244,12 @@ function playFrames(open) {
     const a = stops[s - 1], b = stops[s];
     const count = Math.max(12, Math.ceil(Math.max(...a.map((v, i) => Math.abs(b[i] - v))) / 1.5));
     for (let k = 1; k <= count; k += 1) frames.push([a.map((v, i) => v + ((b[i] - v) * k) / count), names[s], r, hold]);
-    const to = !g ? r : s === data.grip_at ? shut : s === data.release_at ? open : r;  // stops[s]는 경유점 s번이다
+    const at = s <= data.path_joints.length ? s : 0;  // stops[s]는 경유점 s번이다. 마지막은 되돌아가는 촬영 대기 자세라 번호가 없다
+    const to = !g ? r : at === data.grip_at ? shut : at === data.release_at ? open : r;
     const name = to === r ? names[s] : `${names[s]} · 그리퍼 ${to < r ? "닫기" : "열기"}`;
-    if (s === data.release_at) hold = false;
+    if (at === data.release_at) hold = false;
     if (to !== r) for (let k = 1; k <= JAW_FRAMES; k += 1) frames.push([b, name, r + ((to - r) * k) / JAW_FRAMES, hold]);
-    if (s === data.grip_at) hold = Boolean(held);
+    if (at === data.grip_at) hold = Boolean(held);
     r = to;
     for (let k = 0; k < 15; k += 1) frames.push([b, name, r, hold]);  // 경유점에서 잠깐 멈춘다
   }
