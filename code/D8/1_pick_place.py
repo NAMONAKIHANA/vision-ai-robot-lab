@@ -14,6 +14,7 @@
   검사할 때마다 위에서 본 그림을 captures/grasp_check.png에 남긴다
 - 이동 중 멈추면 DO를 바꾸지 않는다. 그리퍼가 있으면 공중에서 물체를 떨어뜨리기 때문이다
 - D6 offset.json이 있으면 물체 X, Y에 더해 보정한다(D7 apply_offset). 적용 전·후 값을 화면에 내고 로그에 남긴다. 없으면 연습은 보정 없이 가고 실제 장비(real)은 멈춘다(nooffset을 붙이면 간다)
+- 실제 장비(real)는 Enter를 받은 뒤 base_target.json과 offset.json을 한 번 더 읽는다. 없어졌거나 값이 바뀌었으면 움직이지 않고 멈춘다
 - place.json에 by_class가 있으면 물체 클래스 이름으로 놓을 곳을 고른다(D7 choose_place). 이름이 by_class에 없으면 단일 자리를 쓰고 경고한다
 - 실행마다 captures/pick_place_log.csv에 한 줄을 더한다: 물체·놓을 곳 자리, 보정 전 자리와 오프셋, 놓은 자리 이름, 예상 시간, DO를 켜고 끈 경유점 번호, 완주 여부
 - 실제 장비(real)에서는 프로그램이 직접 재서 같은 줄에 남긴다: 1번 구간, 이동 2~6번, DO 켜진 시간, 홈 복귀 시간(실측). 표의 예상은 거리 ÷ 속도라서 가감속과 홈 복귀, 1번 구간이 빠져 있다
@@ -138,6 +139,20 @@ def read_offset(real: bool) -> dict | None:
     return offset
 
 
+def check_unchanged(raw: dict, offset: dict | None, nooffset: bool) -> None:
+    """처음에 읽은 base_target.json과 offset.json을 다시 읽어, 없어졌거나 값이 바뀌었으면 멈춘다.
+
+    로봇 연결과 Enter를 기다리는 사이에 D6 1_save_home.py real을 실행하면 두 파일을 지운다. 그 전에 만든 경로로 움직이지 않게 한다.
+    """
+    stopped = "아무 경유점으로도 움직이지 않았고 DO도 바꾸지 않았습니다."
+    try:
+        same = move_path.read_json(move_path.BASE_PATH, "D6 2_to_base.py를 먼저 실행하세요.") == raw and (nooffset or read_offset(True) == offset)
+    except SystemExit as e:
+        raise SystemExit(f"{e}\n실행을 시작한 뒤 파일이 없어졌거나 바뀌었습니다. {stopped}") from None
+    if not same:
+        raise SystemExit(f"실행을 시작한 뒤 ../D6/base_target.json이나 ../D6/offset.json이 바뀌었습니다. {stopped} D5 촬영부터 다시 실행하세요.")
+
+
 def choose_spot(place: dict, name: str) -> tuple[dict, str]:
     """물체 이름에 맞는 놓을 곳과 그 이름. by_class에 없으면 단일 자리(이름 "single")."""
     by_class = place.get("by_class", {})
@@ -232,6 +247,7 @@ def main() -> None:
         where = "홈 포즈 확인"
         if real:
             input("위 경로를 확인했고, 비상정지 버튼 옆에 한 사람이 서 있고 로봇 주변이 비었으면 Enter > ")
+            check_unchanged(raw, offset, nooffset)
         robot_io.require_home(robot, limits)  # 사진을 찍은 홈 포즈에서 출발한다. 아니면 홈으로 돌려놓고 멈춘다
         gripper.release()  # 시작 전에 끈다
         started = True

@@ -1023,6 +1023,7 @@ python 5b_throughput.py real     # 실제 장비 줄
 | 경고: place.json by_class에 '…'이 없어 단일 자리를 쓴다 | 클래스 이름이 `by_class`에 없다. 판처럼 일부러 비운 클래스면 정상이고, 상자나 원통이면 `python 3_sort_spots.py`를 다시 실행하거나 `place.json`의 이름 철자를 본다 |
 | 오프셋: ../D6/offset.json이 없어 보정하지 않는다 | 연습 실행에서 나온다. D6에서 오프셋을 만들지 않았다. 만들기 전이면 정상이고, 만들었다면 `../D6/offset.json`이 있는지 본다 |
 | ../D6/offset.json이 없습니다 | 실제 장비 실행은 보정값 없이 움직이지 않는다. D6 실습 4의 5회 측정과 `python 5_make_offset.py`로 만든다. D6 `1_save_home.py real`을 다시 실행했으면 그때 지운 것이다. D6 실습 2\~5를 다시 한다. 보정 없이 가려면 `nooffset`을 붙인다(`python 1_pick_place.py real nooffset`, `python 2_run_all.py real nooffset`). 그러면 「오프셋: nooffset으로 실행해 보정하지 않는다」가 나오고 `base_target.json` 자리 그대로 간다 |
+| 실행을 시작한 뒤 ../D6/base_target.json이나 ../D6/offset.json이 바뀌었습니다 | 실제 장비 실행은 Enter를 받은 뒤 두 파일을 한 번 더 읽는다. 로봇 연결이나 Enter를 기다리는 사이에 다른 터미널에서 D6 `1_save_home.py real`이나 `2_to_base.py`를 실행했으면 여기서 멈춘다. 로봇은 움직이지 않았고 DO도 바뀌지 않았다. D5 촬영부터 다시 실행한다 |
 | ../D6/offset.json이 연습 값입니다 (`real` 실행) | 실제 로봇으로 D6에서 잰 `offset.json`으로 바꾼다. 연습 값으로 실제 로봇을 움직이지 않는다 |
 | 두 자리 사이가 … mm입니다 / 원통 자리 Y가 작업 범위 밖입니다 (`3_sort_spots.py`) | 파일을 바꾸지 않았다. `GAP_MM`을 바꾸지 말고 단일 자리 `place.json`이 맞는지 먼저 본다. 두 번째 자리가 작업대에서 비어 있는지 조가 눈으로 본다 |
 | `python submit.py`가 「없음」을 띄운다 | 그 줄에 적힌 파일이나 값이 아직 없다. 줄 끝 설명에 어느 명령을 실행하거나 무엇을 바꿔야 하는지 적혀 있다 |
