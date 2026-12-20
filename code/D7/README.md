@@ -352,7 +352,7 @@ python 1b_place_map.py 5      # 놓을 곳 윗면 Z를 5 mm로 바꿔 본다
 
 6. 값을 하나씩 바꿔 `python 2_move_path.py real`을 실행하고, 로봇이 움직이지 않는지 본다. 확인하면 원래 값으로 되돌린다. 바꿀 값은 아래 「거부 확인 표」에 있다.
 
-   `main()`은 `check_offset()`, `check_spots()`, `check_path()` 검사를 `robot_io.connect()`와 Enter 앞에서 모두 끝낸다. 그래서 검사에 걸린 값은 로봇에 연결하기 전에 멈춘다. 이 순서를 `2_move_path.py` `main()`에서 직접 확인한다.
+   `main()`은 `load_inputs()`, `checked_path()`, `run_path()`를 차례로 부른다. `check_offset()`과 `check_spots()`는 `load_inputs()`에서, `check_path()`는 `checked_path()`에서 끝나고, `robot_io.connect()`와 Enter는 그 뒤 `run_path()`에 있다. 그래서 검사에 걸린 값은 로봇에 연결하기 전에 멈춘다. 이 순서를 `2_move_path.py` `main()`에서 직접 확인한다.
 
    > 주의: 값을 잘못 바꿔 「경로 검사 통과」 줄이 나오고 이어서 Enter를 묻는 줄(「위 경로를 확인했고, … Enter >」)이 나오면 Enter를 누르지 말고 Ctrl+C로 끝낸다. 로봇은 접속하자마자 움직이지 않지만 Enter를 누르면 움직인다. 다른 메시지로 멈췄으면 바꾼 값을 되돌리고 메시지를 읽는다.
 
@@ -584,7 +584,7 @@ t13 출력:
 
 | 함수 | 하는 일 |
 |---|---|
-| `main()` | `real`을 붙이면 실제 로봇에 연결해 Enter를 받은 뒤 경유점을 하나씩 지난다. 경유점마다 「n 이름 도착 … s」를 출력한다. `measure`를 함께 붙이면 2번 도착 뒤 멈추고 Enter를 기다린다(그 사이 자로 잰다). 도중에 `SafetyError`가 나면 다음 경유점으로 가지 않고 멈춘 경유점을 알려 준다 |
+| `run_path()` | `real`을 붙이면 실제 로봇에 연결해 Enter를 받은 뒤 경유점을 하나씩 지난다. 경유점마다 「n 이름 도착 … s」를 출력한다. `measure`를 함께 붙이면 2번 도착 뒤 멈추고 Enter를 기다린다(그 사이 자로 잰다). 도중에 `SafetyError`가 나면 다음 경유점으로 가지 않고 멈춘 경유점을 알려 준다 |
 
 ### 순서
 

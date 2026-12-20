@@ -24,6 +24,7 @@ import json
 import math
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 D6_DIR = Path("../D6")
@@ -301,11 +302,15 @@ def check_unchanged(raw: dict, offset: dict | None, nooffset: bool) -> None:
         raise SystemExit(f"실행을 시작한 뒤 ../D6/base_target.json이나 ../D6/offset.json이 바뀌었습니다. {stopped} D5 촬영부터 다시 실행하세요.")
 
 
-def main() -> None:
-    real, nooffset, as_name, measure = parse_args(sys.argv[1:])
+def check_blanks() -> None:
+    """이 파일에 빈칸(밑줄 4개)이 남아 있으면 멈춘다."""
     for no, line in enumerate(Path(__file__).read_text(encoding="utf-8").splitlines(), 1):
         if "_" * 4 in line and not line.lstrip().startswith("#"):
             raise SystemExit(f"2_move_path.py {no}번째 줄에 빈칸이 남아 있습니다. 빈칸(make_path, apply_offset, choose_place)을 채우고 다시 실행하세요.")
+
+
+def load_inputs(real: bool, nooffset: bool, as_name: str | None) -> tuple[dict, dict | None, dict, dict, str, str, robot_io.Limits]:
+    """값 파일을 읽고 검사해 (보정 전 물체 자리, 오프셋, 보정한 물체 자리, 놓을 곳, 물체 이름, 놓을 곳 이름, 로봇 한계)를 돌려준다."""
     raw = read_json(BASE_PATH, "D6 2_to_base.py를 먼저 실행하세요.")
     place_all = read_json(PLACE_PATH, "연습이면 0_make_sample.py, 실제 장비면 1_save_place.py를 먼저 실행하세요.")
     if not ROBOT_PATH.exists():
@@ -316,8 +321,11 @@ def main() -> None:
     place = choose_place(place_all, name)
     label = name if name in (place_all.get("by_class") or {}) else "공통"
     check_spots(real, raw, place, ((BASE_PATH, raw), (PLACE_PATH, place_all), (OFFSET_PATH, offset)))
-    target = apply_offset(raw, offset)
+    return raw, offset, apply_offset(raw, offset), place, name, label, limits
 
+
+def checked_path(raw: dict, target: dict, offset: dict | None, place: dict, name: str, label: str, limits: robot_io.Limits) -> list[tuple]:
+    """경로를 만들어 화면에 내고 검사한다. 로봇에 연결하지 않는다."""
     path = make_path(target, place, limits.tool_rotation_deg)
     print(f"경로: {name} → 놓을 곳 {label}  (옮길 때 높이 Z {SAFE_Z_MM:.0f} mm, 윗면 위 {DOWN_MM:.0f} mm까지 내려간다)")
     show_plan(raw, target, offset, place, name, label)
@@ -327,8 +335,14 @@ def main() -> None:
     except robot_io.SafetyError as e:
         raise SystemExit(f"안전 검사: {e} 아무 경유점으로도 움직이지 않았습니다.") from None
     print("경로 검사 통과: 경유점 6개 모두 최저 허용 높이, 작업 범위, 속도, 제한 시간 안")
+    return path
 
-    info = {"place": label, "offset_used": 0 if offset is None else 1, "offset_dx_mm": 0.0 if offset is None else offset["dx_mm"], "offset_dy_mm": 0.0 if offset is None else offset["dy_mm"]}
+
+def run_path(real: bool, measure: bool, limits: robot_io.Limits, path: list[tuple], raw: dict, info: dict, recheck: Callable[[], None]) -> list[float]:
+    """로봇에 연결해 경로를 한 번 돌고 홈 포즈로 돌아온다. 경유점마다 걸린 시간(s)을 돌려준다. 멈춰도 연결은 닫고, 이동을 시작했으면 로그를 남긴다.
+
+    recheck는 실제 장비에서 Enter를 받은 뒤 부른다(값 파일이 그대로인지 다시 본다).
+    """
     robot = None
     where = "로봇 연결"  # 멈춘 곳을 알려 주는 말
     times: list[float] = []
@@ -339,7 +353,7 @@ def main() -> None:
         where = "홈 포즈 확인"
         if real:
             input("위 경로를 확인했고, 비상정지 버튼 옆에 한 사람이 서 있고 로봇 주변이 비었으면 Enter > ")
-            check_unchanged(raw, offset, nooffset)
+            recheck()
         robot_io.require_home(robot, limits)  # 사진을 찍은 홈 포즈에서 출발한다. 아니면 홈으로 돌려놓고 멈춘다
         started = True
         for n, (step, pose, speed) in enumerate(path, 1):
@@ -361,6 +375,17 @@ def main() -> None:
             robot.close()
         if started:
             append_log(real, raw, path, times, home_ok, info)
+    return times
+
+
+def main() -> None:
+    real, nooffset, as_name, measure = parse_args(sys.argv[1:])
+    check_blanks()
+    raw, offset, target, place, name, label, limits = load_inputs(real, nooffset, as_name)
+    path = checked_path(raw, target, offset, place, name, label, limits)
+    dx, dy = (0.0, 0.0) if offset is None else (offset["dx_mm"], offset["dy_mm"])
+    info = {"place": label, "offset_used": int(offset is not None), "offset_dx_mm": dx, "offset_dy_mm": dy}
+    times = run_path(real, measure, limits, path, raw, info, lambda: check_unchanged(raw, offset, nooffset))
     print("완주: 경유점 6개를 모두 지나 홈 포즈로 돌아왔습니다.")
     if real:
         expected = sum(s for s in segment_seconds(path) if s is not None)
