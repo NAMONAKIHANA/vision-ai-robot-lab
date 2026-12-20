@@ -242,10 +242,14 @@ class App:
                 return done, done[-1]
         return done, None
 
+    def _failed_checks(self) -> str:
+        """준비 점검에서 실패한 항목 번호들. 없으면 빈 문자열."""
+        return ", ".join(r["id"] for r in readiness.run_all(self.root, self.real, self.nooffset) if r["status"] == "fail")
+
     def prepare(self, body: dict) -> dict:
-        failed = [r["id"] for r in readiness.run_all(self.root, self.real, self.nooffset) if r["status"] == "fail"]
+        failed = self._failed_checks()
         if failed:
-            raise Reply(f"준비 점검을 통과하지 못한 항목이 있습니다: {', '.join(failed)}. 왼쪽 점검 목록에서 고칠 날을 확인하세요.")
+            raise Reply(f"준비 점검을 통과하지 못한 항목이 있습니다: {failed}. 왼쪽 점검 목록에서 고칠 날을 확인하세요.")
         if body.get("new_scene"):
             self.reuse_scene, self.moved = False, 0
         problem = self._wait_pose_problem()
@@ -269,6 +273,10 @@ class App:
 
     def execute(self, body: dict) -> dict:
         _confirmed(body)
+        failed = self._failed_checks()
+        if failed:  # 경로를 만든 뒤 설정 파일이 바뀌어 준비 점검이 실패가 됐다. 그 전에 만든 경로로는 움직이지 않는다
+            pick_engine.discard()
+            raise Reply(f"준비 점검을 통과하지 못한 항목이 있습니다: {failed}. 고친 뒤 경로를 다시 만드세요. 로봇은 움직이지 않았습니다.")
         out = pick_engine.execute(str(body.get("token") or ""), self.real, self.root)
         if self.log_demo and out["reason"] != pick_engine.MISMATCH:  # 확인 번호가 틀려 거절된 요청은 회가 아니다
             self._log_demo(out)
@@ -351,9 +359,10 @@ class App:
         gripper = None
         try:
             gripper = pick_engine.connect_gripper(self.real, limits, robot, self.root)
+            wait_s = pick_engine.gripper_wait_s(self.root)  # 다 여닫히기 전에 반대 명령을 주지 않는다
             for step in (gripper.release, gripper.grip, gripper.release):
                 step()
-                time.sleep(1.0)
+                time.sleep(wait_s)
         finally:
             if gripper is not None:
                 gripper.disconnect()

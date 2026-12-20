@@ -136,6 +136,7 @@ async function loadReadiness() {
   }
   const warned = data.items.filter((i) => i.status === "warn").length;
   state.readyFailed = data.failed;
+  if (data.failed) state.plan = null; // 점검이 실패가 되기 전에 만든 경로로는 움직이지 않는다. 고친 뒤 경로를 다시 만든다
   $("#check-list").replaceChildren(...data.items.map(checkItem));
   $("#summary").textContent = data.failed
     ? `필수 점검 ${data.total}개 중 ${data.passed}개 통과 · 실패 ${data.failed}개 — 고친 뒤 「다시 점검」`
@@ -321,7 +322,7 @@ function refreshButtons() {
   $("#prepare").disabled = blocked;
   $("#new-scene").disabled = blocked;
   const estop = $("#estop").checked;
-  const ready = Boolean(state.plan && state.plan.ok);
+  const ready = Boolean(state.plan && state.plan.ok) && !state.readyFailed;
   $("#go").disabled = state.busy || !ready || !estop;
   $("#go-home").disabled = state.busy || !estop;
   $("#go-box").classList.toggle("ready", ready && estop && !state.busy);
@@ -591,7 +592,7 @@ const TESTS = {
   camera: { path: "/api/test/camera", text: "사진을 찍는 중" },
   gripper: {
     path: "/api/test/gripper", text: "그리퍼를 여닫는 중",
-    ask: ["그리퍼를 열고 닫습니다", "그리퍼가 열림 → 닫힘 → 열림으로 움직입니다(각 1초).", ["그리퍼 사이에 손이 없습니다", "비상정지 버튼 옆에 사람이 있습니다"], "여닫기"],
+    ask: ["그리퍼를 열고 닫습니다", "그리퍼가 열림 → 닫힘 → 열림으로 움직입니다. 한 동작이 끝날 때까지 기다린 뒤 다음 동작을 합니다.", ["그리퍼 사이에 손이 없습니다", "비상정지 버튼 옆에 사람이 있습니다"], "여닫기"],
   },
   slots: {
     path: "/api/slots/reset", text: "칸을 비우는 중",

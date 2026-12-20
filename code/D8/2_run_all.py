@@ -22,7 +22,7 @@ import os
 import subprocess
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 LOG_PATH = Path("run_log.csv")
@@ -31,6 +31,7 @@ STAGES = ("촬영", "검출", "좌표변환", "모션+DO")
 USAGE = "python 2_run_all.py, python 2_run_all.py 3 (연습 장면 번호), python 2_run_all.py real, python 2_run_all.py summary 중 하나로 실행하세요. D6 보정을 빼려면 뒤에 nooffset을 붙입니다(summary에는 붙이지 않습니다)."
 PRACTICE4_START = "15:00"  # 시간표의 실습 4 시작 시각. 실습 4의 real 실행도 모드 열에 「실제 장비」로 적히므로 summary가 이 시간의 줄을 뺀다
 PRACTICE5_START = "16:05"  # 실습 5 시작 시각. 시간표가 바뀌면 이 두 값을 고친다
+TIME_FORMAT = "%Y-%m-%d %H:%M:%S"  # run_log.csv의 시각 열과 pick_place_log.csv의 time 열이 쓰는 모양
 
 
 def stage_plan(real: bool, scene: int, nooffset: bool = False) -> list[tuple[str, Path, list[str], list[Path]]]:
@@ -148,20 +149,40 @@ def gap_line(done: list[dict[str, str]], practice_avg: list[float], runs: list[d
     return "단계별 차이 (실측 − 예상, s): " + " / ".join(f"{s} {a - e:+.1f}" for s, a, e in zip(STAGES, averages(done), exp))
 
 
+def clock(text: str | None) -> datetime | None:
+    try:
+        return datetime.strptime(text or "", TIME_FORMAT)
+    except ValueError:
+        return None
+
+
+def runs_of(done: list[dict[str, str]], pick: list[dict[str, str]]) -> list[dict[str, str]]:
+    """done(run_log.csv의 완주 줄)의 4단계가 pick_place_log.csv에 남긴 실제 장비 완주 줄. 1_pick_place.py를 따로 실행한 줄(실습 1)과 뺀 시간대의 줄은 빠진다.
+
+    4단계는 끝날 때 줄을 쓴다. 그 시각이 실행 시작과, 시작에 네 단계 시간을 더한 때(여유 5 s) 사이면 그 실행의 줄이다.
+    """
+    spans = [(start, start + timedelta(seconds=sum(averages([r])) + 5)) for r in done if (start := clock(r["시각"]))]
+    return [r for r in pick if r["mode"] == "real" and r["completed"] == "true" and (t := clock(r.get("time"))) and any(a <= t <= b for a, b in spans)]
+
+
+def predicted_lines(done: list[dict[str, str]], practice_avg: list[float], runs: list[dict[str, str]]) -> None:
+    predicted = sum(practice_avg[:3]) + sum(float(r["expected_total_s"]) for r in runs) / len(runs) + 1.0
+    actual = sum(sum(averages([r])) for r in done) / len(done)
+    print(f"한 회 예상 {predicted:.1f} s (연습 평균 촬영+검출+좌표변환 + 경로 합계 + 1.0) / 실측 평균 {actual:.1f} s / 차이 {actual - predicted:+.1f} s")
+    print(gap_line(done, practice_avg, runs))
+
+
 def real_summary(real: list[dict[str, str]], practice_avg: list[float] | None, pick: list[dict[str, str]]) -> None:
     done = [r for r in real if r["결과"] == "완주"]
     stops = [r for r in real if r["결과"] != "완주"]
     print(f"실제 장비 완주 {len(done)}회, 멈춤 {len(stops)}회" + "".join(f"\n  {r['시각'][11:16]}  {r['결과']}: {r['멈춘 이유']}" for r in stops))
-    runs = [r for r in pick if r["mode"] == "real" and r["completed"] == "true"]
+    runs = runs_of(done, pick)  # 완주 횟수, DO 횟수, 실측 평균이 같은 실행을 세게 한다
     do_ok = [r["do_on_waypoint"] == "2" and r["do_off_waypoint"] == "5" for r in runs]
-    print(f"실제 장비 완주 중 DO가 2번에서 켜지고 5번에서 꺼진 횟수: {sum(do_ok)}/{len(do_ok)}")
+    print(f"위 완주 중 DO가 2번에서 켜지고 5번에서 꺼진 횟수: {sum(do_ok)}/{len(do_ok)}")
     if done:
         average_line("실제 장비", done)
     if practice_avg and done and runs:
-        predicted = sum(practice_avg[:3]) + sum(float(r["expected_total_s"]) for r in runs) / len(runs) + 1.0
-        actual = sum(sum(averages([r])) for r in done) / len(done)
-        print(f"한 회 예상 {predicted:.1f} s (연습 평균 촬영+검출+좌표변환 + 경로 합계 + 1.0) / 실측 평균 {actual:.1f} s / 차이 {actual - predicted:+.1f} s")
-        print(gap_line(done, practice_avg, runs))
+        predicted_lines(done, practice_avg, runs)
     if done and runs:
         measured_lines(done, runs)
 

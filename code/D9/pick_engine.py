@@ -142,6 +142,18 @@ def connect_gripper(real: bool, limits, robot, root: Path | None = None):
     return _load_gripper_io(root).connect_gripper(real, limits, robot)
 
 
+def gripper_wait_s(root: Path | None = None) -> float:
+    """그리퍼에 여닫기 명령을 준 뒤 반대 명령을 주기까지 기다릴 시간(s). D8 gripper_io.py의 GRIP_WAIT_S와 JEGK_MOVE_S 가운데 긴 쪽이다."""
+    gripper_io = _load_gripper_io(root)
+    return max(gripper_io.GRIP_WAIT_S, gripper_io.JEGK_MOVE_S)
+
+
+def discard() -> None:
+    """마지막 plan의 확인 번호를 버린다. 다시 plan하기 전에는 execute가 로봇을 움직이지 않는다."""
+    if _latest:
+        _latest["used"] = True
+
+
 def read_settings(root: Path | None = None) -> dict:
     """pick_settings.json. 없으면 빈 dict(move_path 모듈 값 그대로)."""
     path = _dirs(root)[4] / "pick_settings.json"

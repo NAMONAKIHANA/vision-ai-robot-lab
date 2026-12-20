@@ -466,33 +466,48 @@ def _grip_floor_error(root: Path, robot: dict) -> str:
     return f"z_min_mm·작업 범위 Z 하한 중 높은 값 {floor:.1f} mm가 작업대 Z {table:.1f} mm + {clear:g} mm보다 높아 손가락이 윗면 아래로 내려가지 못합니다. {allowed:.1f} mm 이하로 낮춥니다."
 
 
+def _m12_robot_problem(root: Path) -> tuple[str, str] | None:
+    """실제 장비: robot.json의 그리퍼 길이나 Z 하한이 틀렸으면 (이유, 고칠 것)."""
+    robot, _ = _read_json(root / "D6/robot.json")
+    offset = (robot or {}).get("tool_offset_mm")
+    if not (_is_num(offset) and offset > 0):  # 펜던트 TCP가 0이라 그리퍼 길이를 robot.json에 넣지 않으면 플랜지를 손가락 끝 자리로 보내 그리퍼가 작업대에 부딪힌다
+        return "D6/robot.json의 tool_offset_mm(플랜지 → 손가락 끝 mm)이 비어 있거나 0입니다.", "그리퍼를 단 뒤 플랜지 면에서 다 닫은 손가락 끝까지 자로 재어 `tool_offset_mm`에 적는다 (치구 60 mm면 237)"
+    low = _grip_floor_error(root, robot)
+    if low:
+        return low, "강사가 `D6/robot.json`의 `z_min_mm`과 `workspace_mm.z` 하한을 손가락 끝 기준(작업대 Z + 5 mm)으로 낮춘다"
+    return None
+
+
+def _m12_settings_problem(root: Path, real: bool, data: dict, fix: str) -> tuple[str, str] | None:
+    """pick_settings.json 값이 틀렸으면 (이유, 고칠 것)."""
+    if _practice_fail(real, data):
+        return "연습 값입니다 (practice: true). 실제 그리퍼로 정한 값이 아닙니다.", fix
+    if real and data.get("GRIP_DEPTH_MM") is None:  # 그리퍼를 단 날에 없으면 손가락이 윗면 위 DOWN_MM에서 닫혀 허공을 집는다
+        return "GRIP_DEPTH_MM(윗면 아래로 손가락 끝이 내려가는 깊이)이 없습니다.", fix
+    jaw_length = _constant(root / "D8/gripper_io.py", "JAW_LENGTH_MM")
+    if real and not (_is_num(jaw_length) and jaw_length > 0):  # 없으면 실제 장비 「경로」 단계가 윗면 아래로 내려가지 않고 멈춘다
+        return "D8/gripper_io.py의 JAW_LENGTH_MM(벌린 턱 끝에서 턱 받침까지 mm)이 비어 있습니다.", "벌린 턱 끝에서 그 위로 가장 먼저 걸리는 곳(턱 받침이나 그리퍼 몸체 밑면)까지 자로 재어 D8 `gripper_io.py`의 `JAW_LENGTH_MM`에 넣는다"
+    bad = next((msg for key, good, msg in SETTING_RULES if data.get(key) is not None and not good(data[key])), "")
+    return (bad, fix) if bad else None
+
+
 def m12(root: Path, real: bool) -> dict:
     day, title = "D9", "그리퍼 길이·하강·손목 설정 (robot.json tool_offset_mm, pick_settings.json)"
     fix = "강사와 실제 그리퍼 값(GRIP_DEPTH_MM, 손목 범위, 턱 대칭)을 정해 `D9/pick_settings.json`에 적고 `practice`를 false로 바꾼다"
-    if real:  # 펜던트 TCP가 0이라 그리퍼 길이를 robot.json에 넣지 않으면 플랜지를 손가락 끝 자리로 보내 그리퍼가 작업대에 부딪힌다
-        robot, _ = _read_json(root / "D6/robot.json")
-        offset = (robot or {}).get("tool_offset_mm")
-        if not (_is_num(offset) and offset > 0):
-            return _result("M12", day, title, "fail", "D6/robot.json의 tool_offset_mm(플랜지 → 손가락 끝 mm)이 비어 있거나 0입니다.", "그리퍼를 단 뒤 플랜지 면에서 다 닫은 손가락 끝까지 자로 재어 `tool_offset_mm`에 적는다 (치구 60 mm면 237)")
-        low = _grip_floor_error(root, robot)
-        if low:
-            return _result("M12", day, title, "fail", low, "강사가 `D6/robot.json`의 `z_min_mm`과 `workspace_mm.z` 하한을 손가락 끝 기준(작업대 Z + 5 mm)으로 낮춘다")
     path = root / "D9/pick_settings.json"
+    bad = _m12_robot_problem(root) if real else None
+    if bad is None and real and not path.exists():  # 파일이 없으면 GRIP_DEPTH_MM도 없어 손가락이 윗면 위에서 닫힌다. 집지 못해도 완주로 남는다
+        bad = "pick_settings.json이 없습니다. 실제 장비는 이 파일의 GRIP_DEPTH_MM이 있어야 물체를 집습니다.", fix
+    if bad:
+        return _result("M12", day, title, "fail", *bad)
     if not path.exists():
         return _result("M12", day, title, "warn", "pick_settings.json이 없어 D7 2_move_path.py의 DOWN_MM, 손목 범위와 2지 그리퍼(180°)로 경로를 만듭니다.", fix)
     data, err = _read_json(path)
     if data is None:
         return _result("M12", day, title, "fail", err, fix)
-    if _practice_fail(real, data):
-        return _result("M12", day, title, "fail", "연습 값입니다 (practice: true). 실제 그리퍼로 정한 값이 아닙니다.", fix)
-    if real and data.get("GRIP_DEPTH_MM") is None:  # 그리퍼를 단 날에 없으면 손가락이 윗면 위 DOWN_MM에서 닫혀 허공을 집는다
-        return _result("M12", day, title, "fail", "GRIP_DEPTH_MM(윗면 아래로 손가락 끝이 내려가는 깊이)이 없습니다.", fix)
-    jaw_length = _constant(root / "D8/gripper_io.py", "JAW_LENGTH_MM")
-    if real and not (_is_num(jaw_length) and jaw_length > 0):  # 없으면 실제 장비 「경로」 단계가 윗면 아래로 내려가지 않고 멈춘다
-        return _result("M12", day, title, "fail", "D8/gripper_io.py의 JAW_LENGTH_MM(벌린 턱 끝에서 턱 받침까지 mm)이 비어 있습니다.", "벌린 턱 끝에서 그 위로 가장 먼저 걸리는 곳(턱 받침이나 그리퍼 몸체 밑면)까지 자로 재어 D8 `gripper_io.py`의 `JAW_LENGTH_MM`에 넣는다")
-    bad = next((msg for key, good, msg in SETTING_RULES if data.get(key) is not None and not good(data[key])), "")
+    bad = _m12_settings_problem(root, real, data, fix)
     if bad:
-        return _result("M12", day, title, "fail", bad, fix)
+        return _result("M12", day, title, "fail", *bad)
     shown = ", ".join(f"{key} {data[key]}" for key, _, _ in SETTING_RULES if data.get(key) is not None)
     return _ok("M12", day, title, shown or "덮어쓰는 값이 없어 D7 2_move_path.py 값을 씁니다.")
 

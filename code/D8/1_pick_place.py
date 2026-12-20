@@ -246,6 +246,7 @@ class Progress:
         self.timing = Timing()
         self.wait_ok = True  # DO를 바꾼 뒤 기다린 시간이 그리퍼가 다 닫히거나 열리기에 충분했는가
         self.do_on = False
+        self.do_changing = False  # grip()이나 release()를 부른 뒤 아직 끝나지 않았는가. DO 두 개를 차례로 바꾸므로 이때 멈추면 하나만 바뀌었을 수 있다
         self.on_n = self.off_n = 0  # DO를 켠 / 끈 경유점 번호. 아직 안 바꿨으면 0
         self.done = False
         self.started = False  # 첫 이동을 시작했는가. 시작 전에 멈춘 실행(경로 검사 실패 등)은 로그에 남기지 않는다
@@ -264,7 +265,10 @@ def move_all(run: Progress, robot: robot_io.Robot, gripper: gripper_io.Gripper, 
             print(leg_line(n, name, run.timing.legs[-1], planned[n - 1]))
         if n in do_steps:
             switch, after = do_steps[n]
+            run.where = f"경유점 {n}({name})에서 DO를 바꾸는 중"
+            run.do_changing = True
             switch()
+            run.do_changing = False
             run.timing.mark_do(after)
             run.do_on = after
             run.on_n, run.off_n = (n, run.off_n) if after else (run.on_n, n)
@@ -272,7 +276,13 @@ def move_all(run: Progress, robot: robot_io.Robot, gripper: gripper_io.Gripper, 
 
 
 def stop_message(e: robot_io.SafetyError, run: Progress) -> str:
-    """안전 검사로 멈췄을 때 화면에 낼 말. 첫 이동 전과 후가 다르다."""
+    """안전 검사로 멈췄을 때 화면에 낼 말. DO를 바꾸던 중, 첫 이동 전, 첫 이동 후가 다르다."""
+    if run.do_changing:
+        lift = "끝단을 SAFE_Z_MM 높이로 올린 뒤 " if run.started else ""
+        return (
+            f"안전 검사: {e}\n강사가 펜던트 I/O 화면에서 OPEN_DO와 CLOSE_DO를 확인해 켜진 것을 끄고, {lift}처음부터 다시 실행합니다.\n"
+            f"{run.where}에 멈췄습니다. DO 두 개 중 하나만 바뀌었을 수 있어 지금 DO 상태를 알 수 없습니다. 다음 동작으로 가지 않습니다."
+        )
     if not run.started:  # 첫 이동 전에 멈췄다. DO도 바꾸지 않았다
         again = "위 안내대로 한 뒤 D5 촬영부터 다시 실행합니다" if run.where == "홈 포즈 확인" else "원인을 해결한 뒤 다시 실행합니다"
         return f"안전 검사: {e}\n{run.where}에서 멈췄습니다. 첫 이동 전이라 DO는 바뀌지 않았습니다. {again}."
@@ -299,7 +309,9 @@ def run_path(run: Progress, real: bool, limits: robot_io.Limits, path: list[tupl
             input("위 경로를 확인했고, 비상정지 버튼 옆에 한 사람이 서 있고 로봇 주변이 비었으면 Enter > ")
             recheck()
         robot_io.require_home(robot, limits)  # 사진을 찍은 홈 포즈에서 출발한다. 아니면 홈으로 돌려놓고 멈춘다
+        run.where, run.do_changing = "시작 전 그리퍼 열기", True
         gripper.release()  # 시작 전에 끈다
+        run.do_changing = False
         run.started = True
         move_all(run, robot, gripper, limits, path, planned, real)
         run.where = "홈 포즈로 돌아오는 중"

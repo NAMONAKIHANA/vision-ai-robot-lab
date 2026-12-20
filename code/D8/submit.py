@@ -151,10 +151,9 @@ def lab3(log, real):
 
 
 def lab3_do(first):
-    three = first[:3]
-    ok = len(three) == 3 and all(at(r, "do_on_waypoint") == 2 and at(r, "do_off_waypoint") == 5 for r in three)
-    got = ", ".join(f"켬 {r.get('do_on_waypoint')}번 끔 {r.get('do_off_waypoint')}번" for r in three)
-    check("처음 3회 모두 DO를 2번에서 켜고 5번에서 끔", ok, got if three else "실제 장비 완주 줄이 먼저 필요하다", fail="범위 밖" if three else "없음")
+    ok = len(first) >= 3 and all(at(r, "do_on_waypoint") == 2 and at(r, "do_off_waypoint") == 5 for r in first)
+    got = ", ".join(f"켬 {r.get('do_on_waypoint')}번 끔 {r.get('do_off_waypoint')}번" for r in first)
+    check(f"{PRACTICE4_START} 전 실제 장비 완주 줄 모두(3줄 이상) DO를 2번에서 켜고 5번에서 끔", ok, got if first else "실제 장비 완주 줄이 먼저 필요하다", fail="범위 밖" if first else "없음")
 
 
 def lab3_timing():

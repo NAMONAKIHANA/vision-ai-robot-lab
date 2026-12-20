@@ -106,7 +106,7 @@ python -m pip install torch torchvision --index-url https://download.pytorch.org
 ### 주요 함수와 역할
 
 - `capture()` (1_capture_scene.py): 카메라로 컬러와 depth를 한 번 찍어 돌려준다. 실패하면 오류를 보이고 None을 돌려준다.
-- `main()` (1_capture_scene.py): captures/floor_depth.tiff가 없으면 빈 작업대를 먼저 찍고, 물체를 섞어 놓은 장면을 찍어 scene_color.png, scene_depth.tiff로 저장한다. 실행할 때마다 장면 파일을 덮어쓴다.
+- `main()` (1_capture_scene.py): captures/floor_depth.tiff가 없으면 빈 작업대를 먼저 찍고, 물체를 섞어 놓은 장면을 찍어 scene_color.png, scene_depth.tiff로 저장한다. 실행할 때마다 지난 장면 파일을 먼저 지우고 새로 찍는다. 카메라 연결이나 촬영에 실패하면 장면 파일이 없다(지난 장면으로 다음 단계가 돌지 않게 한다).
 - `make_scene()` (0_make_sample.py): 카메라 없이 연습용 바닥 depth, 장면 컬러, 장면 depth를 만든다. 번호(시드)를 바꾸면 물체 자리가 달라진다.
 - `main()` (0_make_sample.py): 연습 장면을 captures/sample 폴더에 저장한다. 번호를 안 주면 0번이다. 실제 captures는 건드리지 않는다.
 - `save()`, `load()`, `table()` (7_keep_scene.py): 장면 파일과 결과를 scenes/이름/에 보관하고, 보관한 장면을 captures로 되돌리고, 보관한 장면마다 찾은 물체 수와 목표 물체 값을 표로 보여 준다.
