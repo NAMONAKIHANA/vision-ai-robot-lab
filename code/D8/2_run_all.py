@@ -28,6 +28,7 @@ from pathlib import Path
 LOG_PATH = Path("run_log.csv")
 PICK_LOG = Path("captures/pick_place_log.csv")  # 4단계(1_pick_place.py)가 쓴다
 STAGES = ("촬영", "검출", "좌표변환", "모션+DO")
+USAGE = "python 2_run_all.py, python 2_run_all.py 3 (연습 장면 번호), python 2_run_all.py real, python 2_run_all.py summary 중 하나로 실행하세요. D6 보정을 빼려면 뒤에 nooffset을 붙입니다(summary에는 붙이지 않습니다)."
 PRACTICE4_START = "15:00"  # 시간표의 실습 4 시작 시각. 실습 4의 real 실행도 모드 열에 「실제 장비」로 적히므로 summary가 이 시간의 줄을 뺀다
 PRACTICE5_START = "16:05"  # 실습 5 시작 시각. 시간표가 바뀌면 이 두 값을 고친다
 
@@ -178,16 +179,23 @@ def summary() -> None:
     real_summary(real, practice_avg, pick)
 
 
-def main() -> None:
-    words = [a for a in sys.argv[1:] if a != "nooffset"]
-    nooffset = len(words) != len(sys.argv[1:])
+def parse_args(argv: list[str]) -> tuple[str, bool]:
+    """인자를 (모드, nooffset)으로 푼다. 모드는 real, summary, 연습 장면 번호 중 하나(없으면 "0")다. 모르는 말이 섞이면 아무것도 실행하지 않고 멈춘다."""
+    words = [a for a in argv if a != "nooffset"]
+    nooffset = len(words) != len(argv)
     arg = words[0] if words else "0"
+    known = arg in ("real", "summary") or arg.isdigit()
+    if not known or len(words) > 1 or argv.count("nooffset") > 1 or (nooffset and arg == "summary"):
+        raise SystemExit(USAGE)
+    return arg, nooffset
+
+
+def main() -> None:
+    arg, nooffset = parse_args(sys.argv[1:])
     real = arg == "real"
     if arg == "summary":
         summary()
         return
-    if not real and not arg.isdigit():
-        raise SystemExit("python 2_run_all.py, python 2_run_all.py 3 (연습 장면 번호), python 2_run_all.py real, python 2_run_all.py summary 중 하나로 실행하세요. D6 보정을 빼려면 뒤에 nooffset을 붙입니다.")
     scene = "-" if real else arg
     when = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     print(f"{'실제 장비' if real else '연습'} 실행  장면 {scene}")

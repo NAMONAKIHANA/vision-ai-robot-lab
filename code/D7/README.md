@@ -28,9 +28,9 @@ D9 시연의 3단계 모션에 오늘 정한 place.json과 경유점 6개를 쓴
 | 순서 | 할 일 | 어디서 | 끝났는지 보는 곳 |
 |---|---|---|---|
 | 1 | 홈 포즈 잡기 | 강사가 펜던트로 한다(D6 README 「홈 포즈와 `1_save_home.py`」) | 끝단이 수직이고 작업 범위가 화면에 다 들어온다 |
-| 2 | 손-눈 보정 | `code/D6`에서 `python 0_handeye.py real`(D6 README 「손-눈 보정 다시 하기」). 첫 쌍은 홈 포즈에서 찍는다 | 끝 줄이 「저장: eye_in_hand.json」으로 시작한다 |
+| 2 | 손-눈 보정 | `code/D6/handeye` 폴더에 옛 `pair_` 파일이 있으면 먼저 모두 지운다(옛 카메라 위치에서 찍은 쌍이 섞이면 보정이 틀린다). 그다음 `code/D6`에서 `python 0_handeye.py real`(D6 README 「손-눈 보정 다시 하기」). 첫 쌍은 홈 포즈에서 찍는다 | 끝 줄이 「저장: eye_in_hand.json」으로 시작한다 |
 | 3 | 홈 포즈와 `T_base_cam.json` 저장, 그리퍼 길이 재기 | 로봇을 홈 포즈에 두고 `code/D6`에서 `python 1_save_home.py real`. 이어서 플랜지 면에서 다 닫은 턱 끝까지 자로 재어 `code/D6/robot.json`의 `tool_offset_mm`에 넣는다(처음 값 237은 도면으로 어림한 값이다) | 「저장: T_base_cam.json (손목 카메라, setup eye_in_hand)」가 나오고, `tool_offset_mm`이 우리 조가 잰 값이다 |
-| 4 | 사진 찍기 → 라벨 → 학습 → 검출 확인 | D6 README 같은 절의 1\~8번(`code/D3`, `code/D4`, `code/D5`). 옛 결과는 보관하지 않고 덮어쓴다. 1번은 `python 1_capture_shots.py new`, 8번은 `python 1_capture_scene.py new`로 실행한다. 사진은 로봇이 홈 포즈일 때 찍는다 | `code/D5/captures/target.png`의 윤곽이 목표 물체와 맞는다 |
+| 4 | 사진 찍기 → 라벨 → 학습 → 검출 확인 | D6 README 「카메라를 다시 설치한 뒤 다시 할 일」의 1\~8번(`code/D3`, `code/D4`, `code/D5`). 옛 결과는 보관하지 않고 덮어쓴다. 1번은 `python 1_capture_shots.py new`, 8번은 `python 1_capture_scene.py new`로 실행한다. 사진은 로봇이 홈 포즈일 때 찍는다 | `code/D5/captures/target.png`의 윤곽이 목표 물체와 맞는다 |
 | 5 | 작업 범위 다시 채우기 | `code/D6`에서 `python 1_save_home.py real`을 한 번 더 실행한다(4번에서 빈 작업대 사진이 새로 생겼다) | 「작업대 면 Z … mm → 최저 높이 …」 줄이 나온다 |
 | 6 | 좌표변환과 보정값 | D6 README 실습 2\~5(`2_to_base.py`, 첫 이동, 5회 오차, `5_make_offset.py`). `base_target.json`과 `offset.json`을 새로 만든다 | 「저장: base_target.json」 줄과 「저장: captures/mm_error.json …, offset.json …」 줄이 나온다 |
 
@@ -38,7 +38,7 @@ D9 시연의 3단계 모션에 오늘 정한 place.json과 경유점 6개를 쓴
 - 3번의 `1_save_home.py real`은 새 `T_base_cam.json`을 저장하기 전에 옛 `../D6/base_target.json`과 `../D6/offset.json`을 지운다. 그래서 6번을 끝내기 전에는 `2_move_path.py real`이 「… 없습니다」로 멈춘다. 6번까지 끝낸 뒤에 오늘 실습 2의 실제 로봇 이동을 한다. 6번 뒤에 `1_save_home.py real`을 다시 실행하면 두 파일을 또 지우므로 6번을 다시 한다.
 - 실습 1과 2도 위 순서가 끝나야 한다. 실습 1은 손계산과 실물 측정에 우리 조 `../D6/base_target.json`, `../D6/offset.json` 값을 쓰고, 실습 1의 놓을 곳 저장(`1_save_place.py`)은 4번 뒤에 한다(새 모델과 새 `T_base_cam.json`으로 놓을 곳 좌표를 구한다). 실습 2는 6번까지 끝난 `offset.json`으로 실제 로봇을 움직인다.
 - 위 1\~6번은 오늘 09:00 시작 바로 뒤에 조마다 한다. 드는 시간은 재지 않았다. 설명 1부터의 오전 시각은 이 순서가 끝난 만큼 뒤로 민다.
-- 그리퍼가 달려 있으면 `SAFE_Z_MM` 기본값 200이 팔이 닿지 않는 높이일 수 있다. 플랜지는 손가락 끝보다 `tool_offset_mm`(237)만큼 높아서 Z 437 mm까지 올라가야 하는데, 모델로 계산하면 물체 자리에서 399.8 mm까지만 닿는다(`t18_reach_safez.py`. 실제 로봇으로 확인하지 않았다). `2_move_path.py`의 경로 검사는 작업 범위 Z 위쪽 끝(홈 포즈의 손가락 끝 높이)까지만 보고 팔이 닿는지는 보지 않는다. 실습 2 전에 `python t18_reach_safez.py`의 끝 줄 「SAFE_Z_MM 위쪽 끝」을 읽고 `SAFE_Z_MM`을 그 값 이하로 낮춘다 [확인 필요: 강사가 실제 로봇에서 닿는 높이를 확인한다].
+- 그리퍼가 달려 있으면 `SAFE_Z_MM` 기본값 200이 팔이 닿지 않는 높이일 수 있다. 플랜지는 손가락 끝보다 `tool_offset_mm`(237)만큼 높아서 Z 437 mm까지 올라가야 하는데, 모델로 계산하면 물체 자리에서 399.8 mm까지만 닿는다(`t18_reach_safez.py`. 실제 로봇으로 확인하지 않았다). `2_move_path.py`의 경로 검사는 작업 범위 Z 위쪽 끝(홈 포즈의 손가락 끝 높이)까지만 보고 팔이 닿는지는 보지 않는다. 실습 2 전에 `t18_reach_safez.py`의 빈칸 1개를 채우고 `python t18_reach_safez.py`를 실행해 끝 줄 「SAFE_Z_MM 위쪽 끝」을 읽고(그리퍼 길이 237 mm 예시 값으로는 147.6 mm다) `SAFE_Z_MM`을 그 값 이하로 낮춘다 [확인 필요: 강사가 실제 로봇에서 닿는 높이를 확인한다].
 
 ## 카메라 설치 방식에 따라 다른 것
 
@@ -50,7 +50,7 @@ D9 시연의 3단계 모션에 오늘 정한 place.json과 경유점 6개를 쓴
 | 홈 포즈 | 사진을 찍는 자세. 카메라가 작업대를 수직으로 내려다본다 | 로봇 팔이 카메라 화면에 들어오지 않게 비켜 선 자세 |
 | D5 촬영(`1_capture_scene.py`) | 로봇이 홈 포즈에 있을 때만 찍는다. 다른 자세에서 찍으면 카메라 위치가 달라 물체 좌표가 틀린다 | 로봇을 홈 포즈에 두고 찍는다. 팔이 화면에 들어오면 사진에 찍힌다 |
 | 「로봇이 홈 포즈가 아니었습니다」로 멈췄을 때 | 그 사진은 다른 카메라 위치에서 찍힌 것이다. 로봇이 홈으로 돌아온 뒤 D5 촬영부터 다시 한다 | 팔이 사진에 찍혔을 수 있다. D5 촬영부터 다시 한다 |
-| 홈 포즈를 다시 저장했을 때 | `T_base_cam.json`도 새로 만들어진다. 옛 `base_target.json`과 `offset.json`은 `1_save_home.py real`이 지운다. D5 촬영과 D6 실습 2\~5를 다시 한다 | `T_base_cam.json`은 그대로다. 새 자세에서 팔이 화면에 안 들어오는지 확인한다 |
+| 홈 포즈를 다시 저장했을 때 | `T_base_cam.json`도 새로 만들어진다. 옛 `base_target.json`과 `offset.json`은 `1_save_home.py real`이 지운다. D5 촬영과 D6 실습 2\~5를 다시 한다. 홈 포즈 자세가 달라졌으면 그 전에 D5에서 `python 1_capture_scene.py new`로 빈 작업대부터 다시 찍고 `1_save_home.py real`을 한 번 더 실행한다(위 표 5번과 같다. 옛 자세에서 찍은 빈 작업대 사진으로는 최저 허용 높이와 작업 범위가 틀린다) | `T_base_cam.json`은 그대로다. 새 자세에서 팔이 화면에 안 들어오는지 확인한다 |
 
 - 카메라 보정은 두 방식 모두 필요하다. 손목 카메라의 보정(카메라에서 플랜지로)은 카메라를 다시 단 뒤 조가 `../D6/0_handeye.py`로 하고 그 결과가 `eye_in_hand.json`이다. 고정 카메라의 보정(카메라에서 베이스로)은 카메라를 설치한 뒤 조가 직접 한다(보정 보드를 로봇 플랜지에 달고 D9 앱 「카메라 보정」 탭).
 - 손목 카메라로 실습한 조는 고정 카메라를 설치한 뒤 다시 한다. 순서는 D6 실습 1\~5(새 `T_base_cam.json`과 `offset.json`)를 한 뒤 오늘 실습 1의 놓을 곳 저장(`place.json`), 이어서 실습 2\~5의 완주와 측정이다. 손목 카메라로 만든 `offset.json`과 측정값은 고정 카메라 값과 섞어 쓰지 않는다.
@@ -164,7 +164,7 @@ code/
    >
    > 실행한 뒤에는 `place.json`이 물체를 놓은 자리로 바뀐다. 그 자리에 물체를 그대로 두고 `2_move_path.py`를 실행하면 「물체와 놓을 곳이 같은 자리입니다」로 멈추므로 순서 3에서 물체를 집을 자리로 옮긴다.
 
-2. 클래스마다 전용 놓을 곳을 저장한다. 물체 종류 둘(예: 상자, 원통)을 각각 자기 놓을 자리에 두고, 종류마다 순서 1의 1)\~3)을 하고 마지막에 `class`를 붙여 실행한다. 저장하는 이름은 D5가 찾은 물체의 이름(`base_target.json`의 `name`)이다.
+2. 클래스마다 전용 놓을 곳을 저장한다. 물체 종류 둘(예: 상자, 원통)을 각각 자기 놓을 자리에 두고, 종류마다 순서 1의 1)\~3)을 하고 마지막에 `class`를 붙여 실행한다. 물체 종류를 바꿀 때마다 D5 `2_pick_target.py` 맨 위 `TARGET = ` 뒤 숫자를 그 물체의 클래스 번호로 바꾼 뒤 D5를 실행한다(바꾸지 않으면 「목표 물체(클래스 …)가 없습니다」로 멈춘다). 저장하는 이름은 D5가 찾은 물체의 이름(`base_target.json`의 `name`)이다.
 
    ```text
    cd ../D7 → python 1_save_place.py class
@@ -356,7 +356,7 @@ python 1b_place_map.py 5      # 놓을 곳 윗면 Z를 5 mm로 바꿔 본다
 
    > 주의: 값을 잘못 바꿔 「경로 검사 통과」 줄이 나오고 이어서 Enter를 묻는 줄(「위 경로를 확인했고, … Enter >」)이 나오면 Enter를 누르지 말고 Ctrl+C로 끝낸다. 로봇은 접속하자마자 움직이지 않지만 Enter를 누르면 움직인다. 다른 메시지로 멈췄으면 바꾼 값을 되돌리고 메시지를 읽는다.
 
-   값을 바꾸기 전에 `copy place.json place_원본.json`으로 복사해 두고, 확인한 뒤 `copy place_원본.json place.json`으로 되돌린다. 코드 값은 `DOWN_MM = 20.0`, `NEAR_MM_S = 20.0`으로 되돌린다.
+   값을 바꾸기 전에 `copy place.json place_원본.json`, `copy ..\D6\offset.json offset_원본.json`으로 복사해 두고, 확인한 뒤 `copy place_원본.json place.json`, `copy offset_원본.json ..\D6\offset.json`으로 되돌린다(두 원본 모두 `code/D7` 폴더에 둔다). 코드 값은 `DOWN_MM = 20.0`, `NEAR_MM_S = 20.0`으로 되돌린다.
 
 ### 실행 전 확인
 
@@ -486,7 +486,7 @@ t14 출력:
 1. 손계산: (`SAFE_Z_MM` − 2번 Z) ÷ `timeout_s` 60 s는 몇 mm/s인가? `NEAR_MM_S`가 이 값 미만이면 2번이 거부된다.
 2. 5번 구간도 같은 식으로 계산하면 (`SAFE_Z_MM` − 5번 Z) ÷ 60 s는 몇 mm/s인가?
 3. `NEAR_MM_S`를 손계산 두 값 중 큰 쪽 바로 아래(예: 계산이 2.6이면 2.5)와 바로 위(2.6 또는 2.7)로 바꿔 두 번만 실행한다. 거부에서 「경로 검사 통과」로 바뀌는 값은 몇 mm/s인가? 손계산 두 값 중 큰 쪽과 같은가?
-4. `../D6/offset.json`을 `copy offset.json offset_원본.json`으로 복사해 두고 `dx_mm`만 키워 본다. 보정 크기 √(dx²+dy²)가 `OFFSET_LIMIT_MM` 20 mm를 넘는 가장 작은 `dx_mm`는 몇 mm인가(손계산한 뒤 그 값 바로 아래와 바로 위 두 값으로 한 번씩만 확인)? 확인하면 원본으로 되돌린다.
+4. `../D6/offset.json`을 `copy ..\D6\offset.json offset_원본.json`으로 복사해 두고(`code/D7` 폴더에서 실행한다. 실습 2에서 만든 원본이 있으면 그대로 쓴다) `dx_mm`만 키워 본다. 보정 크기 √(dx²+dy²)가 `OFFSET_LIMIT_MM` 20 mm를 넘는 가장 작은 `dx_mm`는 몇 mm인가(손계산한 뒤 그 값 바로 아래와 바로 위 두 값으로 한 번씩만 확인)? 확인하면 `copy offset_원본.json ..\D6\offset.json`으로 되돌린다.
 5. 보정 한도를 넘었을 때 멈춘 줄은 `check_offset()`의 어느 줄이고, 그 줄은 로봇에 연결하기 전인가 뒤인가? 경유점 번호가 나오지 않는 이유는?
 
 > 참고: 예시 값(2번 Z 44.1 mm, 5번 Z 60.0 mm, `SAFE_Z_MM` 200 mm)이면 2번이 약 2.60 mm/s, 5번이 약 2.33 mm/s라 `NEAR_MM_S`가 2.3\~2.5이면 2번(경유점 2)에서 거부되고 2.6에서 처음 통과한다. 보정 한도는 예시 `dy_mm` −0.64 mm에서 `dx_mm`가 −19.98 mm까지 통과하고 −19.99 mm에서 처음 멈춘다(크기가 20.0002 mm라 거부 문구에는 「20.0 mm」로 보인다). 우리 조 값은 다르다.
@@ -726,13 +726,13 @@ t15 출력: `놓을 곳이 멀 때 (4번 236.1 mm): 합계 41.6 s, 가장 긴 �
 
    > 참고: 읽는 줄은 `path_log.csv`의 실제 장비 보정 켠 완주 중 3\~7번째 줄 5개다(1\~2번째는 실습 2와 실습 3의 완주다). D9 `4_mm_chain.py`가 이 파일을 읽는다.
 
-4. 물체 종류가 다른 2회를 돌린다. 조마다 상자 하나와 원통 하나를 작업대 작업 범위 안에 번갈아 놓고, 회마다 D5, D6을 다시 실행해 `base_target.json`의 `name`이 그 물체 이름인지 확인한다. 경로 표의 「놓을 곳」 줄이 그 클래스 자리인지 보고, 「경로 검사 통과」, 비상정지 옆 사람을 확인한 뒤 실행한다. 끝단이 5번에서 그 클래스 놓을 곳 바로 위였는지 `submit.py`의 `SORT_AT_PLACE_OK`에 2개를 `True` 또는 `False`로 넣는다.
+4. 물체 종류가 다른 2회를 돌린다. 조마다 상자 하나와 원통 하나를 작업대 작업 범위 안에 번갈아 놓고, 회마다 D5 `2_pick_target.py`의 `TARGET`을 그 물체의 클래스 번호로 바꾸고 D5, D6을 다시 실행해 `base_target.json`의 `name`이 그 물체 이름인지 확인한다. 경로 표의 「놓을 곳」 줄이 그 클래스 자리인지 보고, 「경로 검사 통과」, 비상정지 옆 사람을 확인한 뒤 실행한다. 끝단이 5번에서 그 클래스 놓을 곳 바로 위였는지 `submit.py`의 `SORT_AT_PLACE_OK`에 2개를 `True` 또는 `False`로 넣는다.
 
    ```bash
    python 2_move_path.py real
    ```
 
-   > 참고: 두 번째 물체의 이름이 `by_class`에 없으면 「경고: 물체 이름 … 공통 놓을 곳으로 갑니다」가 나오고 공통 자리로 간다. 그때는 로봇을 멈추고 `1_save_place.py class`로 그 이름의 자리를 저장한 뒤 다시 돌린다. 이 분류 2회는 `path_log.csv`의 `place` 칸에 클래스 이름이 남는다.
+   > 참고: 두 번째 물체의 이름이 `by_class`에 없으면 「경고: 물체 이름 … 공통 놓을 곳으로 갑니다」가 나오고 공통 자리로 간다. 그때는 Enter를 누르지 않고 Ctrl+C로 끝낸다. 지금 `base_target.json`은 집을 자리라서 바로 `1_save_place.py class`를 실행하면 집을 자리가 놓을 곳으로 저장된다. 물체를 그 클래스의 놓을 자리에 두고 D5, D6을 실행한 뒤 `python 1_save_place.py class`로 저장하고, 물체를 집을 자리로 옮겨 D5, D6부터 다시 돌린다(실습 1의 순서 2와 같다). 이 분류 2회는 `path_log.csv`의 `place` 칸에 클래스 이름이 남는다.
 
 ### 실행 결과
 
@@ -950,11 +950,12 @@ SAFE_Z_MM   물건 위 여유   2~6번 합계   판정
 |---|---|
 | 2_move_path.py N번째 줄에 빈칸이 남아 있습니다 | `make_path`의 빈칸을 채운다 |
 | NameError: name '____' is not defined | 빈칸을 아직 채우지 않았다 (t파일이면 그 파일의 빈칸, D6 `2_to_base.py`이면 D6 파일의 빈칸 2개) |
-| 모드는 소문자 real만 쓴다 … | `python 2_move_path.py real`로 쓴다(소문자 `real`만) |
+| '…'는 쓸 수 없다 … | 인자는 소문자 `real`, `nooffset`, `measure`, `as <이름>`만 쓴다. 실제 장비는 `python 2_move_path.py real`이다 |
 | 보정 크기 … 한도 … 보다 큽니다 | `../D6/offset.json`의 `dx_mm`, `dy_mm` 단위가 mm인지 본다. D6에서 다시 `5_make_offset.py`를 실행한다 |
-| ../D6/offset.json이 없습니다 | D6 실습 5의 `5_make_offset.py`로 만든다. 보정 없이 가려면 `nooffset`을 붙인다(실제 장비 `real`은 보정이 있어야 시작한다) |
+| ../D6/offset.json이 없습니다 | D6 실습 5의 `5_make_offset.py`로 만든다. 보정 없이 가려면 `nooffset`을 붙인다(`python 2_move_path.py real nooffset`. 붙이지 않으면 실제 장비 `real`은 이 파일이 있어야 시작한다) |
+| 실행을 시작한 뒤 ../D6/base_target.json이나 ../D6/offset.json이 바뀌었습니다 / 실행을 시작한 뒤 파일이 없어졌거나 바뀌었습니다 | 실제 장비 실행은 Enter를 받은 뒤 두 파일을 한 번 더 읽는다. 로봇 연결이나 Enter를 기다리는 사이에 D6 `1_save_home.py real`이나 `2_to_base.py`를 실행했으면 여기서 멈춘다. 로봇은 움직이지 않았다. D5 촬영부터 다시 실행한다 |
 | ../D6/offset.json이 연습 파일입니다 | `../D6/offset.json`의 `practice`가 true다. D6 `5_make_offset.py`를 실제 장비 5회로 다시 실행해 만든다 |
-| 경고: 물체 이름 … by_class에 없어 공통 놓을 곳으로 갑니다 | 물체 이름이 틀렸거나 그 클래스의 놓을 곳을 저장하지 않았다. `python 1_save_place.py class`로 저장한다 |
+| 경고: 물체 이름 … by_class에 없어 공통 놓을 곳으로 갑니다 | 물체 이름이 틀렸거나 그 클래스의 놓을 곳을 저장하지 않았다. 물체를 그 클래스의 놓을 자리에 두고 D5, D6을 실행한 뒤 `python 1_save_place.py class`로 저장한다(집을 자리에 둔 채 저장하면 집을 자리가 놓을 곳이 된다) |
 | `measure`는 real과 함께 | `measure`는 `real`과 함께 쓴다 |
 | ../D6 폴더가 없습니다 / ../D6/robot_io.py가 없습니다 | `cd code/D7` 폴더에서 실행한다. 그래도 나오면 code/D7을 code/D6 옆에 둔다 |
 | place.json이 깨져 있습니다 | `place.json`을 지우고 `python 1_save_place.py`를 실행한다 |

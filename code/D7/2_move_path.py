@@ -287,6 +287,20 @@ def print_grip(target: dict, limits) -> str:
     return f"{grip_rz:.1f}°"
 
 
+def check_unchanged(raw: dict, offset: dict | None, nooffset: bool) -> None:
+    """처음에 읽은 base_target.json과 offset.json을 다시 읽어, 없어졌거나 값이 바뀌었으면 멈춘다.
+
+    로봇 연결과 Enter를 기다리는 사이에 D6 1_save_home.py real을 실행하면 두 파일을 지운다. 그 전에 만든 경로로 움직이지 않게 한다.
+    """
+    stopped = "아무 경유점으로도 움직이지 않았습니다."
+    try:
+        same = read_json(BASE_PATH, "D6 2_to_base.py를 먼저 실행하세요.") == raw and load_offset(True, nooffset) == offset
+    except SystemExit as e:
+        raise SystemExit(f"{e}\n실행을 시작한 뒤 파일이 없어졌거나 바뀌었습니다. {stopped}") from None
+    if not same:
+        raise SystemExit(f"실행을 시작한 뒤 ../D6/base_target.json이나 ../D6/offset.json이 바뀌었습니다. {stopped} D5 촬영부터 다시 실행하세요.")
+
+
 def main() -> None:
     real, nooffset, as_name, measure = parse_args(sys.argv[1:])
     for no, line in enumerate(Path(__file__).read_text(encoding="utf-8").splitlines(), 1):
@@ -325,6 +339,7 @@ def main() -> None:
         where = "홈 포즈 확인"
         if real:
             input("위 경로를 확인했고, 비상정지 버튼 옆에 한 사람이 서 있고 로봇 주변이 비었으면 Enter > ")
+            check_unchanged(raw, offset, nooffset)
         robot_io.require_home(robot, limits)  # 사진을 찍은 홈 포즈에서 출발한다. 아니면 홈으로 돌려놓고 멈춘다
         started = True
         for n, (step, pose, speed) in enumerate(path, 1):

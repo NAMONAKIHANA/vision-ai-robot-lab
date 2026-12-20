@@ -69,7 +69,7 @@ D9 시연에서 2단계 좌표변환은 오늘 만든 `2_to_base.py`와 robot.js
 | 1 | 보드 값 파일 `code/D9/calib_board.json`을 만든다. 내용은 `{"type": "chessboard", "cols": 9, "rows": 6, "square_mm": 25.0}` 모양이다. `cols`, `rows`는 안쪽 모서리 수(칸 수 − 1), `square_mm`는 자로 잰 칸 한 변이다 [확인 필요: 실제 보드의 값] | 파일이 있다 |
 | 2 | 보드를 작업대 가운데에 놓고 테이프로 붙인다. 끝날 때까지 보드와 작업대를 움직이지 않는다 | 홈 포즈에서 보드가 사진 안에 다 들어온다 |
 | 3 | `python 0_handeye.py`(연습)로 출력 모양을 먼저 본다. 파일을 쓰지 않는다 | 끝 줄이 「연습: 정답 카메라 위치와 1.14 mm 차이」로 시작한다 |
-| 4 | `python 0_handeye.py real`. 첫 쌍은 홈 포즈에서 찍는다. 그 뒤 펜던트로 자세를 바꾸고, 로봇이 멈춘 뒤 Enter를 누른다. 10쌍 이상 찍는다(D9 고정 카메라 보정과 같은 수) | Enter마다 「저장: handeye/pair_NNN.json  6번 축 …°」가 나온다 |
+| 4 | 카메라를 다시 단 뒤 처음이면 `handeye` 폴더의 옛 `pair_` 파일을 먼저 모두 지운다(`0_handeye.py`는 이미 있는 쌍 뒤에 이어 붙이므로, 옛 카메라 위치에서 찍은 쌍이 계산에 섞인다). `python 0_handeye.py real`. 첫 쌍은 홈 포즈에서 찍는다. 그 뒤 펜던트로 자세를 바꾸고, 로봇이 멈춘 뒤 Enter를 누른다. 10쌍 이상 찍는다(D9 고정 카메라 보정과 같은 수) | Enter마다 「저장: handeye/pair_NNN.json  6번 축 …°」가 나온다 |
 | 5 | q를 눌러 끝낸다. 계산 결과가 나오고 `eye_in_hand.json`이 저장된다. 옛 파일은 `eye_in_hand_<날짜시각>.json`으로 남는다 | 끝 줄이 「저장: eye_in_hand.json」으로 시작한다 |
 | 6 | 표에서 어긋남이 혼자 큰 쌍이 있으면 `handeye/pair_NNN.json`을 지우고 `python 0_handeye.py solve`로 다시 계산한다 | 보정 오차가 줄어든다 |
 | 7 | 로봇을 홈 포즈로 돌려 놓고 `python 1_save_home.py real`을 실행한다 | 「6번 축: 보정 때 …°, 지금 …°」 줄과 「저장: T_base_cam.json (손목 카메라, setup eye_in_hand)」가 나온다 |
