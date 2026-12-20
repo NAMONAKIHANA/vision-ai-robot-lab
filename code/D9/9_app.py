@@ -2,6 +2,7 @@
 
 실행: python 9_app.py            연습 모드 (연습 장면·연습 로봇·연습 그리퍼. 아무것도 움직이지 않는다)
       python 9_app.py real       실제 장비 모드 (카메라, HCR-3A, 그리퍼. 조가 스스로 실행한다)
+      python 9_app.py real nooffset   D6 보정(offset.json)을 빼고 간다. offset.json이 없을 때 실제 장비를 보정 없이 움직이는 방법이다. 준비 점검 M7이 경고로 알린다
       --port 8765                다른 포트로 연다
       --no-browser               브라우저를 자동으로 열지 않는다
 - 이 컴퓨터(127.0.0.1)에서만 열린다. 화면은 app/ 폴더, API는 /api/ 아래다
@@ -166,8 +167,8 @@ def _confirmed(body: dict) -> None:
 class App:
     """요청 하나를 처리하는 함수들과 실행 사이에 남는 상태(옮긴 수, 연습 장면 재사용, 보정 결과)."""
 
-    def __init__(self, root: Path, real: bool) -> None:
-        self.root, self.real = Path(root), real
+    def __init__(self, root: Path, real: bool, nooffset: bool = False) -> None:
+        self.root, self.real, self.nooffset = Path(root), real, nooffset
         self.lock = threading.Lock()
         self.moved = 0
         self.reuse_scene = False  # 연습: 옮긴 물체를 지운 장면을 다시 검출한다(새로 만들면 물체가 되살아난다)
@@ -206,7 +207,7 @@ class App:
         }
 
     def check(self, _body: dict) -> dict:
-        items = readiness.run_all(self.root, self.real)
+        items = readiness.run_all(self.root, self.real, self.nooffset)
         failed = sum(r["status"] == "fail" for r in items)
         return {"ok": failed == 0, "items": items, "passed": sum(r["status"] == "ok" for r in items), "failed": failed, "total": len(items)}
 
@@ -242,7 +243,7 @@ class App:
         return done, None
 
     def prepare(self, body: dict) -> dict:
-        failed = [r["id"] for r in readiness.run_all(self.root, self.real) if r["status"] == "fail"]
+        failed = [r["id"] for r in readiness.run_all(self.root, self.real, self.nooffset) if r["status"] == "fail"]
         if failed:
             raise Reply(f"준비 점검을 통과하지 못한 항목이 있습니다: {', '.join(failed)}. 왼쪽 점검 목록에서 고칠 날을 확인하세요.")
         if body.get("new_scene"):
@@ -258,7 +259,7 @@ class App:
         if stopped:
             finished = stopped["name"] == "검출" and "목표 물체(" in stopped["reason"] and "없습니다" in stopped["reason"]
             return {"ok": False, "done": finished, "moved": self.moved, "stage": stopped["name"], "reason": stopped["reason"], "stages": stages}
-        p = pick_engine.plan(self.real, root=self.root)
+        p = pick_engine.plan(self.real, root=self.root, nooffset=self.nooffset)
         stages.append({"name": "경로", "ok": p["ok"], "reason": p["reason"], "seconds": 0.0})
         base = _read_json(self.root / "D6" / "base_target.json") or {}
         found = _read_json(self.target_path) if self.target_path else None
@@ -684,13 +685,13 @@ def make_server(app: App, port: int = PORT) -> ThreadingHTTPServer:
 
 def main() -> None:
     args = sys.argv[1:]
-    real = "real" in args
+    real, nooffset = "real" in args, "nooffset" in args
     port = int(args[args.index("--port") + 1]) if "--port" in args else PORT
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    server = make_server(App(ROOT, real), port)
+    server = make_server(App(ROOT, real, nooffset), port)
     url = f"http://{HOST}:{server.server_address[1]}/"
-    print(f"D9 시연 앱 — {'실제 장비' if real else '연습'} 모드: {url}  (끝내려면 이 창에서 Ctrl+C)")
+    print(f"D9 시연 앱 — {'실제 장비' if real else '연습'} 모드{', D6 보정 없음(nooffset)' if nooffset else ''}: {url}  (끝내려면 이 창에서 Ctrl+C)")
     if "--no-browser" not in args:
         webbrowser.open(url)
     try:

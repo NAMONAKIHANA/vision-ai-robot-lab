@@ -7,6 +7,7 @@
 실행: python 2_run_all.py          연습 (장면 0번)
       python 2_run_all.py 3        연습 장면 3번
       python 2_run_all.py real     실제 카메라와 로봇 HCR-3A (조가 스스로 실행한다. 필요하면 강사를 부른다)
+      python 2_run_all.py real nooffset   4단계를 D6 보정(offset.json) 없이 실행한다. 연습에도 붙일 수 있다(python 2_run_all.py 3 nooffset)
       python 2_run_all.py summary  run_log.csv와 pick_place_log.csv를 읽어 단계별 평균, 멈춘 실행, DO 횟수, 한 회 예상과 실측을 보여 준다 (아무것도 실행하지 않는다)
 - 단계를 시작하기 전에 그 단계의 출력 파일을 지운다. 지난 결과로 다음 단계가 돌지 않게 한다
 - 단계는 종료 코드(끝날 때 돌려주는 숫자, 0이면 정상)가 0이고 출력 파일이 새로 생겨야 통과다
@@ -31,7 +32,7 @@ PRACTICE4_START = "15:00"  # 시간표의 실습 4 시작 시각. 실습 4의 re
 PRACTICE5_START = "16:05"  # 실습 5 시작 시각. 시간표가 바뀌면 이 두 값을 고친다
 
 
-def stage_plan(real: bool, scene: int) -> list[tuple[str, Path, list[str], list[Path]]]:
+def stage_plan(real: bool, scene: int, nooffset: bool = False) -> list[tuple[str, Path, list[str], list[Path]]]:
     """(단계 이름, 실행 폴더, 스크립트와 인자, 출력 파일) 4개."""
     d5, d6 = Path("../D5"), Path("../D6")
     shot = ["1_capture_scene.py"] if real else ["0_make_sample.py", str(scene)]
@@ -42,7 +43,7 @@ def stage_plan(real: bool, scene: int) -> list[tuple[str, Path, list[str], list[
         ("촬영", d5, shot, [scene_dir / "scene_color.png", scene_dir / "scene_depth.tiff"]),
         ("검출", d5, ["2_pick_target.py", *sample], [target_json]),
         ("좌표변환", d6, ["2_to_base.py", *sample], [d6 / "base_target.json"]),
-        ("모션+DO", Path("."), ["1_pick_place.py"] + (["real"] if real else []), []),
+        ("모션+DO", Path("."), ["1_pick_place.py"] + (["real"] if real else []) + (["nooffset"] if nooffset else []), []),
     ]
 
 
@@ -178,20 +179,22 @@ def summary() -> None:
 
 
 def main() -> None:
-    arg = sys.argv[1] if len(sys.argv) > 1 else "0"
+    words = [a for a in sys.argv[1:] if a != "nooffset"]
+    nooffset = len(words) != len(sys.argv[1:])
+    arg = words[0] if words else "0"
     real = arg == "real"
     if arg == "summary":
         summary()
         return
     if not real and not arg.isdigit():
-        raise SystemExit("python 2_run_all.py, python 2_run_all.py 3 (연습 장면 번호), python 2_run_all.py real, python 2_run_all.py summary 중 하나로 실행하세요.")
+        raise SystemExit("python 2_run_all.py, python 2_run_all.py 3 (연습 장면 번호), python 2_run_all.py real, python 2_run_all.py summary 중 하나로 실행하세요. D6 보정을 빼려면 뒤에 nooffset을 붙입니다.")
     scene = "-" if real else arg
     when = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     print(f"{'실제 장비' if real else '연습'} 실행  장면 {scene}")
 
     seconds: list[str] = []
     result, reason = "완주", ""
-    for i, (name, folder, args, outputs) in enumerate(stage_plan(real, 0 if real else int(arg)), 1):
+    for i, (name, folder, args, outputs) in enumerate(stage_plan(real, 0 if real else int(arg), nooffset), 1):
         print(f"\n[{i}/4 {name}] {folder.as_posix()}  python {' '.join(args)}", flush=True)
         start = time.monotonic()
         reason = run_stage(folder, args, outputs)

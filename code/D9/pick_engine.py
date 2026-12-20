@@ -238,7 +238,7 @@ def _read_offset(move_path: ModuleType, d6: Path, real: bool) -> dict | None:
     path = d6 / "offset.json"
     if not path.exists():
         if real:  # D8 1_pick_place.py와 같다. 보정이 빠진 채 집지 않게 멈춘다
-            raise SystemExit("../D6/offset.json이 없습니다. D6 실습 4의 5회 측정과 python 5_make_offset.py로 만든 뒤 다시 실행하세요.")
+            raise SystemExit("../D6/offset.json이 없습니다. D6 실습 4의 5회 측정과 python 5_make_offset.py로 만든 뒤 다시 실행하세요. 보정 없이 가려면 앱을 python 9_app.py real nooffset으로 다시 여세요.")
         return None
     offset = move_path.read_json(path, "D6에서 오프셋을 다시 만드세요.")
     if real and offset.get("practice") is not False:
@@ -296,7 +296,7 @@ def _rows(move_path: ModuleType, path: list[tuple]) -> list[dict]:
     ]
 
 
-def _plan_inner(real: bool, cls_name: str | None, root: Path | None) -> dict:
+def _plan_inner(real: bool, cls_name: str | None, root: Path | None, nooffset: bool) -> dict:
     move_path = _load_move_path(root)
     robot_io = move_path.robot_io
     _, d6, d7, _, _ = _dirs(root)
@@ -312,7 +312,7 @@ def _plan_inner(real: bool, cls_name: str | None, root: Path | None) -> dict:
             if data.get("practice") is not False:
                 raise SystemExit(f"{path.as_posix()}이 연습 파일입니다. 실제 장비로 다시 만드세요.")
     raw = target
-    offset = _read_offset(move_path, d6, real)
+    offset = None if nooffset else _read_offset(move_path, d6, real)
     with overrides(move_path, settings) as used:
         target = move_path.apply_offset(raw, offset)
         name = cls_name or target["name"]
@@ -342,20 +342,21 @@ def _plan_inner(real: bool, cls_name: str | None, root: Path | None) -> dict:
     token = secrets.token_hex(4)
     _latest.clear()
     _latest.update(
-        token=token, used=False, real=real, root=root, path=path, limits=limits, target=target, raw=raw, offset=offset, slot=slot, spot=spot,
+        token=token, used=False, real=real, root=root, path=path, limits=limits, target=target, raw=raw, offset=offset, nooffset=nooffset, slot=slot, spot=spot,
         cls=name, overrides=used, expected_s=round(sum(r["expected_s"] or 0.0 for r in rows), 1),
     )
     return {"token": token, "path": rows, "slot": slot, "overrides_used": used, "ok": True, "reason": "", **grip}
 
 
-def plan(real: bool, cls_name: str | None = None, root: Path | None = None) -> dict:
+def plan(real: bool, cls_name: str | None = None, root: Path | None = None, nooffset: bool = False) -> dict:
     """경로를 만들고 검사한다. 로봇에 접속하지 않는다. 실패는 raise하지 않고 ok False와 이유로 돌려준다.
 
     cls_name이 None이면 base_target.json의 name으로 놓을 곳을 고른다. 다시 부르면 이전 확인 번호는 무효다.
+    nooffset이면 D6 offset.json을 읽지 않고 보정 없이 간다(D7 2_move_path.py nooffset과 같다).
     """
     _latest.clear()
     try:
-        return _plan_inner(real, cls_name, root)
+        return _plan_inner(real, cls_name, root, nooffset)
     except SystemExit as e:
         return {"token": None, "path": [], "slot": None, "overrides_used": {}, "ok": False, "reason": str(e)}
 
@@ -453,7 +454,7 @@ def _inputs_changed(move_path: ModuleType, p: dict) -> str:
     """
     _, d6, _, _, _ = _dirs(p["root"])
     try:
-        same = move_path.read_json(d6 / "base_target.json", "D6 2_to_base.py를 먼저 실행하세요.") == p["raw"] and _read_offset(move_path, d6, True) == p["offset"]
+        same = move_path.read_json(d6 / "base_target.json", "D6 2_to_base.py를 먼저 실행하세요.") == p["raw"] and (p["nooffset"] or _read_offset(move_path, d6, True) == p["offset"])
     except SystemExit as e:
         return str(e)
     return "" if same else STALE

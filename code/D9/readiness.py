@@ -500,9 +500,13 @@ def m12(root: Path, real: bool) -> dict:
 CHECKS = (m1, m2, m3, m4, m5, m6, m7, m8, m9, m10, m11, m12)
 
 
-def run_all(root: Path, real: bool) -> list[dict]:
-    """M1~M12를 순서대로 점검한 결과. root는 code/ 폴더, real이면 실제 장비 모드."""
-    return [check(Path(root), real) for check in CHECKS]
+def run_all(root: Path, real: bool, nooffset: bool = False) -> list[dict]:
+    """M1~M12를 순서대로 점검한 결과. root는 code/ 폴더, real이면 실제 장비 모드. nooffset이면 M7은 offset.json을 보지 않고 경고만 낸다."""
+    results = [check(Path(root), real) for check in CHECKS]
+    if nooffset:  # 앱을 nooffset으로 열면 pick_engine이 offset.json을 읽지 않는다
+        skipped = _result("M7", "D6", "위치 보정 offset.json", "warn", "nooffset으로 열어 offset.json을 쓰지 않습니다. 보정 없이 움직입니다.", "보정하려면 nooffset 없이 다시 연다")
+        results = [skipped if r["id"] == "M7" else r for r in results]
+    return results
 
 
 # ---------- 진도 ----------
@@ -533,7 +537,7 @@ def main() -> None:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     print(f"준비 점검 — {'실제 장비' if real else '연습'} 모드")
-    results = run_all(ROOT, real)
+    results = run_all(ROOT, real, "nooffset" in sys.argv[1:])
     for r in results:
         print(f"{r['id']:<4}{SYMBOLS[r['status']]:<8}{r['day']:<8}{r['title']}")
         if r["status"] != "ok":
