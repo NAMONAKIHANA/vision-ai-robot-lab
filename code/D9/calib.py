@@ -1,15 +1,13 @@
-"""D9 보정 계산 (eye-to-hand) — 보드 사진과 플랜지 자세 쌍으로 T_base_cam을 구한다. 화면과 로봇 없이 쓴다.
+"""손목 카메라(eye-in-hand) 보정 계산 — 보드 사진과 플랜지 자세 쌍으로 T_flange_cam을 구한다. 화면과 로봇 없이 쓴다.
 
   find_board     사진에서 보드(ChArUco나 체스보드)를 찾아 T_cam_board를 낸다(solvePnP). ChArUco는 모서리 6개 이상만 보이면 된다
-  save_pair      플랜지 자세와 T_cam_board를 한 쌍으로 calib/에 저장한다(사진 있으면 png도)
-  solve          쌍 3개 이상으로 T_base_cam과 보정 오차(mm, °)를 낸다(cv2.calibrateHandEye)
-  save_result    D6/T_base_cam.json으로 저장한다. 옛 파일은 T_base_cam_<날짜시각>.json으로 남긴다
-  solve_wrist    손목 카메라(eye-in-hand)용. 보드를 작업대에 두고 찍은 쌍으로 T_flange_cam을 낸다. 6번 축 각도를 함께 쓴다
-  save_wrist_result  D6/eye_in_hand.json으로 저장한다(D6/0_handeye.py가 부른다)
-실행: 앱이 부른다(import calib). 단위는 mm와 °, 플랜지 자세는 로봇 브리지 get_state의 flange_pose [x, y, z, rx, ry, rz]
+  save_pair      플랜지 자세와 T_cam_board를 한 쌍으로 저장한다(사진 있으면 png도)
+  solve_wrist    보드를 작업대에 두고 찍은 쌍 3개 이상으로 T_flange_cam과 보정 오차(mm, °)를 낸다(cv2.calibrateHandEye). 6번 축 각도를 함께 쓴다
+  save_wrist_result  D6/eye_in_hand.json으로 저장한다. 옛 파일은 eye_in_hand_<날짜시각>.json으로 남긴다
+실행: D6/0_handeye.py가 부른다(import calib). 단위는 mm와 °, 플랜지 자세는 로봇 브리지 get_state의 flange_pose [x, y, z, rx, ry, rz]
 읽는 것: D9/calib_board.json {"type": "chessboard", "cols": 안쪽 모서리 수, "rows": 안쪽 모서리 수, "square_mm": 칸 한 변}
-        또는 {"type": "charuco", "cols": 칸 수, "rows": 칸 수, "square_mm": 칸 한 변, "marker_mm": 마커 한 변}, D9/calib/*.json
-쓰는 것: D9/calib/pair_NNN.json(+png), D6/T_base_cam.json
+        또는 {"type": "charuco", "cols": 칸 수, "rows": 칸 수, "square_mm": 칸 한 변, "marker_mm": 마커 한 변}, 쌍 폴더의 pair_NNN.json
+쓰는 것: 쌍 폴더의 pair_NNN.json(+png), D6/eye_in_hand.json
 오일러 각 규칙은 D6/1_save_home.py의 pose_matrix를 그대로 쓴다(R = Rz @ Ry @ Rx).
 """
 
@@ -162,17 +160,11 @@ def _mean_rotation(rs: list[np.ndarray]) -> np.ndarray:
     return u @ np.diag([1, 1, np.linalg.det(u @ vt)]) @ vt
 
 
-def _hand_eye(pairs: list[dict], invert: bool = True) -> np.ndarray:
-    """cv2.calibrateHandEye로 T_base_cam. invert=False는 플랜지 자세를 역행렬 없이 넣는 틀린 방향(시험용).
+def _calibrate(gripper: list[np.ndarray], pairs: list[dict]) -> np.ndarray:
+    """cv2.calibrateHandEye(PARK) 한 번. gripper는 쌍마다의 「손」 자세(4×4), 결과는 카메라 → 손이 붙은 쪽 행렬.
 
     방법은 PARK. 기본값 TSAI는 모사 잡음(0.5 mm, 0.2°) 15쌍에서 위치가 12~141 mm 어긋났고 PARK는 1.3 mm 안이었다.
     """
-    t_flange = [_pose_matrix(p["flange_pose"]) for p in pairs]
-    return _calibrate([_inv(t) for t in t_flange] if invert else t_flange, pairs)
-
-
-def _calibrate(gripper: list[np.ndarray], pairs: list[dict]) -> np.ndarray:
-    """cv2.calibrateHandEye(PARK) 한 번. gripper는 쌍마다의 「손」 자세(4×4), 결과는 카메라 → 손이 붙은 쪽 행렬."""
     r_cam, t_cam = cv2.calibrateHandEye(
         [g[:3, :3] for g in gripper],
         [g[:3, 3].reshape(3, 1) for g in gripper],
@@ -184,24 +176,6 @@ def _calibrate(gripper: list[np.ndarray], pairs: list[dict]) -> np.ndarray:
     t[:3, :3] = r_cam
     t[:3, 3] = t_cam.ravel()
     return t
-
-
-def solve(pairs: list[dict]) -> dict:
-    """쌍 3개 이상으로 {T_base_cam, err_mm, err_deg, per_pair}를 낸다.
-
-    보정 오차 = 쌍마다 T_flange_board = inv(T_base_flange) @ T_base_cam @ T_cam_board를 다시 계산했을 때
-    (보드는 플랜지에 붙어 있어 모든 쌍에서 같아야 한다) 평균에서 흩어진 정도. 이동은 mm, 회전은 °.
-    """
-    if len(pairs) < MIN_PAIRS:
-        raise ValueError(f"보정에는 쌍이 {MIN_PAIRS}개 이상 필요합니다. 지금 {len(pairs)}개입니다. 자세를 바꿔 더 찍으세요.")
-    t_base_cam = _hand_eye(pairs)
-    per_pair = _spread(pairs, [_inv(_pose_matrix(p["flange_pose"])) @ t_base_cam @ p["T_cam_board"] for p in pairs])
-    return {
-        "T_base_cam": t_base_cam,
-        "err_mm": max(q["mm"] for q in per_pair),
-        "err_deg": max(q["deg"] for q in per_pair),
-        "per_pair": per_pair,
-    }
 
 
 def _spread(pairs: list[dict], poses: list[np.ndarray]) -> list[dict]:
@@ -286,62 +260,9 @@ def save_wrist_result(result: dict, d6_dir: Path = D6_DIR) -> Path:
     return path
 
 
-def rotation_warnings(pairs: list[dict], min_deg: float = ROTATION_MIN_DEG) -> list[dict]:
-    """앞 쌍과 플랜지 회전 차이가 min_deg 미만인 쌍 [{index, name, deg}]. 첫 쌍은 비교 대상이 없어 뺀다."""
-    rs = [_pose_matrix(p["flange_pose"])[:3, :3] for p in pairs]
-    out = []
-    for i in range(1, len(rs)):
-        deg = _angle_deg(rs[i - 1].T @ rs[i])
-        if deg < min_deg:
-            out.append({"index": i, "name": pairs[i].get("name", f"pair_{i + 1:03d}"), "deg": deg})
-    return out
-
-
-def save_result(result: dict, d6_dir: Path = D6_DIR, n_pairs: int | None = None) -> Path:
-    """D6/T_base_cam.json을 쓴다. 옛 파일이 있으면 먼저 T_base_cam_<YYYYmmdd_HHMMSS>.json으로 이름을 바꿔 남긴다."""
-    path = Path(d6_dir) / "T_base_cam.json"
-    now = datetime.now()
-    if path.exists():
-        path.rename(path.with_name(f"T_base_cam_{now:%Y%m%d_%H%M%S}.json"))
-    data = {
-        "practice": False,
-        "setup": "eye_to_hand",
-        "date": now.isoformat(timespec="seconds"),
-        "T_base_cam": np.asarray(result["T_base_cam"], dtype=float).tolist(),
-        "err_mm": result["err_mm"],
-        "err_deg": result["err_deg"],
-        "n_pairs": n_pairs if n_pairs is not None else len(result["per_pair"]),
-    }
-    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    return path
-
-
 def _rot_xyz_deg(rng: np.random.Generator, sigma_deg: float) -> np.ndarray:
     """작은 무작위 회전 행렬(축 방향 무작위, 각도 표준편차 sigma_deg)."""
     return cv2.Rodrigues(np.radians(rng.normal(0, sigma_deg, 3)))[0]
-
-
-def synthetic_pairs(
-    t_base_cam: np.ndarray, t_flange_board: np.ndarray, n: int, noise_mm: float = 0.0, noise_deg: float = 0.0, seed: int = 0
-) -> list[dict]:
-    """정답 T_base_cam과 T_flange_board로 모사 쌍 n개를 만든다(시험과 연습 모드용).
-
-    플랜지 자세는 보드가 카메라 쪽을 보도록 무작위로 잡는다(회전 ±35°, 위치는 카메라 앞 작업대 범위).
-    T_cam_board = inv(T_base_cam) @ T_base_flange @ T_flange_board에 잡음(noise_mm, noise_deg)을 더한다.
-    """
-    rng = np.random.default_rng(seed)
-    center = (np.asarray(t_base_cam, dtype=float) @ np.array([0.0, 0.0, 600.0, 1.0]))[:3]  # 카메라 앞 600 mm
-    pairs = []
-    for i in range(n):
-        x, y, z = center + rng.uniform(-100, 100, 3)
-        rx, ry, rz = rng.uniform(-35, 35, 3)
-        flange_pose = [float(x), float(y), float(z), float(rx), float(ry), float(rz)]
-        t = _inv(np.asarray(t_base_cam, dtype=float)) @ _pose_matrix(flange_pose) @ np.asarray(t_flange_board, dtype=float)
-        if noise_mm or noise_deg:
-            t[:3, :3] = t[:3, :3] @ _rot_xyz_deg(rng, noise_deg)
-            t[:3, 3] += rng.normal(0, noise_mm, 3)
-        pairs.append({"name": f"pair_{i + 1:03d}", "flange_pose": flange_pose, "T_cam_board": t})
-    return pairs
 
 
 def synthetic_wrist_pairs(

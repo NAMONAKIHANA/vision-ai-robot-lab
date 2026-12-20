@@ -45,7 +45,6 @@
     <main class="work">
       <div class="tabs" role="tablist" aria-label="작업 화면">
         <button type="button" role="tab" id="tab-run" aria-controls="panel-run" aria-selected="true">집어 옮기기</button>
-        <button type="button" role="tab" id="tab-calib" aria-controls="panel-calib" aria-selected="false" tabindex="-1">카메라 보정</button>
         <button type="button" role="tab" id="tab-grid" aria-controls="panel-grid" aria-selected="false" tabindex="-1">놓을 곳</button>
         <button type="button" role="tab" id="tab-test" aria-controls="panel-test" aria-selected="false" tabindex="-1">장비 테스트</button>
         <button type="button" role="tab" id="tab-twin" aria-controls="panel-twin" aria-selected="false" tabindex="-1">디지털 트윈</button>
@@ -100,54 +99,6 @@
           <button type="button" id="go" class="btn btn-go" disabled>동작</button>
           <button type="button" id="go-home" class="btn btn-quiet" hidden>촬영 대기 자세로 보내기</button>
           <p id="go-why" class="hint">경로 검사를 통과하고 위 확인란을 체크하면 「동작」이 켜집니다.</p>
-        </div>
-      </section>
-
-      <section id="panel-calib" role="tabpanel" aria-labelledby="tab-calib" class="panel" hidden>
-        <p class="lead">보드를 로봇 플랜지에 붙이고, 펜던트로 자세를 바꿔 가며 찍습니다. 앱은 로봇을 움직이지 않습니다.</p>
-        <p class="hint practice-only">연습 모드: 「이 자세 찍기」는 모사 자세를 만듭니다. 계산까지 해 볼 수 있고, 저장은 실제 장비 모드에서만 합니다.</p>
-
-        <form id="board-form" class="board">
-          <fieldset>
-            <legend>보드</legend>
-            <label>안쪽 모서리 가로 수 <input name="cols" type="number" min="3" step="1" required></label>
-            <label>안쪽 모서리 세로 수 <input name="rows" type="number" min="3" step="1" required></label>
-            <label>칸 한 변 (mm) <input name="square_mm" type="number" min="0.1" step="0.1" required></label>
-            <button type="submit" class="btn btn-quiet">보드 값 저장</button>
-          </fieldset>
-          <p id="board-state" class="hint"></p>
-        </form>
-
-        <div class="pairs">
-          <p class="pairs-count"><strong id="pair-count">0</strong>쌍 찍음 · 계산은 3쌍부터, 회전축이 서로 다른 자세 10쌍 이상 권장</p>
-          <div class="btn-row">
-            <button type="button" id="shot-pair" class="btn btn-primary">이 자세 찍기</button>
-            <button type="button" id="solve" class="btn" disabled>계산</button>
-            <button type="button" id="clear-pairs" class="btn btn-quiet">처음부터 다시 찍기</button>
-          </div>
-          <div class="table-wrap" id="pair-wrap" hidden>
-            <table class="pairs-table">
-              <caption class="hint">사진의 축(빨강 X, 초록 Y, 파랑 Z)이 보드 첫 모서리에 붙어 있으면 보드를 제대로 찾은 것입니다. 사진을 누르면 크게 열립니다.</caption>
-              <thead><tr><th scope="col">쌍</th><th scope="col">사진</th><th scope="col">자세 다양성</th><th scope="col" class="num">흩어짐 mm</th><th scope="col" class="num">°</th><th scope="col"><span class="sr-only">빼기</span></th></tr></thead>
-              <tbody id="pair-rows"></tbody>
-            </table>
-          </div>
-        </div>
-
-        <div id="calib-notice" class="notice" role="status" hidden></div>
-
-        <div id="calib-result" class="calib-result" hidden>
-          <h3>보정 결과</h3>
-          <p class="err">흩어짐 최대 <strong id="err-mm">—</strong> mm · <strong id="err-deg">—</strong>°</p>
-          <p class="hint">쌍마다 「플랜지 기준 보드 위치」를 다시 계산해 평균에서 벗어난 정도입니다(쌍별 값은 위 표). 합격 문턱은 아직 정하지 않았습니다(스펙 Q8). 크게 벗어난 쌍은 「빼기」 후 다시 계산해 보고 저장을 판단하세요.</p>
-          <button type="button" id="save-calib" class="btn btn-primary real-only">D6/T_base_cam.json에 저장</button>
-        </div>
-
-        <div class="home-save">
-          <h3>촬영 대기 자세</h3>
-          <p class="hint">카메라 시야를 가리지 않는 자세로 로봇을 옮긴 뒤 저장합니다. 촬영 전마다 이 자세인지 확인합니다.</p>
-          <button type="button" id="save-home" class="btn">지금 자세를 촬영 대기 자세로 저장</button>
-          <p id="saved-calib" class="hint"></p>
         </div>
       </section>
 

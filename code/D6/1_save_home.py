@@ -8,8 +8,6 @@ T_base_cam = T_base_tool(홈 포즈) @ T_flange_cam을 계산해 T_base_cam.json
 T_flange_cam은 카메라 → 플랜지 행렬(mm)이다. 펜던트의 TCP 설정이 0이라 로봇이 보고하는 끝단 자세가 플랜지 자세이므로 T_tcp_cam이 아니라 이 값을 쓴다.
 카메라는 6번 축 앞 링크에 달려 있어 6번 축을 돌려도 따라 돌지 않는다. 그래서 홈 포즈의 6번 축 각도가 보정 때(joint6_deg)와 다르면
 그 차이만큼 T_flange_cam을 플랜지 Z축으로 되돌려 쓴다(joint6_sign). 홈 포즈의 6번 축 각도는 보정 때 찍은 범위(joint6_range_deg) 안이어야 한다.
-카메라를 작업대 위에 고정한 뒤(eye-to-hand)에는 eye_in_hand.json을 지우고, 조가 카메라 보정으로 T_base_cam.json을 만든다(D9 앱 「카메라 보정」 탭).
-그때 이 코드는 홈 포즈(로봇 팔이 화면에 들어오지 않게 비켜 선 자세)만 저장하고 T_base_cam.json은 건드리지 않는다.
 
 실행: python 1_save_home.py         연습 로봇이 서 있는 자세로 저장
       python 1_save_home.py real    실제 로봇 (상태만 읽는다. 로봇은 움직이지 않고 펜던트 스크립트도 필요 없다)
@@ -224,7 +222,7 @@ def main() -> None:
     print(f"지금 관절: ({', '.join(f'{a:.1f}' for a in joints)})°")
     old = json.loads(EXTRINSIC_PATH.read_text(encoding="utf-8")) if EXTRINSIC_PATH.exists() else {}
     if real and not HAND_EYE_PATH.exists() and old.get("setup") == "eye_in_hand":  # 홈 포즈만 바꾸고 옛 행렬을 남기지 않게 막는다
-        raise SystemExit("T_base_cam.json은 손목 카메라로 만든 파일인데 code/D6에 eye_in_hand.json이 없습니다. 홈 포즈를 다시 저장하면 이 행렬도 다시 만들어야 합니다. eye_in_hand.json을 code/D6에 두고 다시 실행하세요. 카메라를 고정했으면 T_base_cam.json을 지우고 카메라 보정으로 새로 만드세요. 저장하지 않았습니다.")
+        raise SystemExit("T_base_cam.json은 손목 카메라로 만든 파일인데 code/D6에 eye_in_hand.json이 없습니다. 홈 포즈를 다시 저장하면 이 행렬도 다시 만들어야 합니다. eye_in_hand.json을 code/D6에 두고 다시 실행하세요. 저장하지 않았습니다.")
     t_base_cam = wrist_extrinsic(pose, joints) if real and HAND_EYE_PATH.exists() else None
     if t_base_cam is not None:  # 새 값을 저장하기 전에 지운다. 지우지 못하면 여기서 멈춰 새 행렬과 옛 자리, 옛 보정값이 함께 남지 않는다
         remove_stale()
@@ -235,7 +233,7 @@ def main() -> None:
     save_home(real, joints, pose, t_base_cam is not None, found)
     if t_base_cam is not None:
         EXTRINSIC_PATH.write_text(json.dumps({"practice": False, "setup": "eye_in_hand", "date": date.today().isoformat(), "T_base_cam": t_base_cam.tolist()}, indent=2), encoding="utf-8")
-        print("저장: T_base_cam.json (손목 카메라, setup eye_in_hand). 고정 카메라를 설치하면 카메라 보정으로 새 T_base_cam.json을 만들어 실습 1부터 다시 합니다.")
+        print("저장: T_base_cam.json (손목 카메라, setup eye_in_hand)")
 
 
 if __name__ == "__main__":

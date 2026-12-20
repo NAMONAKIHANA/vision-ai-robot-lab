@@ -6,7 +6,7 @@ const STATUS_TEXT = { ok: "통과", fail: "실패", warn: "경고" };
 const STATUS_ICON = { ok: "i-ok", fail: "i-fail", warn: "i-warn", info: "i-wait" };
 const STAGE_NAMES = ["촬영", "검출", "좌표변환", "경로", "동작"];
 
-const state = { real: false, busy: false, plan: null, readyFailed: 0, minPairs: 3, pairs: 0, pairNames: [], pairWarnings: [], perPair: null, grid: null };
+const state = { real: false, busy: false, plan: null, readyFailed: 0, grid: null };
 const SVG_NS = "http://www.w3.org/2000/svg";
 const CLASS_COLORS = ["#0f6c80", "#7a4fb3", "#9a5b00", "#2f7d32"];
 
@@ -327,9 +327,8 @@ function refreshButtons() {
   $("#go-home").disabled = state.busy || !estop;
   $("#go-box").classList.toggle("ready", ready && estop && !state.busy);
   $("#go-why").textContent = goWhy(ready, estop);
-  document.querySelectorAll("#panel-calib .btn, #panel-grid .btn, #panel-test .btn").forEach((b) => { b.disabled = state.busy; });
+  document.querySelectorAll("#panel-grid .btn, #panel-test .btn").forEach((b) => { b.disabled = state.busy; });
   $("#grid-form button[type=submit]").disabled = state.busy || !state.grid || Boolean(state.grid.problem);
-  $("#solve").disabled = state.busy || state.pairs < state.minPairs;
   $("#recheck").disabled = state.busy;
 }
 
@@ -339,131 +338,6 @@ function goWhy(ready, estop) {
   if (!ready) return "「촬영하고 경로 만들기」로 경로를 만들고 검사를 통과해야 「동작」이 켜집니다.";
   if (!estop) return "비상정지 확인란을 체크하면 「동작」이 켜집니다. 물체마다 다시 체크합니다.";
   return "「동작」을 누르면 한 번 더 확인합니다.";
-}
-
-// ---------- 보정 ----------
-
-/** 쌍 목록을 바꾼다. 쌍이 바뀌면 이전 계산 결과(쌍별 흩어짐)는 버린다. */
-function showPairs(names, warnings) {
-  state.pairNames = names;
-  state.pairWarnings = warnings || [];
-  state.perPair = null;
-  state.pairs = names.length;
-  $("#pair-count").textContent = names.length;
-  $("#calib-result").hidden = true;
-  renderPairRows();
-  refreshButtons();
-}
-
-function pairRow(name, stamp, worst) {
-  const warn = state.pairWarnings.find((w) => w.name === name);
-  const err = state.perPair && state.perPair.get(name);
-  const src = `/api/image/${name}?t=${stamp}`;
-  const thumb = el("a", { href: src, target: "_blank", rel: "noopener" }, el("img", { src, alt: `${name} 사진`, className: "thumb", loading: "lazy", width: 160, height: 90 }));
-  const variety = warn
-    ? el("span", { className: "status warn" }, icon("i-warn"), `앞 자세와 ${warn.deg.toFixed(1)}° — 손목을 더 돌리세요`)
-    : el("span", { className: "status ok" }, icon("i-ok"), "충분");
-  const remove = el("button", { type: "button", className: "btn btn-quiet btn-small", textContent: "빼기" });
-  remove.setAttribute("aria-label", `${name} 빼기`);
-  remove.addEventListener("click", () => removePair(name));
-  return el("tr", { className: worst ? "worst" : "" },
-    el("td", { textContent: worst ? `${name} (가장 큼)` : name }), el("td", {}, thumb), el("td", {}, variety),
-    el("td", { className: "num", textContent: err ? err.mm.toFixed(2) : "—" }), el("td", { className: "num", textContent: err ? err.deg.toFixed(2) : "—" }),
-    el("td", {}, remove));
-}
-
-function renderPairRows() {
-  const names = state.pairNames;
-  $("#pair-wrap").hidden = !names.length;
-  let worst = null;
-  if (state.perPair) worst = [...state.perPair.values()].reduce((a, b) => (b.mm > a.mm ? b : a)).name;
-  const stamp = Date.now();
-  $("#pair-rows").replaceChildren(...names.map((name) => pairRow(name, stamp, name === worst)));
-  document.querySelectorAll("#pair-rows .btn").forEach((b) => { b.disabled = state.busy; });
-}
-
-async function removePair(name) {
-  const data = await busy(`${name}을 빼는 중`, () => api("/api/calib/remove", { name }));
-  if (data.ok) showPairs(data.pairs, data.warnings);
-  notice($("#calib-notice"), data.ok ? "ok" : "fail", data.reason || "", "", data.detail || "");
-}
-
-async function loadCalib() {
-  const data = await api("/api/calib");
-  if (!data.ok) return;
-  state.minPairs = data.min_pairs;
-  const form = $("#board-form");
-  if (data.board) ["cols", "rows", "square_mm"].forEach((k) => { form.elements[k].value = data.board[k]; });
-  $("#board-state").textContent = data.board ? `저장된 보드: ${data.board.cols} × ${data.board.rows}, 칸 ${data.board.square_mm} mm` : data.board_error;
-  showPairs(data.pairs, data.warnings);
-  const saved = data.saved;
-  $("#saved-calib").textContent = saved && saved.setup === "eye_to_hand"
-    ? `지금 D6/T_base_cam.json: ${saved.date} 보정, ${saved.n_pairs}쌍, 흩어짐 ${fmt(saved.err_mm, 2)} mm · ${fmt(saved.err_deg, 2)}°`
-    : "지금 D6/T_base_cam.json은 eye-to-hand 보정 결과가 아닙니다.";
-}
-
-async function saveBoard(event) {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const body = Object.fromEntries(["cols", "rows", "square_mm"].map((k) => [k, Number(form.elements[k].value)]));
-  body.cols = Math.trunc(body.cols);
-  body.rows = Math.trunc(body.rows);
-  const data = await busy("보드 값을 저장하는 중", () => api("/api/calib/board", body));
-  $("#board-state").textContent = data.ok ? `저장된 보드: ${body.cols} × ${body.rows}, 칸 ${body.square_mm} mm` : data.reason;
-}
-
-async function shotPair() {
-  const data = await busy("찍고 보드를 찾는 중", () => api("/api/calib/shot", {}));
-  const box = $("#calib-notice");
-  if (data.ok) {
-    showPairs(data.pairs, data.warnings);
-    notice(box, "ok", data.reason, "펜던트로 자세를 바꿔 다음 쌍을 찍습니다. 위치만 말고 손목 회전도 바꿉니다.");
-  } else {
-    notice(box, "fail", "이 자세는 저장하지 않았습니다", data.reason || "", data.detail || "");
-  }
-}
-
-async function solve() {
-  const data = await busy("보정을 계산하는 중", () => api("/api/calib/solve", {}));
-  if (!data.ok) {
-    notice($("#calib-notice"), "fail", "계산하지 못했습니다", data.reason || "", data.detail || "");
-    return;
-  }
-  $("#calib-notice").hidden = true;
-  $("#err-mm").textContent = data.err_mm.toFixed(2);
-  $("#err-deg").textContent = data.err_deg.toFixed(2);
-  state.perPair = new Map(data.per_pair.map((q) => [q.name, q]));
-  renderPairRows();
-  $("#calib-result").hidden = false;
-}
-
-async function saveCalib() {
-  const yes = await confirmDialog("보정 결과를 저장합니다", "D6/T_base_cam.json을 이 결과로 바꿉니다. 지금 파일은 날짜를 붙인 이름으로 남깁니다.",
-    [`흩어짐 최대 ${$("#err-mm").textContent} mm · ${$("#err-deg").textContent}°`, `${state.pairs}쌍으로 계산`], "저장");
-  if (!yes) return;
-  const data = await busy("보정 결과를 저장하는 중", () => api("/api/calib/save", { confirm: true }));
-  notice($("#calib-notice"), data.ok ? "ok" : "fail", data.ok ? "저장했습니다" : "저장하지 않았습니다", data.reason || "", data.detail || "");
-  if (data.ok) {
-    await loadCalib();
-    await loadReadiness();
-  }
-}
-
-async function clearPairs() {
-  const yes = await confirmDialog("찍은 쌍을 치웁니다", "지금까지 찍은 쌍을 calib 옆 폴더로 옮기고 처음부터 다시 찍습니다. 지우지는 않습니다.", [`${state.pairs}쌍을 옮깁니다`], "옮기기");
-  if (!yes) return;
-  const data = await busy("찍은 쌍을 옮기는 중", () => api("/api/calib/clear", {}));
-  if (data.ok) showPairs([], []);
-  notice($("#calib-notice"), data.ok ? "ok" : "fail", data.reason || "", "", data.detail || "");
-}
-
-async function saveHome() {
-  const yes = await confirmDialog("촬영 대기 자세를 저장합니다", "지금 로봇의 관절값과 끝단 자세를 D6/robot.json의 home_joints_deg, home_tool_pose에 씁니다. 로봇은 움직이지 않습니다.",
-    ["카메라 시야를 가리지 않는 자세입니다", "작업대 물체와 충분히 떨어져 있습니다"], "저장");
-  if (!yes) return;
-  const data = await busy("촬영 대기 자세를 저장하는 중", () => api("/api/home/save", { confirm: true }));
-  notice($("#calib-notice"), data.ok ? "ok" : "fail", data.ok ? data.reason : "저장하지 않았습니다", data.ok ? `관절 ${data.joints_deg.join(", ")}°` : data.reason || "", data.detail || "");
-  if (data.ok) await loadReadiness();
 }
 
 // ---------- 놓을 곳 격자 ----------
@@ -645,16 +519,10 @@ function wire() {
   $("#estop").addEventListener("change", refreshButtons);
   $("#go").addEventListener("click", go);
   $("#go-home").addEventListener("click", goHome);
-  $("#board-form").addEventListener("submit", saveBoard);
-  $("#shot-pair").addEventListener("click", shotPair);
-  $("#solve").addEventListener("click", solve);
-  $("#save-calib").addEventListener("click", saveCalib);
-  $("#clear-pairs").addEventListener("click", clearPairs);
-  $("#save-home").addEventListener("click", saveHome);
   $("#grid-form").addEventListener("submit", saveGrid);
   $("#grid-form").addEventListener("input", gridChanged);
   document.querySelectorAll("[data-test]").forEach((b) => b.addEventListener("click", () => runTest(b.dataset.test)));
 }
 
 wire();
-loadState().then(loadReadiness).then(loadCalib).then(loadGrid);
+loadState().then(loadReadiness).then(loadGrid);

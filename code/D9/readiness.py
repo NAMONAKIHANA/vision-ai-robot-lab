@@ -210,8 +210,8 @@ def m4(root: Path, real: bool) -> dict:
 
 
 def m5(root: Path, real: bool) -> dict:
-    day, title = "D9 보정", "카메라 위치 T_base_cam.json (eye-to-hand 또는 eye-in-hand)"
-    fix = "고정 카메라는 앱의 보정 화면에서 보정한다. 손목 카메라는 D6에서 python 0_handeye.py real로 eye_in_hand.json을 만든 뒤 python 1_save_home.py real을 실행한다"
+    day, title = "D6", "카메라 위치 T_base_cam.json (손목 카메라, eye-in-hand)"
+    fix = "D7 덱 84~86쪽과 D7 README 「오늘 먼저」 2~3번을 따라 code/D6에서 python 0_handeye.py real로 eye_in_hand.json을 만든 뒤 python 1_save_home.py real을 실행한다"
     path = root / "D6/T_base_cam.json"
     data, err = _read_json(path)
     if data is None:
@@ -219,11 +219,15 @@ def m5(root: Path, real: bool) -> dict:
     if _practice_fail(real, data):
         return _result("M5", day, title, "fail", "연습 값입니다 (practice: true). 보정으로 만든 값이 아닙니다.", fix)
     setup = data.get("setup")
-    known = setup in ("eye_to_hand", "eye_in_hand")  # 고정 카메라(앱 보정 화면) 또는 손목 카메라(D6 1_save_home.py real)
+    known = setup in ("eye_to_hand", "eye_in_hand")  # 손목 카메라(D6 1_save_home.py real). eye_to_hand는 예전 고정 카메라 보정 파일
     if not known and data.get("practice") is True:
         return _result("M5", day, title, "warn", "연습 파일이라 실제 장비에서는 카메라 보정을 다시 해야 합니다.", fix)
     if not known:
         return _result("M5", day, title, "fail", "`setup`이 \"eye_to_hand\"도 \"eye_in_hand\"도 아닙니다. 어느 보정으로 만든 파일인지 알 수 없습니다(예전 1_save_home.py가 만든 파일일 수 있습니다).", fix)
+    if real and setup == "eye_in_hand":  # 손-눈 보정 결과가 없으면 이 장비에서 보정한 값인지 알 수 없고 홈 포즈도 다시 저장하지 못한다
+        _, err = _read_json(root / "D6/eye_in_hand.json")
+        if err:
+            return _result("M5", day, title, "fail", f"D6 손-눈 보정 결과 {err}", fix)
     if not (isinstance(data.get("date"), str) and data["date"].strip()):
         return _result("M5", day, title, "fail", "보정 날짜(`date`)가 없습니다.", fix)
     try:
@@ -335,8 +339,8 @@ def m9(root: Path, real: bool) -> dict:
 
 
 def m10(root: Path, real: bool) -> dict:
-    day, title = "D9 보정", "촬영 대기 자세 (home_joints_deg, home_tool_pose)"
-    fix = "로봇을 카메라 시야 밖으로 옮기고 촬영 대기 자세를 저장한다"
+    day, title = "D6", "촬영 대기 자세 (home_joints_deg, home_tool_pose)"
+    fix = "로봇을 사진 찍는 자세에 두고 D6에서 python 1_save_home.py real을 실행한다"
     data, err = _read_json(root / "D6/robot.json")
     if data is None:
         return _result("M10", day, title, "fail", err, fix)

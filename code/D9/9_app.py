@@ -8,7 +8,7 @@
 - 이 컴퓨터(127.0.0.1)에서만 열린다. 화면은 app/ 폴더, API는 /api/ 아래다
 - 로봇은 화면의 「동작」(경로 검사 통과 + 비상정지 확인 + 확인 번호)과 「촬영 대기 자세로 보내기」에서만 움직인다
 - 한 번에 한 요청만 실행한다. 실행 중 다른 요청은 「실행 중」으로 거절한다
-- 학생 파일은 사람이 「저장」을 누를 때만 쓴다: ../D6/T_base_cam.json(보정), ../D6/robot.json의 홈 필드(촬영 대기 자세), place_grid.json(놓을 곳 격자)
+- 학생 파일은 사람이 「저장」을 누를 때만 쓴다: place_grid.json(놓을 곳 격자)
 - 실제 장비 모드는 「동작」 한 번마다 demo_log.csv에 한 줄을 더한다(실습 3 시연 기록). 연습 모드는 demo_log.csv를 건드리지 않는다
 """
 
@@ -16,7 +16,6 @@ import csv
 import importlib.util
 import json
 import math
-import re
 import sys
 import threading
 import time
@@ -32,7 +31,6 @@ from urllib.parse import urlparse
 import cv2
 import numpy as np
 
-import calib
 import pick_engine
 import readiness
 
@@ -45,12 +43,6 @@ BODY_MAX = 64 * 1024
 OBJECT_MM = 3.0  # 연습 장면 지우기: 바닥보다 이만큼 높거나 depth가 빈 픽셀을 물체로 본다
 BUSY = "실행 중입니다. 지금 실행이 끝난 뒤 다시 누르세요."
 NOT_CONFIRMED = "확인이 빠졌습니다. 비상정지 버튼 옆에 사람이 있는지 확인하고 다시 누르세요. 로봇은 움직이지 않았습니다."
-# 연습 보정: 카메라가 작업대 1 m 위에서 아래를 보고, 보드가 플랜지 60 mm 아래에 붙어 있다고 둔 모사 정답
-PRACTICE_T_BASE_CAM = np.array([[1.0, 0, 0, 500.0], [0, -1.0, 0, 0], [0, 0, -1.0, 1000.0], [0, 0, 0, 1.0]])
-PRACTICE_T_FLANGE_BOARD = np.array([[1.0, 0, 0, -40.0], [0, 1.0, 0, -30.0], [0, 0, 1.0, 60.0], [0, 0, 0, 1.0]])
-PRACTICE_K = np.array([[900.0, 0, 640.0], [0, 900.0, 360.0], [0, 0, 1.0]])  # 연습 보드 사진을 그릴 모사 카메라(1280×720)
-PRACTICE_BOARD = {"type": "chessboard", "cols": 9, "rows": 6, "square_mm": 25.0}  # calib_board.json이 없을 때 연습 사진용
-PAIR_NAME = re.compile(r"pair_\d{3,}")
 GRID_MAX = 10  # 격자 한 변의 칸 수 상한(화면 입력 실수로 수천 칸을 계산하지 않게)
 
 
@@ -95,32 +87,6 @@ def erase_target(sample_dir: Path, u: float, v: float) -> int:
     return int(mask.sum())
 
 
-def _pose_rt(t: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
-    return cv2.Rodrigues(np.asarray(t[:3, :3], dtype=float))[0], np.asarray(t[:3, 3], dtype=float)
-
-
-def draw_board_axes(image: np.ndarray, t_cam_board: np.ndarray, k: np.ndarray, square_mm: float) -> np.ndarray:
-    """찾은 보드 자세를 사진에 축으로 그린다(빨강 X, 초록 Y, 파랑 Z). 축이 보드 모서리에 붙어 있으면 자세가 맞다."""
-    rvec, tvec = _pose_rt(t_cam_board)
-    cv2.drawFrameAxes(image, k, np.zeros(5), rvec, tvec, 3 * square_mm, 3)
-    return image
-
-
-def board_photo(t_cam_board: np.ndarray, board: dict, k: np.ndarray = PRACTICE_K) -> np.ndarray:
-    """연습 보정용 모사 사진: 보드를 카메라 기준 자세 t_cam_board로 본 흑백 체스판(회색 바탕 1280×720)."""
-    image = np.full((720, 1280, 3), 90, np.uint8)
-    s, rvec, tvec = float(board["square_mm"]), *_pose_rt(t_cam_board)
-
-    def quad(x0: float, y0: float, x1: float, y1: float) -> np.ndarray:
-        corners = np.array([[x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0]], dtype=float)
-        return cv2.projectPoints(corners, rvec, tvec, k, np.zeros(5))[0].reshape(-1, 2).round().astype(np.int32)
-
-    cv2.fillConvexPoly(image, quad(-1.5 * s, -1.5 * s, (board["cols"] + 0.5) * s, (board["rows"] + 0.5) * s), (255, 255, 255))
-    for i in range(board["cols"] + 1):  # 안쪽 모서리가 cols개면 칸은 cols+1개
-        for j in range(board["rows"] + 1):
-            if (i + j) % 2 == 0:
-                cv2.fillConvexPoly(image, quad((i - 1) * s, (j - 1) * s, i * s, j * s), (0, 0, 0))
-    return draw_board_axes(image, t_cam_board, k, s)
 
 
 def photo_fill(photo: Path, mask: Path) -> str | None:
@@ -180,7 +146,7 @@ def _confirmed(body: dict) -> None:
 
 
 class App:
-    """요청 하나를 처리하는 함수들과 실행 사이에 남는 상태(옮긴 수, 연습 장면 재사용, 보정 결과)."""
+    """요청 하나를 처리하는 함수들과 실행 사이에 남는 상태(옮긴 수, 연습 장면 재사용)."""
 
     def __init__(self, root: Path, real: bool, nooffset: bool = False) -> None:
         self.root, self.real, self.nooffset = Path(root), real, nooffset
@@ -188,7 +154,6 @@ class App:
         self.moved = 0
         self.reuse_scene = False  # 연습: 옮긴 물체를 지운 장면을 다시 검출한다(새로 만들면 물체가 되살아난다)
         self.target_path: Path | None = None
-        self.calib_result: dict | None = None
         self.run_all = _load(self.root / "D8" / "2_run_all.py", "_d9_app_run_all")
         self.log_demo = real  # 실제 장비 실행만 시연 기록에 남긴다. 연습 모드는 demo_log.csv를 쓰지 않는다
         self.demo = datetime.now().strftime("%Y-%m-%d %H:%M")  # 앱을 켠 시각이 시연 하나의 이름이다
@@ -196,10 +161,6 @@ class App:
         self.stage_s: dict[str, float] = {}
 
     # ---------- 경로·파일 ----------
-
-    @property
-    def calib_dir(self) -> Path:
-        return self.root / "D9" / "calib" / ("" if self.real else "practice")
 
     def _robot(self):
         robot_io = pick_engine.load_robot_io(self.root)
@@ -218,7 +179,6 @@ class App:
     def state(self, _body: dict) -> dict:
         return {
             "ok": True, "real": self.real, "busy": self.lock.locked(), "moved": self.moved, "reuse_scene": self.reuse_scene,
-            "calib_pairs": len(calib.load_pairs(self.calib_dir)),
         }
 
     def check(self, _body: dict) -> dict:
@@ -237,7 +197,7 @@ class App:
             return ""
         robot_io, limits = self._robot()
         if limits.home_joints_deg is None:
-            return "촬영 대기 자세가 저장되어 있지 않습니다. 보정 화면에서 「촬영 대기 자세 저장」을 먼저 하세요."
+            return "촬영 대기 자세가 저장되어 있지 않습니다. code/D6에서 python 1_save_home.py real을 먼저 실행하세요."
         _, joints = robot_io.read_now(True, limits)
         diff = max(abs(a - b) for a, b in zip(joints, limits.home_joints_deg))
         if diff <= robot_io.HOME_TOL_DEG:
@@ -338,21 +298,6 @@ class App:
         pick_engine.reset_slots(self.root)
         return {"ok": True, "reason": "놓을 곳 칸을 모두 비웠습니다. 실제 놓을 곳의 물체도 치우세요."}
 
-    def save_home(self, body: dict) -> dict:
-        """지금 자세를 촬영 대기 자세로 ../D6/robot.json에 저장한다. 다른 필드는 그대로 둔다."""
-        if body.get("confirm") is not True:
-            raise Reply("저장 확인이 빠졌습니다. 아무것도 저장하지 않았습니다.")
-        if (_read_json(self.root / "D6" / "T_base_cam.json") or {}).get("setup") == "eye_in_hand":
-            raise Reply("손목 카메라는 T_base_cam.json을 홈 포즈로 계산합니다. 여기서 홈 포즈만 바꾸면 물체 위치가 틀려지므로 저장하지 않았습니다. 로봇을 새 자세에 두고 code/D6에서 python 1_save_home.py real을 실행하세요.")
-        robot_io, limits = self._robot()
-        pose, joints = robot_io.read_now(self.real, limits)
-        path = self.root / "D6" / "robot.json"
-        data = json.loads(path.read_text(encoding="utf-8"))
-        data["home_joints_deg"] = [round(a, 3) for a in joints]
-        data["home_tool_pose"] = [round(a, 2) for a in (pose.x_mm, pose.y_mm, pose.z_mm, *pose.rotation_deg)]
-        path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
-        return {"ok": True, "reason": "촬영 대기 자세를 robot.json에 저장했습니다.", "joints_deg": data["home_joints_deg"], "tool_pose": data["home_tool_pose"]}
-
     # ---------- 장비 테스트 (사람이 누를 때만) ----------
 
     def test_robot(self, _body: dict) -> dict:
@@ -383,117 +328,6 @@ class App:
                 gripper.disconnect()
             robot.close()
         return {"ok": True, "reason": "그리퍼를 열고 닫고 다시 열었습니다. 완료 신호(DI)는 아직 읽지 않습니다 — 눈으로 확인하세요."}
-
-    # ---------- 보정 (eye-to-hand) ----------
-
-    def calib_status(self, _body: dict) -> dict:
-        pairs = calib.load_pairs(self.calib_dir)
-        try:
-            board, board_error = calib.load_board(self.root / "D9" / "calib_board.json"), ""
-        except ValueError as e:
-            board, board_error = None, str(e)
-        return {
-            "ok": True, "practice": not self.real, "board": board, "board_error": board_error, "pairs": [p["name"] for p in pairs],
-            "min_pairs": calib.MIN_PAIRS, "warnings": calib.rotation_warnings(pairs) if len(pairs) > 1 else [],
-            "saved": _read_json(self.root / "D6" / "T_base_cam.json"),
-        }
-
-    def calib_board(self, body: dict) -> dict:
-        board = {"type": "chessboard", "cols": body.get("cols"), "rows": body.get("rows"), "square_mm": body.get("square_mm")}
-        path = self.root / "D9" / "calib_board.json"
-        tmp = path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(board, indent=2), encoding="utf-8")
-        try:
-            calib.load_board(tmp)
-        except ValueError as e:
-            tmp.unlink()
-            raise Reply(str(e).replace(tmp.name, "보드 값")) from None
-        tmp.replace(path)
-        return {"ok": True, "reason": "보드 값을 저장했습니다.", "board": board}
-
-    def _practice_pair(self) -> tuple[list[float], np.ndarray, np.ndarray]:
-        """모사 자세 한 쌍과 그 자세로 그린 보드 사진. 번호는 지금까지 찍은 수 + 뺀 수라 뺀 쌍이 다시 나오지 않는다."""
-        k = len(calib.load_pairs(self.calib_dir)) + len(list((self.calib_dir / "removed").glob("*pair_*.json")))
-        pair = calib.synthetic_pairs(PRACTICE_T_BASE_CAM, PRACTICE_T_FLANGE_BOARD, k + 1, noise_mm=0.5, noise_deg=0.2, seed=0)[k]
-        try:
-            board = calib.load_board(self.root / "D9" / "calib_board.json")
-        except ValueError:
-            board = PRACTICE_BOARD
-        return pair["flange_pose"], pair["T_cam_board"], board_photo(pair["T_cam_board"], board)
-
-    def _real_pair(self) -> tuple[list[float], np.ndarray, np.ndarray]:
-        """카메라로 한 장 찍어 보드를 찾고, 로봇 브리지에서 플랜지 자세를 읽는다. 로봇은 움직이지 않는다."""
-        board = calib.load_board(self.root / "D9" / "calib_board.json")
-        k = _read_json(self.root / "D6" / "intrinsics.json") or {}
-        if not all(isinstance(k.get(key), (int, float)) for key in ("fx", "fy", "cx", "cy")):
-            raise Reply("D6/intrinsics.json의 fx, fy, cx, cy가 없습니다. D6 실습 1 `1_save_intrinsics.py`를 먼저 하세요.")
-        shot = self.test_camera({})
-        if not shot["ok"]:
-            raise Reply(f"촬영 실패: {shot['reason']}")
-        color = cv2.imread(str(self.root / "D5" / "captures" / "scene_color.png"))
-        matrix = np.array([[k["fx"], 0, k["cx"]], [0, k["fy"], k["cy"]], [0, 0, 1.0]])
-        t_cam_board = calib.find_board(cv2.cvtColor(color, cv2.COLOR_BGR2GRAY), board, matrix)
-        if t_cam_board is None:
-            raise Reply("보드 못 찾음: 사진에서 보드를 찾지 못해 이 자세는 저장하지 않았습니다. 보드가 사진 안에 다 들어오고 반사가 없게 자세를 바꾸세요.")
-        draw_board_axes(color, t_cam_board, matrix, board["square_mm"])
-        robot_io, limits = self._robot()
-        robot = robot_io.connect(True, limits)
-        try:
-            flange = robot.flange_pose()
-        finally:
-            robot.close()
-        return [flange.x_mm, flange.y_mm, flange.z_mm, *flange.rotation_deg], t_cam_board, color
-
-    def calib_shot(self, _body: dict) -> dict:
-        flange, t_cam_board, image = self._real_pair() if self.real else self._practice_pair()
-        name = calib.save_pair(flange, t_cam_board, image, self.calib_dir)
-        self.calib_result = None
-        pairs = calib.load_pairs(self.calib_dir)
-        return {"ok": True, "reason": f"{name}을 저장했습니다. 지금 {len(pairs)}쌍입니다.", "pairs": [p["name"] for p in pairs], "warnings": calib.rotation_warnings(pairs)}
-
-    def calib_remove(self, body: dict) -> dict:
-        """쌍 하나를 calib/removed/로 옮긴다(지우지 않는다). 흩어짐이 큰 쌍을 빼고 다시 계산할 때."""
-        name = body.get("name")
-        if not (isinstance(name, str) and PAIR_NAME.fullmatch(name) and (self.calib_dir / f"{name}.json").exists()):
-            raise Reply("뺄 쌍 이름이 없습니다. 화면을 새로 고친 뒤 다시 누르세요.")
-        removed = self.calib_dir / "removed"
-        removed.mkdir(exist_ok=True)
-        for path in self.calib_dir.glob(f"{name}.*"):
-            path.replace(removed / f"{datetime.now():%Y%m%d_%H%M%S}_{path.name}")
-        self.calib_result = None
-        pairs = calib.load_pairs(self.calib_dir)
-        return {"ok": True, "reason": f"{name}을 뺐습니다(calib/removed/에 남김). 「계산」을 다시 누르세요.", "pairs": [p["name"] for p in pairs], "warnings": calib.rotation_warnings(pairs)}
-
-    def calib_solve(self, _body: dict) -> dict:
-        pairs = calib.load_pairs(self.calib_dir)
-        try:
-            self.calib_result = {**calib.solve(pairs), "n": len(pairs)}
-        except ValueError as e:
-            raise Reply(str(e)) from None
-        r = self.calib_result
-        return {
-            "ok": True, "err_mm": round(r["err_mm"], 2), "err_deg": round(r["err_deg"], 2), "n": r["n"],
-            "per_pair": [{**q, "mm": round(q["mm"], 2), "deg": round(q["deg"], 2)} for q in r["per_pair"]],
-            "T_base_cam": np.round(r["T_base_cam"], 3).tolist(), "warnings": calib.rotation_warnings(pairs),
-        }
-
-    def calib_save(self, body: dict) -> dict:
-        if not self.real:
-            raise Reply("연습 모드의 보정은 모사 자세라 저장하지 않습니다. 실제 장비 모드(python 9_app.py real)에서 보정하세요.")
-        if self.calib_result is None:
-            raise Reply("「계산」을 먼저 누르세요. 저장하지 않았습니다.")
-        if body.get("confirm") is not True:
-            raise Reply("저장 확인이 빠졌습니다. 아무것도 저장하지 않았습니다.")
-        path = calib.save_result(self.calib_result, self.root / "D6", self.calib_result["n"])
-        return {"ok": True, "reason": f"{path.name}을 저장했습니다. 이전 파일은 날짜를 붙여 남겼습니다."}
-
-    def calib_clear(self, _body: dict) -> dict:
-        """찍은 쌍을 지우지 않고 calib_old_<날짜시각> 폴더로 옮긴다."""
-        folder = self.calib_dir
-        if folder.exists() and any(folder.glob("pair_*.json")):
-            folder.rename(folder.with_name(f"{folder.name or 'calib'}_old_{datetime.now():%Y%m%d_%H%M%S}"))
-        self.calib_result = None
-        return {"ok": True, "reason": "찍은 쌍을 옆 폴더로 옮겼습니다. 처음부터 다시 찍으세요.", "pairs": []}
 
     # ---------- 놓을 곳 격자 ----------
 
@@ -591,8 +425,6 @@ class App:
     # ---------- 그림 ----------
 
     def image_path(self, name: str) -> Path | None:
-        if PAIR_NAME.fullmatch(name):
-            return self.calib_dir / f"{name}.png"
         sample = "" if self.real else "sample"
         folder = self.root / "D5" / "captures" / sample
         files = {"target": folder / "target.png", "scene": folder / "scene_color.png", "mask": folder / "target_mask.png"}
@@ -600,15 +432,13 @@ class App:
 
 
 GET_ROUTES = {
-    "/api/state": App.state, "/api/readiness": App.check, "/api/progress": App.progress, "/api/calib": App.calib_status, "/api/grid": App.grid_status,
+    "/api/state": App.state, "/api/readiness": App.check, "/api/progress": App.progress, "/api/grid": App.grid_status,
     "/api/twin": App.twin, "/api/twin/robot": App.twin_robot,
 }
 POST_ROUTES = {
-    "/api/prepare": App.prepare, "/api/execute": App.execute, "/api/home/go": App.go_home, "/api/home/save": App.save_home,
+    "/api/prepare": App.prepare, "/api/execute": App.execute, "/api/home/go": App.go_home,
     "/api/slots/reset": App.reset_slots, "/api/test/robot": App.test_robot, "/api/test/camera": App.test_camera,
-    "/api/test/gripper": App.test_gripper, "/api/calib/board": App.calib_board, "/api/calib/shot": App.calib_shot,
-    "/api/calib/solve": App.calib_solve, "/api/calib/save": App.calib_save, "/api/calib/clear": App.calib_clear,
-    "/api/calib/remove": App.calib_remove, "/api/grid/save": App.grid_save,
+    "/api/test/gripper": App.test_gripper, "/api/grid/save": App.grid_save,
 }
 
 

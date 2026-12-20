@@ -1164,7 +1164,7 @@ R = np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1]])
 | NameError: name '____' is not defined | 빈칸을 아직 채우지 않았다. 카메라 좌표 뒤에 나면 빈칸 2 |
 | ../D5/target.json이 없습니다 | D5 2_pick_target.py를 먼저 실행한다. 연습이면 `python 2_to_base.py sample`로 실행하고, D5에서 `python 2_pick_target.py sample`을 먼저 실행한다 |
 | intrinsics.json이 없습니다 | 0_make_sample.py 또는 1_save_intrinsics.py를 실행한다 |
-| T_base_cam.json이 없습니다 | 연습이면 `python 0_make_sample.py`를 실행한다. 실제 장비면 `eye_in_hand.json`을 `code/D6`에 두고 `python 1_save_home.py real`로 만든다(고정 카메라면 D9 앱 「카메라 보정」 탭으로 만든다) |
+| T_base_cam.json이 없습니다 | 연습이면 `python 0_make_sample.py`를 실행한다. 실제 장비면 `eye_in_hand.json`을 `code/D6`에 두고 `python 1_save_home.py real`로 만든다 |
 | T_base_cam.json은 손목 카메라로 만든 파일인데 code/D6에 eye_in_hand.json이 없습니다 | 홈 포즈만 바뀌고 옛 행렬이 남는 것을 막으려고 멈춘다. `eye_in_hand.json`을 `code/D6`에 두고 `python 1_save_home.py real`을 다시 실행한다. 카메라를 고정했으면 `T_base_cam.json`을 지우고 카메라 보정으로 새로 만든다 |
 | base_target.json을(또는 offset.json을) 지우지 못했습니다 / captures/move_log.csv의 이름을 바꾸지 못했습니다 | `1_save_home.py real`은 새 `T_base_cam.json`을 저장하기 전에 옛 `base_target.json`과 `offset.json`을 지우고, 옛 이동 기록 `captures/move_log.csv`를 `move_log_old_날짜_시각.csv`로 옮긴다. 이 파일을 연 프로그램(엑셀 등)을 닫고 다시 실행한다. 홈 포즈와 `T_base_cam.json`은 바뀌지 않았다 |
 | 끝단이 수직에서 … 기울어 있습니다 | 손목 카메라의 홈 포즈는 끝단이 수직이어야 한다(2° 안). 강사가 펜던트로 자세를 rx 180, ry 0으로 맞춘 뒤 다시 실행한다 |
