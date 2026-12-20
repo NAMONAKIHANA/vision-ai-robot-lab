@@ -12,12 +12,12 @@
   턱이 닫히는 길에서 옆 물체에 먼저 닿거나 다 닫아도 물체에 닿지 않는 턱이 있어도 멈춘다.
   검사할 때마다 위에서 본 그림을 captures/grasp_check.png에 남긴다
 - 이동 중 멈추면 DO를 바꾸지 않는다. 그리퍼가 있으면 공중에서 물체를 떨어뜨리기 때문이다
-- D6 offset.json이 있으면 물체 X, Y에 더해 보정한다(D7 apply_offset). 적용 전·후 값을 화면에 내고 로그에 남긴다
+- D6 offset.json이 있으면 물체 X, Y에 더해 보정한다(D7 apply_offset). 적용 전·후 값을 화면에 내고 로그에 남긴다. 없으면 연습은 보정 없이 가고 실제 장비(real)은 멈춘다
 - place.json에 by_class가 있으면 물체 클래스 이름으로 놓을 곳을 고른다(D7 choose_place). 이름이 by_class에 없으면 단일 자리를 쓰고 경고한다
 - 실행마다 captures/pick_place_log.csv에 한 줄을 더한다: 물체·놓을 곳 자리, 보정 전 자리와 오프셋, 놓은 자리 이름, 예상 시간, DO를 켜고 끈 경유점 번호, 완주 여부
 - 실제 장비(real)에서는 프로그램이 직접 재서 같은 줄에 남긴다: 1번 구간, 이동 2~6번, DO 켜진 시간, 홈 복귀 시간(실측). 표의 예상은 거리 ÷ 속도라서 가감속과 홈 복귀, 1번 구간이 빠져 있다
 - 연습 그리퍼는 DO를 바꾼 뒤 FAKE_CLOSE_S(gripper_io.py)보다 짧게 기다리면 경고한다. 로그의 wait_ok 열에 남는다
-필요: ../D7/2_move_path.py(빈칸 채운 것), ../D7/place.json, ../D6/robot_io.py, ../D6/robot.json, ../D6/base_target.json, 있으면 ../D6/offset.json
+필요: ../D7/2_move_path.py(빈칸 채운 것), ../D7/place.json, ../D6/robot_io.py, ../D6/robot.json, ../D6/base_target.json, ../D6/offset.json(연습은 없어도 된다)
       real이면 ../D5/target.json과 그 안의 장면 depth·마스크, ../D6/intrinsics.json, ../D6/T_base_cam.json
 """
 
@@ -125,8 +125,10 @@ def wait_settled(gripper: gripper_io.Gripper) -> bool:
 
 
 def read_offset(real: bool) -> dict | None:
-    """D6가 잰 평균 오차 offset.json. 없으면 None(보정하지 않는다). 실제 장비 실행에 연습 offset은 쓰지 않는다."""
+    """D6가 잰 평균 오차 offset.json. 없으면 연습은 None(보정하지 않는다), 실제 장비는 멈춘다. 실제 장비 실행에 연습 offset은 쓰지 않는다."""
     if not OFFSET_PATH.exists():
+        if real:  # D6 1_save_home.py real이 T_base_cam.json을 새로 저장하면 옛 offset.json을 지운다. 보정이 빠진 채 집지 않게 멈춘다
+            raise SystemExit("../D6/offset.json이 없습니다. D6 실습 4의 5회 측정과 python 5_make_offset.py로 만든 뒤 다시 실행하세요.")
         print("오프셋: ../D6/offset.json이 없어 보정하지 않는다")
         return None
     offset = move_path.read_json(OFFSET_PATH, "D6에서 오프셋을 다시 만드세요.")

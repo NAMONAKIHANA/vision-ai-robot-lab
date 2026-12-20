@@ -254,12 +254,14 @@ def m6(root: Path, real: bool) -> dict:
 
 def m7(root: Path, real: bool) -> dict:
     day, title = "D6", "위치 보정 offset.json"
-    fix = "보정 없이 진행합니다. D6 실습 5 `5_make_offset.py`"
+    fix = "D6 실습 4의 5회 측정 뒤 실습 5 `5_make_offset.py`"
     data, err = _read_json(root / "D6/offset.json")
     if data is None:
         if (root / "D6/offset.json").exists():
             return _result("M7", day, title, "fail", err, fix)
-        return _result("M7", day, title, "warn", "offset.json이 없습니다. 보정 없이 진행합니다.", fix)
+        if real:  # pick_engine이 실제 장비에서는 offset.json 없이 계획을 만들지 않는다
+            return _result("M7", day, title, "fail", "offset.json이 없습니다. 실제 장비는 보정값 없이 움직이지 않습니다.", fix)
+        return _result("M7", day, title, "warn", "offset.json이 없습니다. 연습은 보정 없이 진행합니다.", fix)
     if _practice_fail(real, data):
         return _result("M7", day, title, "fail", "연습 값입니다 (practice: true).", fix)
     if not (_is_num(data.get("dx_mm")) and _is_num(data.get("dy_mm"))):

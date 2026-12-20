@@ -123,7 +123,7 @@ python 9_app.py real     # 실제 장비 모드: 카메라·HCR-3A·그리퍼. �
 | M4 | D6 `intrinsics.json`, `2_to_base.py` 빈칸 | D6 실습 1 `1_save_intrinsics.py`, 실습 2 빈칸 |
 | M5 | D6 `T_base_cam.json` (고정 카메라의 eye-to-hand 보정, 또는 손목 카메라의 eye-in-hand: D6 `1_save_home.py real`이 만든 파일) | 아래 「처음 한 번」 2\~5 |
 | M6 | D6 `robot.json` | 강사에게 `robot.json`을 받는다 |
-| M7 | D6 `offset.json` (없으면 경고) | 보정 없이 진행한다. 만들려면 D6 실습 5 `5_make_offset.py` |
+| M7 | D6 `offset.json` (없으면 실제 장비 모드는 실패, 연습은 경고) | D6 실습 4의 5회 측정 뒤 실습 5 `5_make_offset.py` |
 | M8 | D7 `place.json` | D7 실습 1 `1_save_place.py` |
 | M9 | D8 `gripper_io.py`의 `OPEN_DO`, `CLOSE_DO`, `GRIP_WAIT_S` | D8 실습 3: 강사가 알려 준 열기와 닫기 DO 번호 두 개를 넣는다. 실제 장비 모드는 `GRIP_WAIT_S`가 `JEGK_MOVE_S`(1.3 s)보다 짧으면 실패 |
 | M10 | 촬영 대기 자세 (`robot.json`의 `home_joints_deg`, `home_tool_pose`) | 아래 「처음 한 번」 1 |
