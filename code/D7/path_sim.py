@@ -107,6 +107,8 @@ def segments(view, robot_io, robot, real: bool, limits, path: list[tuple]):
     곧게 가지 못하는 구간이 있으면 그 구간까지만 돌려주고 경고를 출력한다."""
     names, tips, from_home = straight_parts(robot_io, robot, limits, path)
     preview = view.Preview(real)
+    if not real and limits.home_joints_deg is not None:
+        preview.joints = np.asarray(limits.home_joints_deg, dtype=float)  # sim도 저장한 홈 관절값에 가까운 팔 모양으로 그린다(실제 로봇과 같은 쪽으로 굽은 답)
     found = preview.plan_paths(robot, [robot_io.to_flange(limits, pose) for pose in tips])  # 로봇에는 플랜지 자세를 보낸다(move_to와 같다)
     if found is None:
         return None

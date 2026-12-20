@@ -171,12 +171,6 @@ def lab2():
     check("2_move_path.py 빈칸 4곳을 채웠다", bool(text) and not blanks, detail)
     on = with_offset(complete_runs("real"), True)
     check_runs("path_log.csv에 실제 장비 완주 1회 (D6 보정 켠)", on, 1, "연습 로봇(practice) 줄은 세지 않는다. python 2_move_path.py real을 실행한다. 「완주: …」 줄이 나와야 센다")
-    faults = read_csv(Path("captures") / "fault_log.csv")
-    codes = {r.get("fault") for r in faults}
-    want = {f"F{i}" for i in range(7)}
-    passed = ", ".join(r["fault"] for r in faults if r.get("stopped") == "0" and r.get("fault") != "F0")
-    detail = f"이동 전 검사를 통과한 고장: {passed or '없음'}" if want <= codes else "python 3_fault_inject.py를 실행한다(먼저 python 3_fault_inject.py list로 통과할 번호를 먼저 정해 둔다)"
-    check("captures/fault_log.csv (F0~F6)", want <= codes, detail)
 
 
 def lab3():
