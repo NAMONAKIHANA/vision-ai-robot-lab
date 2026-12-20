@@ -142,7 +142,6 @@ def gripper_shape(root: Path | None, real: bool, limits) -> tuple[dict | None, s
         "tip": np.linalg.inv(to_flange).round(3).tolist(), "length_mm": limits.tool_offset_mm, "jaw_offset_deg": float(offset),
         "open_mm": sizes[0], "closed_mm": sizes[1], "thick_mm": sizes[2], "width_mm": sizes[3],
         "jaw_length_mm": min(jaw.JAW_LENGTH_MM or JAW_DRAW_LENGTH_MM, limits.tool_offset_mm),
-        "close_at": GRIP_AT, "open_at": RELEASE_AT,  # 경로 재생 때 턱을 닫고 여는 경유점 번호
     }, ""
 
 

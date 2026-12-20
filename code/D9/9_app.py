@@ -550,6 +550,7 @@ class App:
             "home": None if h is None else [h.x_mm, h.y_mm, h.z_mm, *h.rotation_deg], "home_joints": home_joints, "path_joints": path_joints,
             "camera": camera, "photo": photo, "gripper": gripper, "objects": objects, "base_target": _read_json(self.root / "D6" / "base_target.json"),
             "path": path, "slot": pick_engine._latest.get("slot"), "grid": self.grid_status({}), "notes": notes,
+            "grip_at": pick_engine.GRIP_AT, "release_at": pick_engine.RELEASE_AT,  # 경로 재생 때 집고 놓는 경유점 번호
         }
 
     def _twin_joints(self, limits, poses: list, notes: list[str]) -> tuple[list | None, list]:

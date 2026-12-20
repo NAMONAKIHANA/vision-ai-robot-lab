@@ -28,6 +28,9 @@ let world = new THREE.Group();
 let tool = null;  // 손가락 끝(그리퍼가 없으면 툴 끝) 표시. 「로봇 자세 읽기」·「경로 재생」이 옮긴다
 let gripper = null;  // { group, tip, arms, shape }: 플랜지에 붙어 움직이는 그리퍼, 플랜지에서 본 손가락 끝 좌표계, 턱 세 개의 부품, /api/twin의 gripper
 let wristCam = null;  // { body, text, local }: 손목 카메라. 6번 축 앞 링크에 붙어 로봇과 함께 움직인다
+let held = null;  // { box, text, at, yaw, up }: 목표 상자와 글자 판, 찍힌 자리. 「경로 재생」이 손가락 끝에 붙여 옮긴다
+const tipFrame = new THREE.Matrix4();  // 지금 손가락 끝(그리퍼가 없으면 플랜지) 좌표계
+const scratch = new THREE.Matrix4();
 let photo = null;  // 작업대에 펼쳐 그린 사진
 let seen = [];  // 찍힌 범위의 네 귀퉁이. 보는 자리를 잡을 때 쓴다
 let data = null;
@@ -197,6 +200,7 @@ function setJoints(q, what) {
     wristCam.body.matrixWorldNeedsUpdate = true;
     wristCam.text.position.setFromMatrixPosition(wristCam.body.matrix).z += 80;
   }
+  tipFrame.copy(end);
   const p = new THREE.Vector3().setFromMatrixPosition(end);
   placeTool([p.x, p.y, p.z], what);
 }
@@ -218,37 +222,65 @@ function placeTool(pose, what) {
   tool.userData.what = what;
 }
 
-/** 촬영 대기 자세 → 경유점 1~6 → 촬영 대기 자세를 관절값을 고르게 바꿔 가며 보여 준다. 화면 속 로봇만 움직인다.
- * 그리퍼는 실제 동작과 같은 경유점(close_at, open_at)에 멈춰서 닫고 연다. 닫는 자리는 화면 속 목표 상자의 한 변에 닿는 곳이고,
- * 목표가 없으면 다 닫은 원이다. 실제 턱이 멈추는 자리와 다를 수 있다. */
-function play() {
-  if (playing || !model || !data.home_joints || !data.path_joints.length) return;
+/** 목표 상자를 찍힌 자리로 되돌린다. */
+function resetHeld() {
+  if (!held) return;
+  held.box.position.copy(held.at);
+  held.box.rotation.set(0, 0, held.yaw);
+  held.text.position.copy(held.at).z += held.up;
+}
+
+/** 「경로 재생」의 화면마다 [관절값, 이름, 턱 안쪽 면의 반지름 mm, 목표 상자를 붙여 옮기는가].
+ * 그리퍼는 실제 동작과 같은 경유점(grip_at, release_at)에 멈춰서 닫고 연다. 닫는 자리는 화면 속 목표 상자의 짧은 변에 닿는 곳이고,
+ * 목표가 없으면 다 닫은 원이다. 실제 턱이 멈추는 자리와 다를 수 있다. 목표 상자는 다 닫은 뒤부터 열기 시작할 때까지 붙어 간다. */
+function playFrames(open) {
   const stops = [data.home_joints, ...data.path_joints, data.home_joints];
   const names = ["촬영 대기 자세", ...data.path.slice(0, data.path_joints.length).map((p, i) => `${i + 1} ${p.name}`), "촬영 대기 자세"];
-  const g = gripper && gripper.shape, open = g ? g.open_mm / 2 : 0, target = data.objects.find((o) => o.target);
-  const shut = g ? Math.min(open, Math.max(g.closed_mm / 2, target ? target.size_mm / 2 : 0)) : 0;
+  const g = gripper && gripper.shape, target = data.objects.find((o) => o.target);
+  const shut = g ? Math.min(open, Math.max(g.closed_mm / 2, target ? target.size_mm * 0.35 : 0)) : 0;  // 상자의 짧은 변은 size_mm × 0.7 (addObjects)
   const frames = [];
-  let r = open;
+  let r = open, hold = false;
   for (let s = 1; s < stops.length; s += 1) {
     const a = stops[s - 1], b = stops[s];
     const count = Math.max(12, Math.ceil(Math.max(...a.map((v, i) => Math.abs(b[i] - v))) / 1.5));
-    for (let k = 1; k <= count; k += 1) frames.push([a.map((v, i) => v + ((b[i] - v) * k) / count), names[s], r]);
-    const to = !g ? r : s === g.close_at ? shut : s === g.open_at ? open : r;  // stops[s]는 경유점 s번이다
+    for (let k = 1; k <= count; k += 1) frames.push([a.map((v, i) => v + ((b[i] - v) * k) / count), names[s], r, hold]);
+    const to = !g ? r : s === data.grip_at ? shut : s === data.release_at ? open : r;  // stops[s]는 경유점 s번이다
     const name = to === r ? names[s] : `${names[s]} · 그리퍼 ${to < r ? "닫기" : "열기"}`;
-    if (to !== r) for (let k = 1; k <= JAW_FRAMES; k += 1) frames.push([b, name, r + ((to - r) * k) / JAW_FRAMES]);
+    if (s === data.release_at) hold = false;
+    if (to !== r) for (let k = 1; k <= JAW_FRAMES; k += 1) frames.push([b, name, r + ((to - r) * k) / JAW_FRAMES, hold]);
+    if (s === data.grip_at) hold = Boolean(held);
     r = to;
-    for (let k = 0; k < 15; k += 1) frames.push([b, name, r]);  // 경유점에서 잠깐 멈춘다
+    for (let k = 0; k < 15; k += 1) frames.push([b, name, r, hold]);  // 경유점에서 잠깐 멈춘다
   }
+  return frames;
+}
+
+/** 촬영 대기 자세 → 경유점 1~6 → 촬영 대기 자세를 관절값을 고르게 바꿔 가며 보여 준다. 화면 속 로봇, 그리퍼, 목표 상자만 움직인다.
+ * 끝나면 목표 상자는 놓은 자리에 남고, 「다시 그리기」나 다음 재생이 찍힌 자리로 되돌린다. */
+function play() {
+  if (playing || !model || !data.home_joints || !data.path_joints.length) return;
+  const open = gripper ? gripper.shape.open_mm / 2 : 0, frames = playFrames(open);
+  resetHeld();
   playing = true;
   document.getElementById("twin-play").disabled = true;
-  let n = 0;
+  let n = 0, rel = null;  // rel: 집은 순간 손가락 끝에서 본 목표 상자
   const step = () => {
-    setJoints(frames[n][0], frames[n][1]);
-    if (gripper) setJaws(frames[n][2]);
+    const [q, name, r, hold] = frames[n];
+    setJoints(q, name);
+    if (gripper) setJaws(r);
+    if (hold) {
+      if (!rel) {
+        held.box.updateMatrix();
+        rel = tipFrame.clone().invert().multiply(held.box.matrix);
+      }
+      scratch.multiplyMatrices(tipFrame, rel).decompose(held.box.position, held.box.quaternion, held.box.scale);
+      held.text.position.copy(held.box.position).z += held.up;
+    }
     render();
     n += 1;
     if (n < frames.length) return requestAnimationFrame(step);
     if (gripper) setJaws(open);  // 닿지 않는 경유점 때문에 여는 자리 전에 끝나도 벌린 채로 돌아온다
+    if (hold) resetHeld();  // 놓기 전에 끝났으면 찍힌 자리로
     render();
     playing = false;
     document.getElementById("twin-play").disabled = false;
@@ -314,13 +346,16 @@ function addPhoto(name, hit) {
 }
 
 function addObjects(objects, z0) {
+  held = null;
   objects.forEach((o) => {
     const h = Math.max(5, o.z_top_mm - z0);
     const color = o.target ? COLORS.target : COLORS.other;
     const m = new THREE.Mesh(new THREE.BoxGeometry(o.size_mm * 1.4, o.size_mm * 0.7, h), mat(color, { transparent: !o.target, opacity: o.target ? 1 : 0.8 }));
     m.position.set(o.x_mm, o.y_mm, z0 + h / 2);
     m.rotation.z = (o.yaw_deg * Math.PI) / 180;
-    world.add(m, label(o.target ? `목표 · ${o.class} ${o.score.toFixed(2)}` : o.class, new THREE.Vector3(o.x_mm, o.y_mm, o.z_top_mm + 25), color, o.target ? 19 : 13));
+    const text = label(o.target ? `목표 · ${o.class} ${o.score.toFixed(2)}` : o.class, new THREE.Vector3(o.x_mm, o.y_mm, z0 + h + 25), color, o.target ? 19 : 13);
+    world.add(m, text);
+    if (o.target) held = { box: m, text, at: m.position.clone(), yaw: m.rotation.z, up: h / 2 + 25 };
   });
 }
 
@@ -376,7 +411,7 @@ function writeLegend(d) {
   const target = d.objects.find((o) => o.target), g = gripper && d.gripper;
   const rows = [
     [gripper ? "로봇 손가락 끝" : "로봇 툴 끝", tool.visible ? `${fmt([tool.position.x, tool.position.y, tool.position.z])} mm (${tool.userData.what})` : "촬영 대기 자세가 저장되어 있지 않습니다"],
-    ["그리퍼", g ? `길이 ${g.length_mm} mm(플랜지 면 → 손가락 끝) · 첫 턱 방향 ${g.jaw_offset_deg}°(도구 X축에서) · 턱 안쪽 원 ${g.open_mm} mm(벌림), ${g.closed_mm} mm(닫음) · 경로 재생 때 ${g.close_at}번에서 닫고 ${g.open_at}번에서 엽니다` : "그리지 않았습니다"],
+    ["그리퍼", g ? `길이 ${g.length_mm} mm(플랜지 면 → 손가락 끝) · 첫 턱 방향 ${g.jaw_offset_deg}°(도구 X축에서) · 턱 안쪽 원 ${g.open_mm} mm(벌림), ${g.closed_mm} mm(닫음) · 경로 재생 때 ${d.grip_at}번에서 닫고 ${d.release_at}번에서 엽니다` : "그리지 않았습니다"],
     ["카메라", d.camera ? `${fmt(d.camera.position)} mm · 보는 방향 ${fmt(d.camera.look)} · ${d.camera.on_wrist ? "손목 카메라(촬영 대기 자세의 자리. 경로 재생 때 로봇과 함께 움직입니다)" : "고정 카메라"}` : "T_base_cam.json을 읽지 못했습니다"],
     ["찍힌 범위", photo ? "찍은 사진을 작업대 높이에 펼쳤습니다. 높이가 있는 물체는 사진에서 바깥쪽으로 밀려 보입니다" : "사진이 없거나 카메라가 아래를 보지 않아 테두리만 그렸습니다"],
     ["물체", `${d.objects.length}개${target ? ` · 목표 ${target.class} (${fmt([target.x_mm, target.y_mm, target.z_top_mm])}) mm` : ""}`],
