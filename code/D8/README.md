@@ -2,7 +2,7 @@
 
 > 오늘 먼저: 카메라는 로봇 손목에 달려 있다(eye-in-hand). 카메라를 작업대 위에 고정한 뒤(eye-to-hand)에는 [카메라 설치 방식에 따라 다른 것](#카메라-설치-방식에-따라-다른-것)의 오른쪽 열을 따른다.
 
-`1_pick_place.py`에서 D7 경로의 2번에서 DO(디지털 출력, 로봇 컨트롤러가 켜고 끄는 신호)를 켜고 5번에서 끄는 코드를 읽고 실행한다. 경로는 D7처럼 홈 포즈에서 출발해 6번 뒤 홈 포즈로 돌아온다. 그다음 촬영 → 검출 → 좌표변환 → 모션+DO를 `2_run_all.py` 하나로 실행한다. `2_run_all.py`는 이 네 단계를 1\~4번으로 부른다. 여기서 1\~4는 프로그램이 도는 순서다. 날 제목의 1단계(검출)\~4단계(그리퍼)와 번호가 다르다. 실제 로봇에는 전동 그리퍼 JEGK가 달려 있다(아래 「0. 준비」의 「그리퍼 JEGK와 DO 신호」). `GRIP_DEPTH_MM`이 비어 있으면 D7처럼 물체 윗면 위 `DOWN_MM`에서 여닫아 물체를 옮기지 않고, 숫자를 넣으면 윗면 아래로 내려가 집어 옮긴다. 실습 1부터 실제 장비 실행은 깊이를 넣고 한다(「0. 준비」의 「집는 깊이」). 이 문서의 완주 = 4단계 프로그램이 모두 끝남. 펜던트는 로봇을 조작하는, 손에 드는 단말이고, DO가 켜졌는지는 그 I/O 화면에서 본다. 브리지 스크립트는 펜던트에서 돌려 두는, 노트북과 로봇을 이어 주는 프로그램이다.
+`1_pick_place.py`에서 D7 경로의 2번에서 DO(디지털 출력, 로봇 컨트롤러가 켜고 끄는 신호)를 켜고 5번에서 끄는 코드를 읽고 실행한다. 경로는 D7처럼 홈 포즈에서 출발해 6번 뒤 홈 포즈로 돌아온다. 그다음 촬영, 검출, 좌표변환, 모션+DO를 `2_run_all.py` 하나로 실행한다. `2_run_all.py`는 이 네 단계를 1\~4번으로 부른다. 여기서 1\~4는 프로그램이 도는 순서다. 날 제목의 1단계(검출)\~4단계(그리퍼)와 번호가 다르다. 실제 로봇에는 전동 그리퍼 JEGK가 달려 있다(아래 「0. 준비」의 「그리퍼 JEGK와 DO 신호」). `GRIP_DEPTH_MM`이 비어 있으면 D7처럼 물체 윗면 위 `DOWN_MM`에서 여닫아 물체를 옮기지 않고, 숫자를 넣으면 윗면 아래로 내려가 집어 옮긴다. 실습 1부터 실제 장비 실행은 깊이를 넣고 한다(「0. 준비」의 「집는 깊이」). 이 문서의 완주는 4단계 프로그램이 모두 끝난 것이다. 펜던트는 로봇을 조작하는, 손에 드는 단말이고, DO가 켜졌는지는 그 I/O 화면에서 본다. 브리지 스크립트는 펜던트에서 돌려 두는, 노트북과 로봇을 이어 주는 프로그램이다.
 
 D9 실제 장비 시연은 앱 `python 9_app.py real`로 한다. D9에는 연습 시연이 없다.
 
@@ -20,7 +20,7 @@ D9 실제 장비 시연은 앱 `python 9_app.py real`로 한다. D9에는 연습
 | 「로봇이 홈 포즈가 아니었습니다」로 멈췄을 때 | 그 사진은 다른 카메라 위치에서 찍힌 것이다. `2_run_all.py real`을 처음부터 다시 실행한다 | 팔이 사진에 찍혔을 수 있다. `2_run_all.py real`을 처음부터 다시 실행한다 |
 | 홈 포즈를 다시 저장했을 때 | `T_base_cam.json`도 새로 만들어진다. `2_run_all.py real`을 처음부터 다시 실행한다 | `T_base_cam.json`은 그대로다. 새 자세에서 팔이 화면에 안 들어오는지 확인한다 |
 
-- 카메라 보정은 두 방식 모두 필요하다. 손목 카메라의 보정(카메라 → 플랜지)은 카메라를 다시 단 뒤 조가 `../D6/0_handeye.py`로 하고 그 결과가 `eye_in_hand.json`이다. 고정 카메라의 보정(카메라 → 베이스)은 카메라를 설치한 뒤 조가 직접 한다(보정 보드를 로봇 플랜지에 달고 D9 앱 「카메라 보정」 탭).
+- 카메라 보정은 두 방식 모두 필요하다. 손목 카메라의 보정(카메라에서 플랜지로)은 카메라를 다시 단 뒤 조가 `../D6/0_handeye.py`로 하고 그 결과가 `eye_in_hand.json`이다. 고정 카메라의 보정(카메라에서 베이스로)은 카메라를 설치한 뒤 조가 직접 한다(보정 보드를 로봇 플랜지에 달고 D9 앱 「카메라 보정」 탭).
 - 손목 카메라로 실습한 조는 고정 카메라를 설치한 뒤 다시 한다. 순서는 D6 실습 1\~5(새 `T_base_cam.json`과 `offset.json`) → D7 실습 1의 놓을 곳 저장(`place.json`) → 오늘 실습 3의 3회 완주와 실습 5의 기록 정리다. 손목 카메라로 만든 `offset.json`과 실행 기록은 고정 카메라 값과 섞어 쓰지 않는다.
 - D9 점검(M5)은 `setup`이 `eye_to_hand`나 `eye_in_hand`인 `T_base_cam.json`을 통과시킨다.
 
@@ -28,9 +28,9 @@ D9 실제 장비 시연은 앱 `python 9_app.py real`로 한다. D9에는 연습
 
 실습마다 이 순서로 한다.
 
-1. **t파일**(`t01`\~`t10`): 짧은 연습 파일이다. 빈칸 `____` 한 곳을 채우고 `code/D8`에서 `python t01_release_first.py`처럼 실행해 출력이 표의 「진행 체크포인트」와 같은지 본다. 카메라도 로봇도 쓰지 않는다.
-2. **실행 파일**(`1_`\~`5_`): 실제 장비에서 `real`로 실행하고 출력을 읽는다. 어떤 파일에 빈칸이 있는지는 실습 표에 있다.
-3. **실물 측정**: 실제 장비를 실행하면서 우리 조 노트북, 장면, 로봇의 값을 직접 읽고 잰다.
+1. t파일(`t01`\~`t10`): 짧은 연습 파일이다. 빈칸 `____` 한 곳을 채우고 `code/D8`에서 `python t01_release_first.py`처럼 실행해 출력이 표의 「진행 체크포인트」와 같은지 본다. 카메라도 로봇도 쓰지 않는다.
+2. 실행 파일(`1_`\~`5_`): 실제 장비에서 `real`로 실행하고 출력을 읽는다. 어떤 파일에 빈칸이 있는지는 실습 표에 있다.
+3. 실물 측정: 실제 장비를 실행하면서 우리 조 노트북, 장면, 로봇의 값을 직접 읽고 잰다.
 4. `python submit.py`로 그 실습 항목이 「통과」인지 본다.
 
 - 필수 단계를 표 순서대로 모두 끝낸 조는 표의 「더 해 보기」 행을 하고, 그래도 남으면 실습 끝의 「도전」을 한다. 「더 해 보기」는 t파일 빈칸 한 곳을 채우는 행과 빈칸 없는 실행 파일 행으로 되어 있고, `python submit.py` 맨 아래에 만들었는지만 나온다(「모두 통과」와 상관없다).
@@ -60,7 +60,7 @@ D9 실제 장비 시연은 앱 `python 9_app.py real`로 한다. D9에는 연습
 
 ### 폴더 배치
 
-1. 저장소 폴더에서 `git stash` → `git pull` → `git stash pop` 순서로 강사가 고친 내용을 받는다. 앞 날 빈칸을 채운 파일이 있을 때 `git pull`만 하면 「Your local changes … would be overwritten」을 띄우고 멈추기 때문이다. 고친 파일이 없는 날에는 `git stash`가 「No local changes to save」, `git stash pop`이 「No stash entries found」라고 나오는데 오류가 아니다. 무시하고 다음 줄로 간다. 자세한 방법은 저장소 맨 위 README.md에 있다. `code/D8`은 `code/D7` 옆에 이미 있다. `1_pick_place.py`는 `../D7`의 `2_move_path.py`, `place.json`과 `../D6`의 `robot_io.py`, `robot.json`, `base_target.json`을 읽는다.
+1. 저장소 폴더에서 `git stash`, `git pull`, `git stash pop` 순서로 강사가 고친 내용을 받는다. 앞 날 빈칸을 채운 파일이 있을 때 `git pull`만 하면 「Your local changes … would be overwritten」을 띄우고 멈추기 때문이다. 고친 파일이 없는 날에는 `git stash`가 「No local changes to save」, `git stash pop`이 「No stash entries found」라고 나오는데 오류가 아니다. 무시하고 다음 줄로 간다. 자세한 방법은 저장소 맨 위 README.md에 있다. `code/D8`은 `code/D7` 옆에 이미 있다. `1_pick_place.py`는 `../D7`의 `2_move_path.py`, `place.json`과 `../D6`의 `robot_io.py`, `robot.json`, `base_target.json`을 읽는다.
 
    ```text
    code/
@@ -77,7 +77,7 @@ D9 실제 장비 시연은 앱 `python 9_app.py real`로 한다. D9에는 연습
    ../D7/2_move_path.py에 빈칸(밑줄 4개)이 남아 있습니다. D7 빈칸을 먼저 채우세요.
    ```
 
-3. D6 폴더에 `robot.json`이 있는지 본다. `1_pick_place.py`는 `robot.json`과 `base_target.json`을 읽고, 없으면 없는 파일을 알리고 멈춘다. `robot.json`은 D6 `1_save_home.py real`이 홈 포즈를 저장해 만든 앞 날 실제 장비 파일이다. 없으면 강사를 부른다. `base_target.json`은 실습 1에서 촬영 → 검출 → 좌표변환을 하면 새로 만들어진다.
+3. D6 폴더에 `robot.json`이 있는지 본다. `1_pick_place.py`는 `robot.json`과 `base_target.json`을 읽고, 없으면 없는 파일을 알리고 멈춘다. `robot.json`은 D6 `1_save_home.py real`이 홈 포즈를 저장해 만든 앞 날 실제 장비 파일이다. 없으면 강사를 부른다. `base_target.json`은 실습 1에서 촬영, 검출, 좌표변환을 하면 새로 만들어진다.
 
    > 참고: `robot.json`에 홈 포즈가 없으면 이동할 때 「robot.json에 홈 포즈가 없습니다」로 멈춘다.
 
@@ -93,23 +93,23 @@ D9 실제 장비 시연은 앱 `python 9_app.py real`로 한다. D9에는 연습
 
    `model.pt`는 D5 README의 안내대로 조 모델을 `code/D5`에 `model.pt`라는 이름으로 둔다. 내 것이 없으면 강사가 나눠 주는 예비 `model.pt`를 받는다. 파일이 없으면 2단계가 「model.pt가 없습니다…」로 멈추고 복구 방법을 알려 준다.
 
-5. 실습 1(10:10) 시작 전에 강사에게 DO 번호 두 개를 받아(D7 활동 A1 뒤에 이미 넣었으면 값만 확인한다) `code/D8/gripper_io.py` 맨 위에 넣는다: `OPEN_DO`(그리퍼 입력 1 = 열기), `CLOSE_DO`(그리퍼 입력 3 = 닫기). `OPEN_DO = 0`, `CLOSE_DO = 2`처럼 서로 다른 정수다(숫자는 예시). 같은 파일의 `GRIP_WAIT_S`를 `1.3`으로 바꾼다(아래 「그리퍼 JEGK와 DO 신호」). 값이 비었거나 같거나 `GRIP_WAIT_S`가 1.3보다 짧으면 `real`이 DO를 바꾸기 전에 멈춘다.
+5. 실습 1(10:10) 시작 전에 강사에게 DO 번호 두 개를 받아(D7 활동 A1 뒤에 이미 넣었으면 값만 확인한다) `code/D8/gripper_io.py` 맨 위에 넣는다: `OPEN_DO`(그리퍼 입력 1은 열기), `CLOSE_DO`(그리퍼 입력 3은 닫기). `OPEN_DO = 0`, `CLOSE_DO = 2`처럼 서로 다른 정수다(숫자는 예시). 같은 파일의 `GRIP_WAIT_S`를 `1.3`으로 바꾼다(아래 「그리퍼 JEGK와 DO 신호」). 값이 비었거나 같거나 `GRIP_WAIT_S`가 1.3보다 짧으면 `real`이 DO를 바꾸기 전에 멈춘다.
 
 6. D6에서 만든 `../D6/offset.json`(물체 X, Y에 더할 보정 mm)과 D2\~D7의 `captures/mm_error.json`이 있는지 본다. `offset.json`이 없으면 `1_pick_place.py`는 보정 없이 실행한다. `mm_error.json`이 없는 날이 있으면 강사에게 알린다. `5_error_chain.py`는 `mm_error.json`이 두 날 이상 있어야 표를 만든다. D7 `2_move_path.py`에 `apply_offset`, `choose_place`가 있어야 한다.
 
 ### 그리퍼 JEGK와 DO 신호
 
-실제 그리퍼는 JRT JEGK-4276P다. 사양은 제조사 제품 페이지와 카탈로그에서 읽었다. JEGK 전용 핀표·신호 표는 찾지 못해, 신호 부분은 같은 회사 다른 그리퍼(JEGB 등)의 공통 매뉴얼로 읽었다 [확인 필요]. 조사 기록은 강사 저장소 `tasks/D9_그리퍼통신_조사.md`에 있다.
+실제 그리퍼는 JRT JEGK-4276P다. 사양은 제조사 제품 페이지와 카탈로그에서 읽었다. JEGK 전용 핀표와 신호 표는 찾지 못해, 신호 부분은 같은 회사 다른 그리퍼(JEGB 등)의 공통 매뉴얼로 읽었다 [확인 필요]. 조사 기록은 강사 저장소 `tasks/D9_그리퍼통신_조사.md`에 있다.
 
 | 항목 | 값 |
 |---|---|
 | 형태 | 턱 3개가 120° 간격으로 함께 여닫는 전동 그리퍼 |
-| 개폐 스트로크 · 속도 | 76 mm · 최대 75.8 mm/s. 출하 속도 80%로 끝에서 끝까지 약 1.25 s [계산] |
+| 개폐 스트로크와 속도 | 76 mm, 최대 75.8 mm/s. 출하 속도 80%로 끝에서 끝까지 약 1.25 s [계산] |
 | 전원 | DC 24 V, 최대 2.6 A. 컨트롤러 I/O 전원 한도(2 A, 구형 매뉴얼)보다 커서 별도 24 V 전원을 쓴다 |
-| 신호 | 그리퍼 입력 4개(로봇 DO가 켬·끔), 그리퍼 출력 3개(로봇 DI가 받음). 입력은 PNP |
-| RS-485 | 힘·위치·속도를 미리 저장하는 설정 프로그램 전용. 동작 명령에는 쓰지 않는다 |
+| 신호 | 그리퍼 입력 4개(로봇 DO가 켜고 끈다), 그리퍼 출력 3개(로봇 DI가 받음). 입력은 PNP |
+| RS-485 | 힘, 위치, 속도를 미리 저장하는 설정 프로그램 전용. 동작 명령에는 쓰지 않는다 |
 
-그리퍼는 입력 4개의 켬·끔 조합으로 미리 저장한 위치를 부른다. 출하 설정에서 쓰는 두 조합:
+그리퍼는 입력 4개의 켬과 끔 조합으로 미리 저장한 위치를 부른다. 출하 설정에서 쓰는 두 조합:
 
 | 로봇 DO | 그리퍼 입력 1\~4 | 그리퍼 동작 |
 |---|---|---|
@@ -118,9 +118,9 @@ D9 실제 장비 시연은 앱 `python 9_app.py real`로 한다. D9에는 연습
 | 둘 다 끔 | 끔 끔 끔 끔 | 명령 없음. 지금 자리에 있다 [추정] |
 | 둘 다 켬 | 켬 끔 켬 끔 (파지 3) | 다른 명령이다. `gripper_io.py`는 켜기 전에 다른 쪽을 먼저 꺼서 이 조합을 만들지 않는다 |
 
-그래서 DO 하나를 끄는 것으로는 열리지 않는다. 열기와 닫기에 DO가 하나씩 필요하다. 이 문서에서 「DO 켬」은 닫기(`CLOSE_DO` 켬), 「DO 끔」은 열기(`CLOSE_DO` 끔 → `OPEN_DO` 켬)를 줄여 쓴 말이다. 펜던트 I/O 화면에서 DO가 켜진 시간을 잴 때는 `CLOSE_DO` 칸을 본다.
+그래서 DO 하나를 끄는 것으로는 열리지 않는다. 열기와 닫기에 DO가 하나씩 필요하다. 이 문서에서 「DO 켬」은 닫기(`CLOSE_DO` 켬), 「DO 끔」은 열기(`CLOSE_DO` 끔 다음 `OPEN_DO` 켬)를 줄여 쓴 말이다. 펜던트 I/O 화면에서 DO가 켜진 시간을 잴 때는 `CLOSE_DO` 칸을 본다.
 
-그리퍼 출력 3개는 대기 위치 도착(다 열림), 파지 완료, 에러(대기·파지 실패, 비상 스위치)다. 빈손으로 끝까지 닫혀도 에러를 낸다고 적혀 있다 [확인 필요]. D8에서는 손가락이 물체 위 공중에서 닫히므로 이 에러가 켜질 수 있다. 펜던트 브리지에 DI 읽기가 아직 없어 D8·D9 코드는 이 출력을 읽지 않고, DO를 바꾼 뒤 `GRIP_WAIT_S`만큼 기다린다. 그래서 `GRIP_WAIT_S`는 그리퍼가 다 여닫는 시간보다 길어야 한다.
+그리퍼 출력 3개는 대기 위치 도착(다 열림), 파지 완료, 에러(대기나 파지 실패, 비상 스위치)다. 빈손으로 끝까지 닫혀도 에러를 낸다고 적혀 있다 [확인 필요]. D8에서는 손가락이 물체 위 공중에서 닫히므로 이 에러가 켜질 수 있다. 펜던트 브리지에 DI 읽기가 아직 없어 D8과 D9 코드는 이 출력을 읽지 않고, DO를 바꾼 뒤 `GRIP_WAIT_S`만큼 기다린다. 그래서 `GRIP_WAIT_S`는 그리퍼가 다 여닫는 시간보다 길어야 한다.
 
 | 값 | 어디 | 뜻 |
 |---|---|---|
@@ -217,7 +217,7 @@ D9 실제 장비 시연은 앱 `python 9_app.py real`로 한다. D9에는 연습
 오늘 산출물은 `python submit.py`가 알려 준다. 파일 목록을 따로 외우지 않는다. `gripper_io.py`의 `GRIP_DEPTH_MM`이 비어 있으면 그리퍼는 물체 윗면 위 공중에서 여닫아 물체를 옮기지 않고, 숫자를 넣으면 물체를 집어 옮긴다(0. 준비 「집는 깊이」). 실습 1부터의 실제 장비 실행은 깊이를 넣고 한다.
 
 1. 실습이 끝날 때마다 `python submit.py`를 실행한다.
-2. 「없음」·「범위 밖」으로 나온 항목은 그 줄에 적힌 파일을 만들거나 값을 고친다.
+2. 「없음」이나 「범위 밖」으로 나온 항목은 그 줄에 적힌 파일을 만들거나 값을 고친다.
 3. 마지막 줄이 「모두 통과」면 오늘 제출이 끝난다. 「남은 항목 N개」면 2로 돌아간다.
 
 기록 파일은 스크립트가 `run_log.csv`와 `captures/`에 저장한다. 직접 만드는 것은 펜던트 I/O 화면 사진(`captures/io_screen_1.jpg`\~`io_screen_3.jpg`), 스톱워치로 잰 DO 시간(`python 4_do_timing.py`로 `captures/do_timing.csv`에 넣는다)이다. `submit.py` 맨 위에 손으로 넣을 값은 없다.
@@ -238,7 +238,7 @@ D9 실제 장비 시연은 앱 `python 9_app.py real`로 한다. D9에는 연습
 |---|---|---|---|---|---|
 | 1 | `t01_release_first.py` | 3 | 움직이기 전에 DO를 끄는 한 줄 | `프로그램을 시작할 때 DO: 켬`, `첫 이동 직전 DO: 끔` 두 줄이 나온다 | 3 |
 | 2 | 실행 전 확인 | — | 아래 「실행 전 확인」 | 목록을 모두 확인했고 비상정지 옆에 한 사람이 서 있다. `gripper_io.py`에 `OPEN_DO`, `CLOSE_DO`, `GRIP_WAIT_S`(1.3 이상), `JAW_LENGTH_MM`, `GRIP_DEPTH_MM`이 들어 있다 | 4 |
-| 3 | `1_pick_place.py real` | — | 빈칸 없음. 물체를 놓고 `../D5`의 `1_capture_scene.py` → `2_pick_target.py`, `../D6`의 `2_to_base.py`를 차례로 실행한 뒤 실행한다 | 경로 표를 읽은 뒤 Enter. `2 집는 높이 도착` 줄 바로 뒤에 펜던트 I/O 화면에서 `CLOSE_DO`가 켜지고, `5 놓는 높이 도착` 줄 바로 뒤에 꺼진다. 맨 아래 `완주:` 줄이 「DO를 2번에서 켜고 5번에서 껐습니다」다 | 8 |
+| 3 | `1_pick_place.py real` | — | 빈칸 없음. 물체를 놓고 `../D5`의 `1_capture_scene.py`와 `2_pick_target.py`, `../D6`의 `2_to_base.py`를 차례로 실행한 뒤 실행한다 | 경로 표를 읽은 뒤 Enter. `2 집는 높이 도착` 줄 바로 뒤에 펜던트 I/O 화면에서 `CLOSE_DO`가 켜지고, `5 놓는 높이 도착` 줄 바로 뒤에 꺼진다. 맨 아래 `완주:` 줄이 「DO를 2번에서 켜고 5번에서 껐습니다」다 | 8 |
 | 4 | 저장 확인 | — | `captures/pick_place_log.csv`에 이번 실행 줄이 생겼는지 본다 | 맨 아래 줄의 `mode`가 `real`, `do_on_waypoint`가 2, `do_off_waypoint`가 5다 | 2 |
 | 5 | 실물 측정: 오프셋 읽기 | — | 아래 「실물 측정 2: 오프셋과 놓을 곳 읽기」 | 「오프셋 적용:」 줄에서 보정 후 X − 보정 전 X가 `dx`와 같다 (우리 조 값) | 2 |
 | 6 | 실물 측정: DO가 켜져 있는 시간 | — | 아래 「실물 측정: 우리 조 경로에서 DO가 켜져 있는 시간」 | `기록:` 줄의 DO가 켜져 있을 예상이 경로 표 3\~5번 예상의 합에 `GRIP_WAIT_S`를 더한 값과 같다. 순서 3 실행 중에 스톱워치로 잰 DO 켜진 시간은 이 순서에서 적기만 한다 | 1 |
@@ -249,16 +249,16 @@ D9 실제 장비 시연은 앱 `python 9_app.py real`로 한다. D9에는 연습
 
 ### 주요 함수와 역할
 
-| 파일 | 함수·상수 | 하는 일 |
+| 파일 | 함수와 상수 | 하는 일 |
 |---|---|---|
 | `1_pick_place.py` | `GRIP_AT`, `RELEASE_AT` | DO를 켜고 끌 경유점 번호. 각각 2, 5다 |
 | `1_pick_place.py` | `main()` | D7 `2_move_path.py`의 경로와 검사를 그대로 써서 경유점 6개를 지난다. D7과 달리 경로를 D7 `grip_path()`로 만든다: 1\~3번은 손목을 물체 각도에 맞춰 돌리고, 4\~6번은 원래 자세로 되돌려 놓는다. 두 rz를 「손목 자세:」 줄에 출력하고, 손목 범위 밖이면 움직이기 전에 멈춘다. 움직이기 전에 DO를 끄고, `GRIP_AT`에 도착하면 켜고 `RELEASE_AT`에 도착하면 끈다. 이동 중 멈추면 DO를 바꾸지 않는다 |
-| `1_pick_place.py` | `write_pick_log()` | 실행마다 `captures/pick_place_log.csv`에 물체·놓을 곳 자리, 예상 시간, DO를 켠·끈 경유점 번호, 완주 여부를 한 줄 더한다 |
+| `1_pick_place.py` | `write_pick_log()` | 실행마다 `captures/pick_place_log.csv`에 물체와 놓을 곳의 자리, 예상 시간, DO를 켠 경유점과 끈 경유점의 번호, 완주 여부를 한 줄 더한다 |
 | `gripper_io.py` | `RealGripper` | 실제 JEGK. HCR-3A 컨트롤러 DO 두 개(`OPEN_DO`, `CLOSE_DO`)를 로봇과 같은 브리지 연결(`robot.set_do`)로 켜고 끈다. 닫기는 `OPEN_DO` 끔 → `CLOSE_DO` 켬, 열기는 그 반대 순서다. 펜던트 스크립트는 PC에 한 번만 접속하므로 DO용 연결을 따로 열지 않는다. `disconnect`는 DO를 바꾸지 않는다 |
-| `gripper_io.py` | `connect_gripper()` | `real`이면 `robot`(D7 경로를 지나는 그 연결)을 받아 `RealGripper`에 넘긴다. 연습 `robot.json`, 빈 `OPEN_DO`·`CLOSE_DO`, 같은 두 번호, `JEGK_MOVE_S`보다 짧은 `GRIP_WAIT_S`, `tool_offset_mm` 0이면 실제 장비 DO를 바꾸지 않고 멈춘다 |
+| `gripper_io.py` | `connect_gripper()` | `real`이면 `robot`(D7 경로를 지나는 그 연결)을 받아 `RealGripper`에 넘긴다. 연습 `robot.json`, 빈 `OPEN_DO`와 `CLOSE_DO`, 같은 두 번호, `JEGK_MOVE_S`보다 짧은 `GRIP_WAIT_S`, `tool_offset_mm` 0이면 실제 장비 DO를 바꾸지 않고 멈춘다 |
 | `1_pick_place.py` | `read_offset()` | `../D6/offset.json`을 읽는다. 없으면 보정하지 않는다고 알린다. `real` 실행에 연습 값(`practice` true)이면 멈춘다 |
 | `1_pick_place.py` | `choose_spot()` | D7 `choose_place`로 놓을 곳을 고른다. `place.json`에 `by_class`가 있고 물체 클래스 이름이 있으면 그 자리, 없으면 단일 자리. `by_class`는 있는데 이름이 없으면 경고를 낸다 |
-| `1_pick_place.py` | `Timing`, `leg_line()` | 이동마다 걸린 시간과 DO를 켠·끈 시각을 시계로 재서 `n 이름 도착 X s (예상 Y s, ±Z s)`로 보이고 로그에 남긴다 |
+| `1_pick_place.py` | `Timing`, `leg_line()` | 이동마다 걸린 시간과 DO를 켠 시각과 끈 시각을 시계로 재서 `n 이름 도착 X s (예상 Y s, ±Z s)`로 보이고 로그에 남긴다 |
 | `1_pick_place.py` | `wait_settled()` | DO를 바꾼 뒤 `GRIP_WAIT_S`만큼 기다리고, 그 시간이 `JEGK_MOVE_S` 이상인지 로그의 `wait_ok` 열에 남긴다 |
 
 ### 순서
@@ -295,7 +295,7 @@ D9 실제 장비 시연은 앱 `python 9_app.py real`로 한다. D9에는 연습
    python 1_pick_place.py real
    ```
 
-6. 출력에서 이동 줄의 순서를 읽는다. 프로그램은 DO를 바꿀 때 따로 줄을 출력하지 않는다. `2 집는 높이 도착` 줄이 나온 직후 `CLOSE_DO`가 켜지고 `GRIP_WAIT_S`만큼 기다린 뒤 `3 다시 물체 위 도착` 줄이 나온다. `5 놓는 높이 도착` 줄 직후에는 꺼진다. 이 두 시점을 펜던트 I/O 화면에서 본다. 이 실행의 DO 켠·끈 경유점 번호는 `captures/pick_place_log.csv`에 저장된다.
+6. 출력에서 이동 줄의 순서를 읽는다. 프로그램은 DO를 바꿀 때 따로 줄을 출력하지 않는다. `2 집는 높이 도착` 줄이 나온 직후 `CLOSE_DO`가 켜지고 `GRIP_WAIT_S`만큼 기다린 뒤 `3 다시 물체 위 도착` 줄이 나온다. `5 놓는 높이 도착` 줄 직후에는 꺼진다. 이 두 시점을 펜던트 I/O 화면에서 본다. 이 실행의 DO를 켠 경유점과 끈 경유점의 번호는 `captures/pick_place_log.csv`에 저장된다.
 
 7. 맨 위 두 줄(오프셋, 놓을 곳)을 읽는다. 아래 「실물 측정 2」로 오프셋을 직접 계산한다.
 
@@ -314,7 +314,7 @@ D9 실제 장비 시연은 앱 `python 9_app.py real`로 한다. D9에는 연습
 - 처음 `real`을 실행할 때 Windows 방화벽 창이 뜨면 허용을 눌렀다. 취소하면 브리지가 접속하지 못한다
 - `gripper_io.py`의 `OPEN_DO`, `CLOSE_DO`에 강사가 알려 준 번호를 넣었고 `GRIP_WAIT_S`가 1.3이다
 - `robot.json`의 `tool_offset_mm`에 강사가 알려 준 그리퍼 길이가 들어 있다. 펜던트의 TCP 설정은 0이다
-- 강사가 펜던트의 공구 하중(그리퍼 무게·무게중심)을 넣어 두었다
+- 강사가 펜던트의 공구 하중(그리퍼 무게와 무게중심)을 넣어 두었다
 - 비상정지 버튼 옆에 한 사람이 서 있다
 - 펜던트 I/O 화면이 열려 있고 DO가 꺼져 있다
 - 로봇이 홈 포즈에 있다 (D1\~D5 사진을 찍은 자세. 경로가 끝나면 홈 포즈로 돌아온다)
@@ -375,9 +375,9 @@ D9 실제 장비 시연은 앱 `python 9_app.py real`로 한다. D9에는 연습
 
 ### 저장되는 파일
 
-실행마다 `captures/pick_place_log.csv`에 한 줄이 더해진다. 물체·놓을 곳 자리(`object_x_mm`, `object_y_mm`, `place_x_mm`, `place_y_mm`), 2번 Z(`grip_z_mm`), 예상 시간(`expected_total_s`, `expected_do_on_s`), DO를 켠·끈 경유점 번호(`do_on_waypoint`, `do_off_waypoint`), 완주 여부(`completed`)가 들어 있다. 같은 줄 뒤쪽에 물체 클래스 이름(`object_name`), 오프셋을 더하기 전 물체 자리(`raw_x_mm`, `raw_y_mm`), 오프셋(`offset_dx_mm`, `offset_dy_mm`), 놓을 곳 구분(`place_spot`)이 있다. `object_x_mm`, `object_y_mm`는 오프셋을 더한 값이다. 맨 끝에는 DO 뒤 기다림(`grip_wait_s`, `wait_ok`)과 시간 열(`expected_first_leg_s`, `actual_first_leg_s`, `actual_total_s`, `actual_do_on_s`, `home_return_s`)이 있다. 시간 열의 `actual_*`와 `home_return_s`는 실제 장비 실행에서 프로그램이 시계로 재서 채운다. 이전 열 이름은 바꾸지 않았다.
+실행마다 `captures/pick_place_log.csv`에 한 줄이 더해진다. 물체와 놓을 곳의 자리(`object_x_mm`, `object_y_mm`, `place_x_mm`, `place_y_mm`), 2번 Z(`grip_z_mm`), 예상 시간(`expected_total_s`, `expected_do_on_s`), DO를 켠 경유점과 끈 경유점의 번호(`do_on_waypoint`, `do_off_waypoint`), 완주 여부(`completed`)가 들어 있다. 같은 줄 뒤쪽에 물체 클래스 이름(`object_name`), 오프셋을 더하기 전 물체 자리(`raw_x_mm`, `raw_y_mm`), 오프셋(`offset_dx_mm`, `offset_dy_mm`), 놓을 곳 구분(`place_spot`)이 있다. `object_x_mm`, `object_y_mm`는 오프셋을 더한 값이다. 맨 끝에는 DO 뒤 기다림(`grip_wait_s`, `wait_ok`)과 시간 열(`expected_first_leg_s`, `actual_first_leg_s`, `actual_total_s`, `actual_do_on_s`, `home_return_s`)이 있다. 시간 열의 `actual_*`와 `home_return_s`는 실제 장비 실행에서 프로그램이 시계로 재서 채운다. 이전 열 이름은 바꾸지 않았다.
 
-프로그램은 움직이기 전에 DO를 한 번 끈다(열기: `CLOSE_DO` 끔 → `OPEN_DO` 켬). 지난 실행이 DO를 켠 채 멈췄을 수 있기 때문이다. 이 동작은 출력이 없으므로 시작 직후 I/O 화면에서 `OPEN_DO`가 켜지고 `CLOSE_DO`가 꺼진 것으로 본다. 끄지 않으면 그리퍼가 닫힌 채 첫 이동을 시작한다.
+프로그램은 움직이기 전에 DO를 한 번 끈다(열기: `CLOSE_DO`를 끈 뒤 `OPEN_DO`를 켠다). 지난 실행이 DO를 켠 채 멈췄을 수 있기 때문이다. 이 동작은 출력이 없으므로 시작 직후 I/O 화면에서 `OPEN_DO`가 켜지고 `CLOSE_DO`가 꺼진 것으로 본다. 끄지 않으면 그리퍼가 닫힌 채 첫 이동을 시작한다.
 
 ### 실물 측정: 우리 조 경로에서 DO가 켜져 있는 시간
 
@@ -400,7 +400,7 @@ D9 실제 장비 시연은 앱 `python 9_app.py real`로 한다. D9에는 연습
 
 ### 더 해 보기: DO가 켜져 있는 구간을 그림으로 보기 (t06 3분 + 17분)
 
-경로 표의 예상은 거리 ÷ 속도라서 숫자만 보면 DO가 언제 켜지고 꺼지는지, 기다림이 어디에 들어가는지 한눈에 안 들어온다. `1a_do_timeline_png.py`는 같은 경로로 경유점 도착 시각을 두 방식(표 방식, 가감속 시간까지 더한 방식)으로 계산해 `captures/do_timeline.png`로 그린다. 우리 조 `base_target.json`, `offset.json`, `place.json`을 읽기만 하고 로봇도 DO도 움직이지 않는다. 먼저 `t06_time_to_x.py`의 빈칸 한 곳(시간 → 가로 좌표)을 채워 그림이 시간을 어떻게 가로 좌표로 바꾸는지 본다.
+경로 표의 예상은 거리 ÷ 속도라서 숫자만 보면 DO가 언제 켜지고 꺼지는지, 기다림이 어디에 들어가는지 한눈에 안 들어온다. `1a_do_timeline_png.py`는 같은 경로로 경유점 도착 시각을 두 방식(표 방식, 가감속 시간까지 더한 방식)으로 계산해 `captures/do_timeline.png`로 그린다. 우리 조 `base_target.json`, `offset.json`, `place.json`을 읽기만 하고 로봇도 DO도 움직이지 않는다. 먼저 `t06_time_to_x.py`의 빈칸 한 곳(시간에서 가로 좌표로)을 채워 그림이 시간을 어떻게 가로 좌표로 바꾸는지 본다.
 
 ```bash
 python t06_time_to_x.py
@@ -468,9 +468,9 @@ D6에서 만든 `../D6/offset.json`(물체 X, Y에 더할 보정 mm)이 있으�
 | 순서 | 파일 | 난이도 | 빈칸 | 진행 체크포인트 | 분 |
 |---|---|---|---|---|---|
 | 1 | `3_sort_spots.py` | 3 | 두 번째 자리 Y 식, 두 자리 사이 거리. 실제 장비 `place.json`으로 실행한다. 두 번째 자리(원통 자리)가 작업대에서 비어 있는지 조가 눈으로 확인한다 | `place.json by_class 저장: 상자 X … Y … / 원통 X … Y …  (두 자리 사이 120.0 mm)` 줄이 나온다. 원통 Y가 상자 Y보다 120 mm 작다 (우리 조 값) | 5 |
-| 2 | 분류 실제 장비 1회: 상자 → 상자 자리 | — | 아래 「실물 측정: 분류 미션 실제 장비」 1\~3번. `TARGET`이 상자 번호인지 확인하고 `python 2_run_all.py real` | Enter 전 경로 표의 「놓을 곳」 줄이 「상자 자리 (place.json by_class)」이고, 끝에 `분류: 상자 → 상자 자리 (by_class)  X …  Y …`가 나온다 | 8 |
-| 3 | 분류 실제 장비 1회: 원통 → 원통 자리 | — | 같은 글 4\~5번. `TARGET`을 원통 번호로 바꿔 `python 2_run_all.py real`. 끝나면 `TARGET`을 되돌린다 | 경로 표의 「놓을 곳」 줄이 「원통 자리 (place.json by_class)」이고, 끝에 `분류: 원통 → 원통 자리 (by_class)  X …  Y …`가 나온다 | 8 |
-| 4 | `4_do_timing.py`에 잰 시간 추가 | — | 실습 1·3에서 넣은 값 뒤에 이 두 회의 잰 시간 2개를 이어 붙여 다시 실행한다 | `captures/do_timing.csv`가 6줄이다 (실습 1 한 회 + 실습 3 세 회 + 이 두 회) | 1 |
+| 2 | 분류 실제 장비 1회: 상자는 상자 자리로 | — | 아래 「실물 측정: 분류 미션 실제 장비」 1\~3번. `TARGET`이 상자 번호인지 확인하고 `python 2_run_all.py real` | Enter 전 경로 표의 「놓을 곳」 줄이 「상자 자리 (place.json by_class)」이고, 끝에 `분류: 상자 → 상자 자리 (by_class)  X …  Y …`가 나온다 | 8 |
+| 3 | 분류 실제 장비 1회: 원통은 원통 자리로 | — | 같은 글 4\~5번. `TARGET`을 원통 번호로 바꿔 `python 2_run_all.py real`. 끝나면 `TARGET`을 되돌린다 | 경로 표의 「놓을 곳」 줄이 「원통 자리 (place.json by_class)」이고, 끝에 `분류: 원통 → 원통 자리 (by_class)  X …  Y …`가 나온다 | 8 |
+| 4 | `4_do_timing.py`에 잰 시간 추가 | — | 실습 1과 3에서 넣은 값 뒤에 이 두 회의 잰 시간 2개를 이어 붙여 다시 실행한다 | `captures/do_timing.csv`가 6줄이다 (실습 1 한 회 + 실습 3 세 회 + 이 두 회) | 1 |
 | 5 | 저장 확인 | — | `captures/pick_place_log.csv`, `run_log.csv`를 연다 | `pick_place_log.csv`의 `place_spot`에 클래스 자리 이름 두 가지(상자, 원통)가 있고, `run_log.csv`에 이 두 회의 실제 장비 완주 줄이 있다 | 3 |
 | 6 | `3_sort_spots.py undo`를 하고 다시 실행 | — | 빈칸 없음 | `되돌림: place.json = 단일 자리 (by_class 없음)` 줄이 나오고, 다시 실행하면 1번과 같은 `by_class 저장` 줄이 나온다 | 3 |
 | 7 | `t07_stage_spread.py` | 2 | 더 해 보기: 단계 시간의 폭(최대 − 최소) | `폭이 가장 큰 단계: 검출` 줄이 나온다 | 5 |
@@ -502,7 +502,7 @@ D6에서 만든 `../D6/offset.json`(물체 X, Y에 더할 보정 mm)이 있으�
 
 2. 아래 「실물 측정: 분류 미션 실제 장비」 순서대로 클래스를 바꿔 실행한다. 실행 전 확인은 실습 1의 「실행 전 확인」과 같다. 오늘 바뀐 것(물체 자리, 로봇이 홈 포즈, DO가 꺼진 I/O 화면)만 다시 본다.
 
-3. 두 회의 DO 켜진 시간을 스톱워치로 재서, 실습 1·3에서 넣은 값 뒤에 이어 붙여 `4_do_timing.py`를 다시 실행한다.
+3. 두 회의 DO 켜진 시간을 스톱워치로 재서, 실습 1과 3에서 넣은 값 뒤에 이어 붙여 `4_do_timing.py`를 다시 실행한다.
 
    ```bash
    python 4_do_timing.py 35.6 35.2 35.5 35.4 35.3 35.7
@@ -541,7 +541,7 @@ D6에서 만든 `../D6/offset.json`(물체 X, Y에 더할 보정 mm)이 있으�
 
 ### 더 해 보기: 단계 시간이 얼마나 흔들리나 (t07 5분 + 15분)
 
-`summary`는 단계별 평균만 보여 준다. 평균이 같아도 회마다 시간이 크게 다르면 D9의 5회 시연 시간을 어림하기 어렵다. `2a_stage_spread.py real`은 `run_log.csv`만 읽어(아무것도 실행하지 않는다) 실제 장비 완주 줄에서 단계마다 평균·최소·최대·폭(최대 − 최소)과 폭 ÷ 평균을 구한다. 먼저 `t07_stage_spread.py`의 빈칸 한 곳(폭)을 채운다. 실습 3의 세 회와 이 실습의 두 회까지 실제 장비 완주 줄이 2개 이상 있어야 한다(실습 4·5 시간대 줄도 모두 쓴다).
+`summary`는 단계별 평균만 보여 준다. 평균이 같아도 회마다 시간이 크게 다르면 D9의 5회 시연 시간을 어림하기 어렵다. `2a_stage_spread.py real`은 `run_log.csv`만 읽어(아무것도 실행하지 않는다) 실제 장비 완주 줄에서 단계마다 평균, 최소, 최대, 폭(최대 − 최소)과 폭 ÷ 평균을 구한다. 먼저 `t07_stage_spread.py`의 빈칸 한 곳(폭)을 채운다. 실습 3의 세 회와 이 실습의 두 회까지 실제 장비 완주 줄이 2개 이상 있어야 한다(실습 4와 5 시간대 줄도 모두 쓴다).
 
 ```bash
 python t07_stage_spread.py
@@ -640,7 +640,7 @@ t07 출력:
 | `gripper_io.py` | `RealGripper` | 실제 장비 DO를 켜고 끈다. 로봇 연결의 `set_do`를 쓴다 |
 | `4_do_timing.py` | `main()` | 손으로 잰 DO 켜진 시간(s)을 `expected_do_on_s`와 짝지어 `captures/do_timing.csv`에 저장한다 |
 | `1_pick_place.py` | `Timing`, `leg_line()` | 실제 장비 실행에서 이동마다 걸린 시간을 `n 이름 도착 X s (예상 Y s, ±Z s)`로 보이고, 끝에 `실측:` 줄(이동 2\~6번, DO 켜진 시간, 홈 복귀)을 낸다. 같은 값이 로그에 남는다 |
-| `2_run_all.py` | `measured_lines()`, `gap_line()` | `summary`에서 실측 평균을 보이고, 모션+DO 단계는 잰 구간과 나머지(Enter·브리지 대기)로 나눠 보인다. `gap_line()`은 연습 줄이 있을 때만 쓰인다 |
+| `2_run_all.py` | `measured_lines()`, `gap_line()` | `summary`에서 실측 평균을 보이고, 모션+DO 단계는 잰 구간과 나머지(Enter와 브리지 대기)로 나눠 보인다. `gap_line()`은 연습 줄이 있을 때만 쓰인다 |
 
 ### 순서
 
@@ -679,7 +679,7 @@ t07 출력:
 | DO 켜져 있을 예상 (s) | `expected_do_on_s` |
 | 1번 구간 예상 (s) | `expected_first_leg_s` (경로 표 아래 줄. 위 합계에 없다) |
 | 프로그램이 잰 시간 (s): 1번 구간, 이동 2\~6번, DO 켜진 시간, 홈 복귀 | `actual_first_leg_s`, `actual_total_s`, `actual_do_on_s`, `home_return_s` (실제 장비 실행만) |
-| DO 켠·끈 경유점 (실제) | `do_on_waypoint`, `do_off_waypoint`, I/O 화면 사진 `captures/io_screen_n.jpg` |
+| DO 켠 경유점과 끈 경유점 (실제) | `do_on_waypoint`, `do_off_waypoint`, I/O 화면 사진 `captures/io_screen_n.jpg` |
 | 오프셋 적용 X, Y (mm) | `object_x_mm`, `object_y_mm` (보정 전은 `raw_x_mm`, `raw_y_mm`) |
 | 놓을 곳 (단일/클래스) | `place_spot` |
 | DO 켜진 시간 (실측, s) | `captures/do_timing.csv`의 `measured_s` (실물 측정 2) |
@@ -795,7 +795,7 @@ d s    지금 값으로 충분한가  필요한 GRIP_WAIT_S  한 회 s   늘어�
 |---|---|---|
 | 가. `TARGET = 9` | 2단계 `2_pick_target.py`가 클래스 번호를 검사하다 멈춘다 | 1단계 촬영은 카메라만 쓴다. `1_capture_scene.py`는 로봇에 접속하지 않는다 |
 | 나. `T_base_cam.json` 이름 바꾸기 | 3단계 `2_to_base.py`가 `T_base_cam.json`을 읽다 멈춘다. 손목 카메라(eye-in-hand)도 같은 파일을 읽는다 | 1\~3단계 모두 로봇에 접속하지 않는다 |
-| 다. `place.json`의 `y_mm`를 작업 범위 밖으로 | 4단계 `1_pick_place.py real`이 경로 검사(`check_path`)에서 멈춘다. 검사는 로봇에 접속하는 `robot_io.connect`, 첫 이동(홈 포즈 → 물체 위), DO 변경보다 앞에 있다 | 없다. 멈추면 「아무 경유점으로도 움직이지 않았습니다」를 낸다 |
+| 다. `place.json`의 `y_mm`를 작업 범위 밖으로 | 4단계 `1_pick_place.py real`이 경로 검사(`check_path`)에서 멈춘다. 검사는 로봇에 접속하는 `robot_io.connect`, 첫 이동(홈 포즈에서 물체 위로), DO 변경보다 앞에 있다 | 없다. 멈추면 「아무 경유점으로도 움직이지 않았습니다」를 낸다 |
 
 ### 고장 만들기와 되돌리기
 
@@ -861,9 +861,9 @@ python 4b_failure_table.py real     # 실제 장비 줄
   4 멈춘 실행 뒤에 4단계만 따로 완주: …건
 ```
 
-표 1은 숫자를 N으로 바꿔 같은 이유를 한 줄로 합친다. 표 1에 이 세 줄이 있으면 오늘 만든 고장 3가지가 로그에 남은 것이다. 표 2는 규칙으로 찾은 의심 줄이다. 1, 3, 4번은 오늘 일부러 만들지 않았으므로 0건이면 정상이다. 2번은 실습 1·3처럼 `by_class`를 만들기 전에 단일 자리로 완주한 줄이 걸릴 수 있으니, 그 줄의 시각을 실습 순서와 맞춰 본다.
+표 1은 숫자를 N으로 바꿔 같은 이유를 한 줄로 합친다. 표 1에 이 세 줄이 있으면 오늘 만든 고장 3가지가 로그에 남은 것이다. 표 2는 규칙으로 찾은 의심 줄이다. 1, 3, 4번은 오늘 일부러 만들지 않았으므로 0건이면 정상이다. 2번은 실습 1과 3처럼 `by_class`를 만들기 전에 단일 자리로 완주한 줄이 걸릴 수 있으니, 그 줄의 시각을 실습 순서와 맞춰 본다.
 
-> 교훈: 멈춘 줄은 단계와 이유로 세면 되지만, 틀린 값으로 끝난 줄은 결과 열에 안 나타난다. 오프셋 부호, 놓을 곳 이름, DO 켠·끈 순서, 시각 순서처럼 값이 서로 맞는지 보는 규칙을 따로 만들어 로그에 돌려야 찾는다.
+> 교훈: 멈춘 줄은 단계와 이유로 세면 되지만, 틀린 값으로 끝난 줄은 결과 열에 안 나타난다. 오프셋 부호, 놓을 곳 이름, DO 켠 순서와 끈 순서, 시각 순서처럼 값이 서로 맞는지 보는 규칙을 따로 만들어 로그에 돌려야 찾는다.
 
 ### 완료 확인
 
@@ -1010,7 +1010,7 @@ python 5b_throughput.py real     # 실제 장비 줄
 | OPEN_DO와 CLOSE_DO가 같은 DO …입니다 | 열기와 닫기는 다른 DO다. 강사에게 받은 두 번호를 다시 본다 |
 | GRIP_WAIT_S … s는 JEGK가 다 여닫는 시간 … s보다 짧습니다 | `gripper_io.py`의 `GRIP_WAIT_S`를 1.3으로 바꾼다 |
 | 집기 전 검사: 턱 n(…° 방향) 자리에 … / 닫히는 길에서 … / 다 닫아도 … | 로봇은 움직이지 않았다. 0. 준비 「집기 전 검사」의 메시지 표에서 할 일을 찾는다 |
-| 집기 전 검사: …이 없습니다 | D5 `target.json`이나 장면 depth·마스크, D6 `intrinsics.json`, `T_base_cam.json` 중 메시지에 나온 파일이 없다. D5 촬영부터 다시 한다(`python 2_run_all.py real`) |
+| 집기 전 검사: …이 없습니다 | D5 `target.json`이나 장면 depth와 마스크, D6 `intrinsics.json`, `T_base_cam.json` 중 메시지에 나온 파일이 없다. D5 촬영부터 다시 한다(`python 2_run_all.py real`) |
 | GRIP_DEPTH_MM … 작업대에 닿습니다 / 턱 받침이 물체 윗면에 닿습니다 / JAW_LENGTH_MM이 비어 있습니다 | 로봇은 움직이지 않았다. 0. 준비 「집는 깊이」의 메시지 표에서 할 일을 찾는다 |
 | 집는 깊이를 넣었더니 「안전 검사: 경유점 2 … 최저 허용 높이」 | 손가락 끝이 `robot.json`의 `z_min_mm`이나 작업 범위 Z 하한보다 낮다. 강사가 두 값을 손가락 끝 기준(작업대 Z + 5 mm)으로 낮춘다 |
 | robot.json의 tool_offset_mm이 0입니다 | 강사에게 그리퍼 길이를 받아 `robot.json`의 `tool_offset_mm`에 넣는다. 펜던트 TCP는 바꾸지 않는다 |
@@ -1020,7 +1020,7 @@ python 5b_throughput.py real     # 실제 장비 줄
 | 로봇이 홈 포즈가 아니었습니다 | 로봇을 홈 포즈로 돌려놓았다. D5 촬영부터 다시 한다(`2_run_all.py`를 처음부터 다시 실행해도 된다). DO는 바꾸지 않았다 |
 | 경유점 n(이름)로 가는 중에 … 멈췄습니다 | 실습 1 「실행 전 확인」의 「멈춘 곳별 할 일」 표대로 한 뒤 처음부터 다시 실행한다 |
 | 홈 포즈로 돌아오는 중에 … 멈췄습니다 | DO는 이미 꺼져 있다. 강사가 펜던트로 끝단을 올린 뒤 다시 실행한다(홈 포즈로 돌려놓는 일은 `require_home`이 한다) |
-| 경고: place.json by_class에 '…'이 없어 단일 자리를 쓴다 | 클래스 이름이 `by_class`에 없다. 판처럼 일부러 비운 클래스면 정상이고, 상자·원통이면 `python 3_sort_spots.py`를 다시 실행하거나 `place.json`의 이름 철자를 본다 |
+| 경고: place.json by_class에 '…'이 없어 단일 자리를 쓴다 | 클래스 이름이 `by_class`에 없다. 판처럼 일부러 비운 클래스면 정상이고, 상자나 원통이면 `python 3_sort_spots.py`를 다시 실행하거나 `place.json`의 이름 철자를 본다 |
 | 오프셋: ../D6/offset.json이 없어 보정하지 않는다 | D6에서 오프셋을 만들지 않았다. 만들기 전이면 정상이고, 만들었다면 `../D6/offset.json`이 있는지 본다 |
 | ../D6/offset.json이 연습 값입니다 (`real` 실행) | 실제 로봇으로 D6에서 잰 `offset.json`으로 바꾼다. 연습 값으로 실제 로봇을 움직이지 않는다 |
 | 두 자리 사이가 … mm입니다 / 원통 자리 Y가 작업 범위 밖입니다 (`3_sort_spots.py`) | 파일을 바꾸지 않았다. `GAP_MM`을 바꾸지 말고 단일 자리 `place.json`이 맞는지 먼저 본다. 두 번째 자리가 작업대에서 비어 있는지 조가 눈으로 본다 |
