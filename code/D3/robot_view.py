@@ -443,6 +443,30 @@ def play(scene: Scene, paths, title: str) -> bool:
     return True
 
 
+def play_steps(scene: Scene, paths, names, title: str) -> bool:
+    """창을 띄워 paths를 구간 하나씩 되풀이해 보여 준다. Space나 →는 다음 구간, ←는 앞 구간이다. 창을 닫거나 Q를 누르면 돌아온다. 창을 못 띄우면 False."""
+    window = _window(scene, title, keys=True)
+    if window is None:
+        return False
+    turns = []
+    for key, turn in ((32, 1), (262, 1), (263, -1)):  # Space, →, ←
+        window.register_key_callback(key, lambda _window, t=turn: turns.append(t) or False)
+    print("시뮬레이션 창을 띄웠습니다. Space나 →를 누르면 다음 구간, ←는 앞 구간입니다. 다 봤으면 창을 닫으세요(Q).")
+    step, shown, i = -1, [], 0
+    turns.append(1)  # 첫 구간부터 보여 준다
+    while window.poll_events():
+        if turns:
+            step = min(len(paths) - 1, max(0, step + turns[0]))
+            turns.clear()  # 그리는 동안 쌓인 입력은 버린다
+            shown, i = frames_of([paths[step]]), 0
+            print(f"  시뮬레이션 {step + 1}/{len(paths)}: {names[step]}")
+        _redraw(window, scene, shown[i])
+        time.sleep(FRAME_S)
+        i = (i + 1) % len(shown)
+    window.destroy_window()
+    return True
+
+
 def _key_queue(window) -> list:
     """누른 방향키가 차례로 쌓이는 목록. 키를 누르고 있으면 되풀이해 쌓인다."""
     pressed = []

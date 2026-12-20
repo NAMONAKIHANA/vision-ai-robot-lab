@@ -331,6 +331,8 @@ python 1b_place_map.py -25    # 놓을 곳 윗면 Z를 −25 mm로 바꿔 본다
    python 2_move_path.py real
    ```
 
+   > 시뮬레이션 창: `real`은 Enter를 묻기 전에 화면 속 로봇(`path_sim.py`, D3 `robot_view.py`의 HCR-3A 모델) 창을 띄워 경로를 구간마다 보여 준다. 구간은 홈 포즈 → 1번, 1 → 2번, … 5 → 6번, 위로 곧게 올리기, 관절 이동으로 홈 복귀까지 8개다. Space나 →를 누르면 다음 구간, ←는 앞 구간이고, 터미널에 「시뮬레이션 n/8: …」 줄이 나온다. 주황 점은 손가락 끝이 가는 길, 회색 공 두 개는 물체 윗면과 놓을 곳 윗면이다. 8개 구간을 다 본 뒤 창을 닫으면(Q) Enter를 묻는다. 화면 속 로봇이 경로 표와 다른 곳으로 가거나 「곧게 가지 못합니다」 줄이 나오면 Enter를 누르지 말고 강사를 부른다. 창이 뜨지 않았을 때도 Enter를 누르지 말고 강사를 부른다. 로봇 차례를 기다리는 동안에는 `python 2_move_path.py sim`으로 같은 창을 미리 볼 수 있다(로봇에 연결하지 않는다). 이 창은 작업대와 다른 물건을 그리지 않고 모델도 제조사가 만든 것이 아니다. 이동 전 검사와 비상정지 옆 사람을 대신하지 않는다.
+
    > 직선 이동은 끝단이 곧은 선을 따라 가는 이동이고, 관절 이동은 관절 각도만 바꿔 가는 이동이라 끝단은 곡선을 그린다.
 
    > 검사를 통과해 이동을 시작한 실행은 `captures/path_log.csv`에 한 줄 남는다. 실제 로봇 실행은 `mode` 칸이 `real`이다. 완주하면 `home_ok`가 1이다. 이 줄을 `python submit.py`가 「실제 장비 완주 1회」로 집계한다.
@@ -356,7 +358,7 @@ python 1b_place_map.py -25    # 놓을 곳 윗면 Z를 −25 mm로 바꿔 본다
 
    `main()`은 `load_inputs()`, `checked_path()`, `run_path()`를 차례로 부른다. `check_offset()`과 `check_spots()`는 `load_inputs()`에서, `check_path()`는 `checked_path()`에서 끝나고, `robot_io.connect()`와 Enter는 그 뒤 `run_path()`에 있다. 그래서 검사에 걸린 값은 로봇에 연결하기 전에 멈춘다. 이 순서를 `2_move_path.py` `main()`에서 직접 확인한다.
 
-   > 주의: 값을 잘못 바꿔 「경로 검사 통과」 줄이 나오고 이어서 Enter를 묻는 줄(「위 경로를 확인했고, … Enter >」)이 나오면 Enter를 누르지 말고 Ctrl+C로 끝낸다. 로봇은 접속하자마자 움직이지 않지만 Enter를 누르면 움직인다. 다른 메시지로 멈췄으면 바꾼 값을 되돌리고 메시지를 읽는다.
+   > 주의: 값을 잘못 바꿔 「경로 검사 통과」 줄이 나오고 이어서 시뮬레이션 창이 뜨면 창을 닫고, Enter를 묻는 줄(「위 경로를 확인했고, … Enter >」)이 나오면 Enter를 누르지 말고 Ctrl+C로 끝낸다. 로봇은 접속하자마자 움직이지 않지만 Enter를 누르면 움직인다. 다른 메시지로 멈췄으면 바꾼 값을 되돌리고 메시지를 읽는다.
 
    값을 바꾸기 전에 `copy place.json place_원본.json`, `copy ..\D6\offset.json offset_원본.json`으로 복사해 두고, 확인한 뒤 `copy place_원본.json place.json`, `copy offset_원본.json ..\D6\offset.json`으로 되돌린다(두 원본 모두 `code/D7` 폴더에 둔다). 코드 값은 `DOWN_MM = 50.0`, `NEAR_MM_S = 20.0`으로 되돌린다.
 
@@ -483,7 +485,7 @@ t14 출력:
 
 ### 실물 측정: 우리 조 값으로 제한 시간 한계 찾기
 
-우리 조 `base_target.json`과 `place.json` 값으로 `python 2_move_path.py real`을 실행한다. 값 검사는 접속과 Enter보다 앞이라 검사에 걸리면 로봇이 움직이지 않는다. 검사를 통과하면 「경로 검사 통과」 뒤 Enter를 묻는 줄이 나오는데, 누르지 말고 Ctrl+C로 끝낸다. 확인하면 원래 값으로 되돌린다. 답은 화면 값으로 확인하고 말로 답할 수 있게 한다.
+우리 조 `base_target.json`과 `place.json` 값으로 `python 2_move_path.py real`을 실행한다. 값 검사는 접속과 Enter보다 앞이라 검사에 걸리면 로봇이 움직이지 않는다. 검사를 통과하면 「경로 검사 통과」 뒤 시뮬레이션 창이 뜨고, 창을 닫으면 Enter를 묻는 줄이 나오는데, 누르지 말고 Ctrl+C로 끝낸다. 확인하면 원래 값으로 되돌린다. 답은 화면 값으로 확인하고 말로 답할 수 있게 한다.
 
 1. 손계산: (`SAFE_Z_MM` − 2번 Z) ÷ `timeout_s` 60 s는 몇 mm/s인가? `NEAR_MM_S`가 이 값 미만이면 2번이 거부된다.
 2. 5번 구간도 같은 식으로 계산하면 (`SAFE_Z_MM` − 5번 Z) ÷ 60 s는 몇 mm/s인가?
@@ -957,7 +959,12 @@ SAFE_Z_MM   물건 위 여유   2~6번 합계   판정
 |---|---|
 | 2_move_path.py N번째 줄에 빈칸이 남아 있습니다 | `make_path`의 빈칸을 채운다 |
 | NameError: name '____' is not defined | 빈칸을 아직 채우지 않았다 (t파일이면 그 파일의 빈칸, D6 `2_to_base.py`이면 D6 파일의 빈칸 2개) |
-| '…'는 쓸 수 없다 … | 인자는 소문자 `real`, `nooffset`, `measure`, `as <이름>`만 쓴다. 실제 장비는 `python 2_move_path.py real`이다 |
+| '…'는 쓸 수 없다 … | 인자는 소문자 `real`, `nooffset`, `measure`, `sim`, `as <이름>`만 쓴다. 실제 장비는 `python 2_move_path.py real`이다 |
+| 시뮬레이션: open3d가 없어 창을 띄우지 않습니다 | `python -m pip install open3d`로 설치하고 다시 실행한다. 창을 보지 않은 채로는 Enter를 누르지 말고 강사를 부른다 |
+| 시뮬레이션: ../D3/robot_view.py나 ../D3/robot_model/hcr3a.npz가 없어 … / path_sim.py가 없어 … | `git pull`로 code 폴더를 다시 받는다. `code/D7`은 `code/D3` 옆에 있어야 한다 |
+| 모델이 이 로봇과 맞지 않아 시뮬레이션 창을 띄우지 않습니다 | 화면 속 모델과 로봇이 알려 준 플랜지 자리가 허용값보다 다르다. Enter를 누르지 말고 강사를 부른다 |
+| 시뮬레이션: 화면 속 로봇이 「…」 구간을 끝까지 곧게 가지 못합니다 | 화면 속 로봇의 팔이 그 자리에 닿지 않거나 관절이 갑자기 크게 돈다. 실제 로봇도 멈출 수 있으니 Enter를 누르지 말고 강사를 부른다 |
+| 시뮬레이션 창이 멈추거나 「응답 없음」이 된다 | 터미널에서 Ctrl+C로 끝내고 강사를 부른다. 강사가 `path_sim.py` 맨 위 `SIM_WINDOW`를 `False`로 바꾸면 창 없이 실행한다 |
 | 보정 크기 … 한도 … 보다 큽니다 | `../D6/offset.json`의 `dx_mm`, `dy_mm` 단위가 mm인지 본다. D6에서 다시 `5_make_offset.py`를 실행한다 |
 | ../D6/offset.json이 없습니다 | D6 실습 5의 `5_make_offset.py`로 만든다. 보정 없이 가려면 `nooffset`을 붙인다(`python 2_move_path.py real nooffset`. 붙이지 않으면 실제 장비 `real`은 이 파일이 있어야 시작한다) |
 | 실행을 시작한 뒤 ../D6/base_target.json이나 ../D6/offset.json이 바뀌었습니다 / 실행을 시작한 뒤 파일이 없어졌거나 바뀌었습니다 | 실제 장비 실행은 Enter를 받은 뒤 두 파일을 한 번 더 읽는다. 로봇 연결이나 Enter를 기다리는 사이에 D6 `1_save_home.py real`이나 `2_to_base.py`를 실행했으면 여기서 멈춘다. 로봇은 움직이지 않았다. D5 촬영부터 다시 실행한다 |

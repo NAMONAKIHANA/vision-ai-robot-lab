@@ -1,8 +1,8 @@
 """D7 실습 2~4 — 경유점 6개를 차례로 지나 물체 위에서 놓을 곳까지 간다. 그리퍼는 쓰지 않는다.
 
   홈 포즈 → 1 물체 위 → 2 집는 높이 → 3 다시 물체 위 → 4 놓을 곳 위 → 5 놓는 높이 → 6 다시 놓을 곳 위 → 홈 포즈
-실행: python 2_move_path.py         연습 로봇 (화면 출력만. 아무것도 움직이지 않는다)
-      python 2_move_path.py real    실제 로봇 HCR-3A (조가 스스로 실행, 비상정지 버튼 옆에 한 사람)
+실행: python 2_move_path.py         연습 로봇 (화면 출력만. 아무것도 움직이지 않는다). sim을 붙이면 움직이기 전 시뮬레이션 창(path_sim.py)을 본다
+      python 2_move_path.py real    실제 로봇 HCR-3A (조가 스스로 실행, 비상정지 버튼 옆에 한 사람). Enter 전에 시뮬레이션 창이 경로를 구간마다 보여 준다(Space나 →로 다음 구간, 창을 닫으면 Enter를 묻는다)
       python 2_move_path.py nooffset      D6 보정(offset.json)을 빼고 간다. 보정 전후 비교용. real과 함께 쓸 수 있다
       python 2_move_path.py real measure  2번(집는 높이)에 도착하면 멈추고 Enter를 기다린다. 그 사이 끝단 바로 아래와 물체 중심 표시의 어긋남을 자로 잰다
       python 2_move_path.py as 원통       연습 전용. 물체 이름을 원통으로 보고 놓을 곳을 고른다(분류 연습). real에는 쓰지 못한다
@@ -222,9 +222,9 @@ def append_log(real: bool, target: dict, path: list[tuple], times: list[float], 
         f.write(",".join(row) + "\n")
 
 
-def parse_args(argv: list[str]) -> tuple[bool, bool, str | None, bool]:
-    """인자를 (real, nooffset, as_name, measure)로 푼다. real, nooffset, measure는 순서 없이, as는 뒤에 물체 이름이 온다."""
-    real = nooffset = measure = False
+def parse_args(argv: list[str]) -> tuple[bool, bool, str | None, bool, bool]:
+    """인자를 (real, nooffset, as_name, measure, sim)으로 푼다. real, nooffset, measure, sim은 순서 없이, as는 뒤에 물체 이름이 온다."""
+    real = nooffset = measure = sim = False
     as_name = None
     rest = list(argv)
     while rest:
@@ -235,15 +235,17 @@ def parse_args(argv: list[str]) -> tuple[bool, bool, str | None, bool]:
             nooffset = True
         elif word == "measure":
             measure = True
+        elif word == "sim":
+            sim = True
         elif word == "as" and rest:
             as_name = rest.pop(0)
         else:
-            raise SystemExit(f"'{' '.join(argv)}'는 쓸 수 없다. 연습은 인자 없이 python 2_move_path.py, 실제 장비는 real, 보정 없이는 nooffset, 2번에서 멈춰 자로 재려면 real measure, 연습에서 물체 이름을 바꾸려면 as 원통 처럼 쓴다(소문자 real, nooffset, measure, as만)")
+            raise SystemExit(f"'{' '.join(argv)}'는 쓸 수 없다. 연습은 인자 없이 python 2_move_path.py, 실제 장비는 real, 보정 없이는 nooffset, 2번에서 멈춰 자로 재려면 real measure, 연습에서 물체 이름을 바꾸려면 as 원통 처럼, 연습에서 시뮬레이션 창을 보려면 sim을 쓴다(소문자 real, nooffset, measure, sim, as만)")
     if real and as_name is not None:
         raise SystemExit("as는 연습 로봇에서만 쓴다. real은 D5가 본 물체 이름(base_target.json의 name)으로만 놓을 곳을 고른다.")
     if measure and not real:
         raise SystemExit("measure는 real과 함께만 쓴다. 연습 로봇은 자로 잴 끝단이 없다.")
-    return real, nooffset, as_name, measure
+    return real, nooffset, as_name, measure, sim
 
 
 def check_spots(real: bool, target: dict, place: dict, files: tuple) -> None:
@@ -338,10 +340,19 @@ def checked_path(raw: dict, target: dict, offset: dict | None, place: dict, name
     return path
 
 
-def run_path(real: bool, measure: bool, limits: robot_io.Limits, path: list[tuple], raw: dict, info: dict, recheck: Callable[[], None]) -> list[float]:
+def show_simulation(robot, real: bool, limits: robot_io.Limits, path: list[tuple]) -> None:
+    """움직이기 전에 화면 속 로봇으로 경로를 구간마다 보여 준다(path_sim.py). 그릴 수 없으면 이유만 출력하고 넘어간다."""
+    if not Path("path_sim.py").exists():
+        print("시뮬레이션: path_sim.py가 없어 창을 띄우지 않습니다. git pull로 code 폴더를 다시 받으세요.")
+        return
+    tops = [(pose.x_mm, pose.y_mm, pose.z_mm - DOWN_MM) for _, pose, _ in (path[1], path[4])]  # 물체 윗면, 놓을 곳 윗면
+    importlib.import_module("path_sim").show(robot_io, robot, real, limits, path, tops)
+
+
+def run_path(real: bool, measure: bool, limits: robot_io.Limits, path: list[tuple], raw: dict, info: dict, recheck: Callable[[], None], sim: bool = False) -> list[float]:
     """로봇에 연결해 경로를 한 번 돌고 홈 포즈로 돌아온다. 경유점마다 걸린 시간(s)을 돌려준다. 멈춰도 연결은 닫고, 이동을 시작했으면 로그를 남긴다.
 
-    recheck는 실제 장비에서 Enter를 받은 뒤 부른다(값 파일이 그대로인지 다시 본다).
+    recheck는 실제 장비에서 Enter를 받은 뒤 부른다(값 파일이 그대로인지 다시 본다). 실제 장비이거나 sim이면 움직이기 전에 시뮬레이션 창을 먼저 보여 준다.
     """
     robot = None
     where = "로봇 연결"  # 멈춘 곳을 알려 주는 말
@@ -350,6 +361,9 @@ def run_path(real: bool, measure: bool, limits: robot_io.Limits, path: list[tupl
     started = False  # 첫 이동을 시작했는가. 시작 전에 멈춘 실행(Enter를 받지 못함 등)은 로그에 남기지 않는다
     try:
         robot = robot_io.connect(real, limits)  # 실제 장비면 펜던트 브리지 스크립트가 접속할 때까지 기다린다
+        if real or sim:
+            where = "움직이기 전 시뮬레이션"
+            show_simulation(robot, real, limits, path)
         where = "홈 포즈 확인"
         if real:
             input("위 경로를 확인했고, 비상정지 버튼 옆에 한 사람이 서 있고 로봇 주변이 비었으면 Enter > ")
@@ -379,13 +393,13 @@ def run_path(real: bool, measure: bool, limits: robot_io.Limits, path: list[tupl
 
 
 def main() -> None:
-    real, nooffset, as_name, measure = parse_args(sys.argv[1:])
+    real, nooffset, as_name, measure, sim = parse_args(sys.argv[1:])
     check_blanks()
     raw, offset, target, place, name, label, limits = load_inputs(real, nooffset, as_name)
     path = checked_path(raw, target, offset, place, name, label, limits)
     dx, dy = (0.0, 0.0) if offset is None else (offset["dx_mm"], offset["dy_mm"])
     info = {"place": label, "offset_used": int(offset is not None), "offset_dx_mm": dx, "offset_dy_mm": dy, "measure": int(measure)}
-    times = run_path(real, measure, limits, path, raw, info, lambda: check_unchanged(raw, offset, nooffset))
+    times = run_path(real, measure, limits, path, raw, info, lambda: check_unchanged(raw, offset, nooffset), sim)
     print("완주: 경유점 6개를 모두 지나 홈 포즈로 돌아왔습니다.")
     if real:
         expected = sum(s for s in segment_seconds(path) if s is not None)
