@@ -13,7 +13,7 @@
 - 이동은 D6 robot_io.move_to 한 곳을 거친다. 한 구간에서 멈추면 다음 경유점으로 가지 않는다. 홈에서 1번까지는 직선 이동이다
 - 6번 뒤에는 관절 이동으로 홈 포즈에 돌아온다(robot_io.move_home). 홈 복귀 시간은 path_log.csv에 넣지 않고, 복귀했는지만 home_ok(1/0)로 남긴다
 - 경로 표 끝 열 「그리퍼가 있으면 TCP rz」는 평행 그리퍼가 물체의 짧은 변을 물도록 끝단을 돌릴 때의 rz다. 계산해서 출력만 한다.
-  실제 이동은 홈 포즈 자세 그대로다(이번 과정에는 그리퍼가 없다). 식은 gripper_rz_deg() 설명을 본다
+  실제 이동은 홈 포즈 자세 그대로다(그리퍼는 달려 있지만 D7은 여닫지 않고 손목도 돌리지 않는다. D8 1_pick_place.py가 이 rz로 돌린다). 식은 gripper_rz_deg() 설명을 본다
 필요: ../D6/robot_io.py, ../D6/robot.json, ../D6/base_target.json, ../D6/offset.json(없으면 연습만 보정 없이), place.json (0_make_sample.py 또는 1_save_place.py)
 결과: 검사를 통과해 이동을 시작한 실행마다 captures/path_log.csv에 한 줄 덧붙는다(놓을 곳 이름, 보정 사용 여부와 값 포함). 제출 파일이다
 """
@@ -45,7 +45,7 @@ SAME_SPOT_MM = 50.0  # 물체와 놓을 곳이 이보다 가까우면 같은 자
 OFFSET_LIMIT_MM = 20.0  # D6 보정의 크기(√(dx²+dy²))가 이보다 크면 단위나 부호를 잘못 넣은 것으로 보고 멈춘다
 LOG_PATH = Path("captures") / "path_log.csv"
 LOG_HEADER = "mode,object_x_mm,object_y_mm,reached,home_ok,expected_total_s,actual_total_s,t1_s,t2_s,t3_s,t4_s,t5_s,t6_s,place,offset_used,offset_dx_mm,offset_dy_mm,measure"
-JAW_OFFSET_FROM_TOOL_X_DEG = 0.0  # 가정: 그리퍼 턱이 벌어지는 방향이 홈 포즈에서 도구 X축과 같다(0°). 그리퍼를 달면 실제 장착 각도로 고친다
+JAW_OFFSET_FROM_TOOL_X_DEG = 0.0  # 가정: 그리퍼 턱이 벌어지는 방향이 홈 포즈에서 도구 X축과 같다(0°). 실제 턱 방향을 재서 고친다(재는 법: README 실습 3 순서 1)
 WRIST_RZ_RANGE_DEG = (-150.0, 150.0)  # 가정: 손목이 돌 수 있는 rz 범위. 실제 장비 값은 강사에게 확인한다. 밖이면 경고만 하고 멈추지 않는다
 
 
