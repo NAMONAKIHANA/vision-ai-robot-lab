@@ -23,7 +23,7 @@ T_flange_cam은 카메라 → 플랜지 행렬(mm)이다. 펜던트의 TCP 설�
 import json
 import math
 import sys
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 
 import cv2
@@ -35,6 +35,7 @@ HAND_EYE_PATH = Path("eye_in_hand.json")  # 있으면 카메라가 손목에 달
 EXTRINSIC_PATH = Path("T_base_cam.json")
 BASE_PATH = Path("base_target.json")  # 2_to_base.py가 T_base_cam.json으로 계산한 물체 자리. T_base_cam.json을 새로 저장하면 지운다
 OFFSET_PATH = Path("offset.json")  # 5_make_offset.py가 그 자리로 간 5회의 오차로 만든 보정값. base_target.json과 함께 지운다
+MOVE_LOG = Path("captures") / "move_log.csv"  # 3_move_above.py의 이동 기록. 5_make_offset.py가 여기서 5회를 읽으므로 T_base_cam.json을 새로 저장하면 이름을 바꿔 둔다
 TEMPLATE_PATH = Path("robot_template.json")  # 실제 장비 robot.json 양식. real 실행에서 robot.json이 없거나 연습 파일이면 이것으로 만든다
 INTRINSICS_PATH = Path("intrinsics.json")
 FLOOR_PATH = Path("../D5/captures/floor_depth.tiff")  # D5 1_capture_scene.py가 홈 포즈에서 찍은 빈 작업대 depth
@@ -166,7 +167,7 @@ def detect_limits(t_base_cam: np.ndarray, pose: robot_io.Pose, tool_offset_mm: f
 def save_home(real: bool, joints: tuple[float, ...], pose: robot_io.Pose, vertical: bool, found: dict | None = None) -> None:
     """robot.json에 홈 포즈를 저장한다. 연습 실행은 실제 장비 값 파일(practice가 true가 아닌 것)을 덮지 않는다.
 
-    vertical(끝단이 수직인 것을 확인했다)이고 tool_rotation_deg가 비어 있으면 지금 자세로 채운다. found(detect_limits 결과)가 있으면 함께 적는다.
+    vertical(끝단이 수직인 것을 확인했다)이면 tool_rotation_deg를 지금 자세로 바꾼다(홈 포즈를 다시 저장하면 경로 자세도 새 홈 포즈를 따른다). found(detect_limits 결과)가 있으면 함께 적는다.
     """
     robot_path = robot_io.ROBOT_PATH
     data = json.loads(robot_path.read_text(encoding="utf-8"))
@@ -178,7 +179,7 @@ def save_home(real: bool, joints: tuple[float, ...], pose: robot_io.Pose, vertic
         print("홈 포즈가 바뀌었습니다. 손목 카메라면 D5 바닥 depth와 촬영부터 다시 하고, 고정 카메라면 새 자세에서 로봇 팔이 사진에 찍히지 않는지 확인하세요.")
     data["home_joints_deg"] = [round(a, 3) for a in joints]
     data["home_tool_pose"] = [round(a, 2) for a in (pose.x_mm, pose.y_mm, pose.z_mm, *pose.rotation_deg)]
-    if vertical and data.get("tool_rotation_deg") is None:
+    if vertical:
         data["tool_rotation_deg"] = [round(a, 2) for a in pose.rotation_deg]
     data.update(found or {})
     robot_path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -188,7 +189,17 @@ def save_home(real: bool, joints: tuple[float, ...], pose: robot_io.Pose, vertic
 
 
 def remove_stale() -> None:
-    """옛 T_base_cam.json으로 만든 base_target.json과 offset.json을 지운다. 지우지 못하면 멈춘다."""
+    """옛 T_base_cam.json으로 만든 base_target.json과 offset.json을 지우고, 옛 이동 기록 move_log.csv는 이름을 바꿔 둔다. 못 하면 멈춘다.
+
+    이동 기록을 그대로 두면 5_make_offset.py가 옛 5회로 offset.json을 다시 만든다.
+    """
+    if MOVE_LOG.exists():  # 먼저 한다. 여기서 멈추면 아무 파일도 지우지 않은 상태다
+        kept = MOVE_LOG.with_name(f"move_log_old_{datetime.now():%m%d_%H%M%S}.csv")
+        try:
+            MOVE_LOG.rename(kept)
+        except OSError:
+            raise SystemExit(f"{MOVE_LOG.as_posix()}의 이름을 바꾸지 못했습니다. 이 파일을 연 프로그램(엑셀 등)을 닫고 다시 실행하세요. 저장하지 않았습니다.") from None
+        print(f"옮김: {MOVE_LOG.as_posix()} → {kept.name} (옛 T_base_cam.json으로 한 이동 기록입니다. 저장이 끝나면 실습 4의 5회를 다시 하고 submit.py의 ERROR_DX_MM, ERROR_DY_MM도 새로 잰 값으로 바꾸세요.)")
     for path, redo in ((BASE_PATH, "python 2_to_base.py를 다시 실행하세요"), (OFFSET_PATH, "실습 4의 5회 측정과 python 5_make_offset.py를 다시 하세요")):
         if not path.exists():
             continue

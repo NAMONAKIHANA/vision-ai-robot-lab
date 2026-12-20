@@ -1155,7 +1155,7 @@ R = np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1]])
 | intrinsics.json이 없습니다 | 0_make_sample.py 또는 1_save_intrinsics.py를 실행한다 |
 | T_base_cam.json이 없습니다 | 연습이면 `python 0_make_sample.py`를 실행한다. 실제 장비면 `eye_in_hand.json`을 `code/D6`에 두고 `python 1_save_home.py real`로 만든다(고정 카메라면 D9 앱 「카메라 보정」 탭으로 만든다) |
 | T_base_cam.json은 손목 카메라로 만든 파일인데 code/D6에 eye_in_hand.json이 없습니다 | 홈 포즈만 바뀌고 옛 행렬이 남는 것을 막으려고 멈춘다. `eye_in_hand.json`을 `code/D6`에 두고 `python 1_save_home.py real`을 다시 실행한다. 카메라를 고정했으면 `T_base_cam.json`을 지우고 카메라 보정으로 새로 만든다 |
-| base_target.json을(또는 offset.json을) 지우지 못했습니다 | `1_save_home.py real`은 새 `T_base_cam.json`을 저장하기 전에 옛 `base_target.json`과 `offset.json`을 지운다. 이 파일을 연 프로그램을 닫고 다시 실행한다. 홈 포즈와 `T_base_cam.json`은 바뀌지 않았다 |
+| base_target.json을(또는 offset.json을) 지우지 못했습니다 / captures/move_log.csv의 이름을 바꾸지 못했습니다 | `1_save_home.py real`은 새 `T_base_cam.json`을 저장하기 전에 옛 `base_target.json`과 `offset.json`을 지우고, 옛 이동 기록 `captures/move_log.csv`를 `move_log_old_날짜_시각.csv`로 옮긴다. 이 파일을 연 프로그램(엑셀 등)을 닫고 다시 실행한다. 홈 포즈와 `T_base_cam.json`은 바뀌지 않았다 |
 | 끝단이 수직에서 … 기울어 있습니다 | 손목 카메라의 홈 포즈는 끝단이 수직이어야 한다(2° 안). 강사가 펜던트로 자세를 rx 180, ry 0으로 맞춘 뒤 다시 실행한다 |
 | T_base_cam의 이동 성분이 모두 10보다 작습니다 | T_base_cam.json이 m 단위이거나 손으로 고친 파일이다. `python 1_save_home.py real`을 다시 실행한다(고정 카메라면 카메라 보정을 다시 해 저장한다) |
 | T_base_cam의 방향 R(왼쪽 위 3×3)이 회전 행렬이 아닙니다 | 손으로 고친 파일이다. `python 1_save_home.py real`을 다시 실행한다(고정 카메라면 카메라 보정을 다시 해 저장한다) |
@@ -1172,7 +1172,7 @@ R = np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1]])
 | 이 PC의 포트 12345를 쓸 수 없습니다 | 앞서 실행한 python 창(3_move_above.py 등)을 닫고 다시 실행한다 |
 | 모드는 소문자 real만 쓴다 | `3_move_above.py`에 `real`, `repeat`, `low`, `offset` 말고 다른 인자를 줬거나 `repeat`, `low`, `offset`을 둘 이상 붙였다. 연습은 인자 없이, 실제 장비는 `real`(소문자) 뒤에 이동 종류 하나만 붙인다 |
 | offset.json이 없습니다 / offset.json이 연습 값입니다 | 실습 5의 `python 5_make_offset.py`를 실행한다. 연습 값(`sample`)으로 만든 offset.json은 실제 로봇에 쓸 수 없으니 실습 4의 5회를 마친 뒤 인자 없이 다시 실행한다 |
-| 실습 4의 5회 이동(move_log.csv …)과 submit.py의 … 5개씩이 먼저 필요합니다 | 5회 측정 이동(`real`만, 종류 없이)을 5번 하고 `submit.py`의 ERROR_DX_MM, ERROR_DY_MM(그리고 `6_error_map.py`는 HEIGHT_RULER_MM)를 숫자 5개씩 채운다. 연습은 `sample`을 붙인다 |
+| 실습 4의 5회 이동(move_log.csv …)과 submit.py의 … 5개씩이 먼저 필요합니다 | `1_save_home.py real`을 다시 실행했으면 옛 이동 기록은 `move_log_old_날짜_시각.csv`로 옮겨져 0회부터 다시 센다. 5회 측정 이동(`real`만, 종류 없이)을 5번 하고 `submit.py`의 ERROR_DX_MM, ERROR_DY_MM(그리고 `6_error_map.py`는 HEIGHT_RULER_MM)를 숫자 5개씩 채운다. 연습은 `sample`을 붙인다 |
 | 4_fault_inject.py에서 NameError: name '____' | 빈칸 두 곳(fx를 10% 크게 넣는 줄, X, Y 거리 줄)을 채우지 않았다. `2_to_base.py`의 빈칸 1, 2도 채워져 있어야 한다 |
 | 5_make_offset.py, 6_error_map.py에서 NameError: name '____' | 각 파일의 빈칸 1곳(보정값 줄, 기울기 줄)을 채운다 |
 | 터미널이 code/D6 폴더가 아닙니다 | `submit.py`, `5_make_offset.py`, `6_error_map.py` 중 하나를 다른 폴더에서 실행했다. `cd code/D6` 다음에 다시 실행한다 |

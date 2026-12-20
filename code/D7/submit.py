@@ -207,8 +207,22 @@ def check_spacing(runs):
     gaps = [math.dist(a, b) if None not in a + b else 0.0 for a, b in itertools.pairwise(spots)]
     near = [str(i + 1) for i, g in enumerate(gaps) if g < MOVED_MM]  # gaps[0]은 실습 3의 1회와 5회 중 1회의 거리다
     if near:
-        return False, f"{', '.join(near)}회가 앞 회와 {MOVED_MM:.0f} mm 안이다. 물체를 옮기고 D5, D6을 다시 한 뒤 돌린다"
+        return False, f"{', '.join(near)}회가 앞 회와 {MOVED_MM:.0f} mm 안이다. 이 검사는 정해진 줄만 읽어서 뒤에 더 돌아도 바뀌지 않는다. 강사를 부른다(README 오류 대처 표)"
     return True, f"앞 회와 가장 가까운 거리 {min(gaps):.1f} mm"
+
+
+def check_sort(rows):
+    """분류 2회를 했는지 본다. rows는 앞 7회 뒤의 완주 줄이다.
+
+    클래스 놓을 곳으로 간 줄 중 놓을 곳 이름이 서로 다른 것이 2개 있으면 통과다. 같은 클래스로 두 번 돈 뒤 다른 클래스로 다시 돌아도 센다.
+    """
+    places = [r.get("place") for r in rows if r.get("place") != "공통"]
+    kinds = list(dict.fromkeys(places))  # 처음 나온 순서로 겹치지 않게
+    if len(places) < 2:
+        return False, f"지금 분류 {len(places)}회, 필요 2회. 물체 종류가 다른 2회를 python 2_move_path.py real로 실행한다"
+    if len(kinds) < 2:
+        return False, f"분류 {len(places)}회의 path_log.csv place 칸이 모두 {kinds[0]}이다. 클래스 이름 두 개가 서로 달라야 한다. D5 TARGET을 다른 물체로 바꿔 한 번 더 돈다. 이름이 by_class에 없으면 python 1_save_place.py class로 저장하고 다시 돈다"
+    return True, f"놓을 곳 {kinds[0]}, {kinds[1]}"
 
 
 def lab4():
@@ -229,15 +243,7 @@ def lab4():
     else:
         detail = f"평균 {error.get('mean_abs_mm')} mm, 최대 {error.get('max_abs_mm')} mm"
     check("captures/mm_error.json (실제 장비 5회)", error is not None and error.get("practice") is False and error.get("n") == 5, detail)
-    sort = [r for r in on[7:] if r.get("place") != "공통"][:2]  # 앞 7회 뒤의 완주 중 클래스 놓을 곳으로 간 줄. 재시도로 줄 수가 달라져도 센다
-    places = [r.get("place") for r in sort]
-    ok = len(sort) == 2 and places[0] != places[1]
-    if len(sort) < 2:
-        detail = f"지금 분류 {len(sort)}회, 필요 2회. 물체 종류가 다른 2회를 python 2_move_path.py real로 실행한다"
-    elif ok:
-        detail = f"놓을 곳 {places[0]}, {places[1]}"
-    else:
-        detail = f"path_log.csv place 칸이 {places[0]}, {places[1]}이다. 클래스 이름 두 개가 서로 달라야 한다. 이름이 by_class에 없으면 python 1_save_place.py class로 저장하고 다시 돈다"
+    ok, detail = check_sort(on[7:])
     check("path_log.csv에 클래스별 놓을 곳으로 분류 2회", ok, detail)
     check_bools("SORT_AT_PLACE_OK (2개)", SORT_AT_PLACE_OK, 2, "분류 회마다 5번에서 끝단이 그 클래스 놓을 곳 바로 위였는지 True 또는 False를 넣는다")
 
