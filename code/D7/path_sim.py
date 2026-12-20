@@ -33,19 +33,35 @@ def load_view():
     return view
 
 
+def straight_parts(robot_io, robot, limits, path: list[tuple]):
+    """(구간 이름들, 손가락 끝이 차례로 곧게 갈 자세들, 홈 포즈에서 출발하는가). Enter 뒤 실제로 움직이는 순서와 같다.
+
+    홈 포즈가 아니면 require_home이 경유점으로 가지 않고 홈 포즈로 돌려놓은 뒤 멈춘다. 그때는 그 이동만 넣는다."""
+    z_top = limits.workspace_mm[2][1]  # move_home이 먼저 곧게 올리는 높이
+    if robot_io.at_home(robot, limits):
+        last = path[-1][1]
+        names = [f"홈 포즈 → 1 {path[0][0]}"] + [f"{n} → {n + 1} {path[n][0]}" for n in range(1, len(path))] + [f"{len(path)} → 작업 범위 Z 위쪽 끝까지 곧게"]
+        return names, [*(pose for _, pose, _ in path), robot_io.Pose(last.x_mm, last.y_mm, z_top, last.rotation_deg)], True
+    print("시뮬레이션: 로봇이 홈 포즈가 아닙니다. Enter를 누르면 경로 표대로 가지 않고, 창에 보이는 대로 홈 포즈로 돌아간 뒤 멈춥니다.")
+    now = robot_io.to_tip(limits, robot.tool_pose())
+    if now.z_mm >= z_top:
+        return [], [], False
+    return ["지금 자리 → 작업 범위 Z 위쪽 끝까지 곧게"], [robot_io.Pose(now.x_mm, now.y_mm, z_top, now.rotation_deg)], False
+
+
 def segments(view, robot_io, robot, real: bool, limits, path: list[tuple]):
     """(구간 이름들, 구간마다의 관절값 목록, 플랜지에서 본 손가락 끝). 화면 속 로봇으로 그릴 수 없으면 None.
 
     곧게 가지 못하는 구간이 있으면 그 구간까지만 돌려주고 경고를 출력한다."""
-    poses = [pose for _, pose, _ in path]
-    up = robot_io.Pose(poses[-1].x_mm, poses[-1].y_mm, limits.workspace_mm[2][1], poses[-1].rotation_deg)  # move_home이 먼저 곧게 올리는 자리
-    names = [f"홈 포즈 → 1 {path[0][0]}"] + [f"{n} → {n + 1} {path[n][0]}" for n in range(1, len(path))] + [f"{len(path)} → 작업 범위 Z 위쪽 끝까지 곧게"]
-    found = view.Preview(real).plan_paths(robot, [robot_io.to_flange(limits, pose) for pose in [*poses, up]])  # 로봇에는 플랜지 자세를 보낸다(move_to와 같다)
+    names, tips, from_home = straight_parts(robot_io, robot, limits, path)
+    preview = view.Preview(real)
+    found = preview.plan_paths(robot, [robot_io.to_flange(limits, pose) for pose in tips])  # 로봇에는 플랜지 자세를 보낸다(move_to와 같다)
     if found is None:
         return None
     paths, tool, done = found
     if done:
-        paths.append(view.joint_path(paths[-1][-1], paths[0][0]))
+        start = paths[-1][-1] if paths else preview.read(robot, tell=False)[0]
+        paths.append(view.joint_path(start, paths[0][0] if from_home else np.asarray(limits.home_joints_deg, dtype=float)))
         names.append("관절 이동으로 홈 포즈")
     else:
         tail = " 실제 로봇도 멈출 수 있으니 강사에게 알리세요." if real else ""
