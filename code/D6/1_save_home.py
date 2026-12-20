@@ -15,6 +15,7 @@ T_flange_cam은 카메라 → 플랜지 행렬(mm)이다. 펜던트의 TCP 설�
       python 1_save_home.py real    실제 로봇 (상태만 읽는다. 로봇은 움직이지 않고 펜던트 스크립트도 필요 없다)
 필요: robot.json (연습이면 0_make_sample.py가 만든다. real이면 robot_template.json으로 이 코드가 만든다)
 결과: robot.json의 home_joints_deg, home_tool_pose. eye_in_hand.json이 있고 real이면 T_base_cam.json도
+      T_base_cam.json을 새로 저장하면 옛 base_target.json을 지운다. 옛 T_base_cam으로 계산한 자리로 로봇이 가지 않게 2_to_base.py부터 다시 하게 한다
       그때 intrinsics.json과 D5 빈 작업대 depth(../D5/captures/floor_depth.tiff)가 있으면 robot.json의 z_min_mm, workspace_mm도 채운다
 연습 실행(인자 없음)은 실제 장비 값 파일(practice가 false인 robot.json)을 덮어쓰지 않는다. 화면에 읽은 값만 보여 준다.
 """
@@ -32,6 +33,7 @@ import robot_io
 
 HAND_EYE_PATH = Path("eye_in_hand.json")  # 있으면 카메라가 손목에 달린 것으로 보고 real 실행에서 T_base_cam.json도 만든다
 EXTRINSIC_PATH = Path("T_base_cam.json")
+BASE_PATH = Path("base_target.json")  # 2_to_base.py가 T_base_cam.json으로 계산한 물체 자리. T_base_cam.json을 새로 저장하면 지운다
 TEMPLATE_PATH = Path("robot_template.json")  # 실제 장비 robot.json 양식. real 실행에서 robot.json이 없거나 연습 파일이면 이것으로 만든다
 INTRINSICS_PATH = Path("intrinsics.json")
 FLOOR_PATH = Path("../D5/captures/floor_depth.tiff")  # D5 1_capture_scene.py가 홈 포즈에서 찍은 빈 작업대 depth
@@ -209,6 +211,9 @@ def main() -> None:
     if t_base_cam is not None:
         EXTRINSIC_PATH.write_text(json.dumps({"practice": False, "setup": "eye_in_hand", "date": date.today().isoformat(), "T_base_cam": t_base_cam.tolist()}, indent=2), encoding="utf-8")
         print("저장: T_base_cam.json (손목 카메라, setup eye_in_hand). 고정 카메라를 설치하면 카메라 보정으로 새 T_base_cam.json을 만들어 실습 1부터 다시 합니다.")
+        if BASE_PATH.exists():
+            BASE_PATH.unlink()
+            print("지움: base_target.json (옛 T_base_cam.json으로 계산한 자리입니다. python 2_to_base.py를 다시 실행하세요.)")
 
 
 if __name__ == "__main__":
