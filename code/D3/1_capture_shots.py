@@ -55,6 +55,8 @@ def capture(camera: Camera):
 def main() -> None:
     if sys.argv[1:] not in ([], ["new"]):
         raise SystemExit(f"'{' '.join(sys.argv[1:])}'는 쓸 수 없다. 이어 찍기는 python 1_capture_shots.py, 처음부터 다시 찍기는 python 1_capture_shots.py new")
+    if sys.argv[1:] == ["new"] and Path.cwd().resolve() != Path(__file__).resolve().parent:  # 다른 폴더의 labels 등을 지우지 않게
+        raise SystemExit("터미널이 code/D3 폴더가 아닙니다. cd code/D3로 옮긴 뒤 다시 실행하세요.")
     camera = Camera()
     if not find_and_connect(camera):
         return
