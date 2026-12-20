@@ -5,7 +5,7 @@
 
 
 TIMEOUT_S = 60.0
-distance_mm = 157.7  # 2번 구간: 200.0 - 42.3
+distance_mm = 127.7  # 2번 구간: 200.0 - 72.3
 print(f"2번 구간 {distance_mm} mm, 제한 시간 {TIMEOUT_S:.0f} s")
 
 # 속도(mm/s)마다 예상 시간을 구해 제한 시간과 비교한다

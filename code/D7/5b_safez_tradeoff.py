@@ -11,7 +11,7 @@ import importlib
 from pathlib import Path
 
 mp = importlib.import_module("2_move_path")
-HIGHEST_TOP_Z_MM = 150.0  # 작업대 위 가장 높은 물건 윗면 Z (mm). 연습 가정값(t09와 같다)
+HIGHEST_TOP_Z_MM = 120.0  # 작업대 위 가장 높은 물건 윗면 Z (mm). 연습 가정값(t09와 같다)
 CANDIDATES = (160.0, 170.0, 180.0, 200.0, 250.0, 300.0, 350.0, 400.0, 450.0)
 OUT_PATH = Path("captures") / "safez_tradeoff.csv"
 
