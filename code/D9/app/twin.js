@@ -28,7 +28,8 @@ let world = new THREE.Group();
 let tool = null;  // 손가락 끝(그리퍼가 없으면 툴 끝) 표시. 「로봇 자세 읽기」·「경로 재생」이 옮긴다
 let gripper = null;  // { group, tip, arms, shape }: 플랜지에 붙어 움직이는 그리퍼, 플랜지에서 본 손가락 끝 좌표계, 턱 세 개의 부품, /api/twin의 gripper
 let wristCam = null;  // { body, text, local }: 손목 카메라. 6번 축 앞 링크에 붙어 로봇과 함께 움직인다
-let held = null;  // { box, text, at, yaw, up }: 목표 상자와 글자 판, 찍힌 자리. 「경로 재생」이 손가락 끝에 붙여 옮긴다
+let held = null;  // { box, text, at, yaw, up, homeInv }: 목표 상자와 글자 판, 찍힌 자리. 「경로 재생」이 손가락 끝에 붙여 옮긴다
+let cut = null;  // { hole, patch, alphaMap }: 펼친 사진에서 목표 물체를 들어낸 자리를 덮는 판, 목표 물체만 남긴 사진 조각(상자와 함께 옮겨진다)
 const tipFrame = new THREE.Matrix4();  // 지금 손가락 끝(그리퍼가 없으면 플랜지) 좌표계
 const scratch = new THREE.Matrix4();
 let photo = null;  // 작업대에 펼쳐 그린 사진
@@ -228,6 +229,14 @@ function resetHeld() {
   held.box.position.copy(held.at);
   held.box.rotation.set(0, 0, held.yaw);
   held.text.position.copy(held.at).z += held.up;
+  if (cut) placePatch(null);
+}
+
+/** 사진 조각을 목표 상자가 찍힌 자리에서 지금 자리(4×4)까지 옮겨진 만큼 옮긴다. null이면 찍힌 자리. */
+function placePatch(boxNow) {
+  if (boxNow) cut.patch.matrix.multiplyMatrices(boxNow, held.homeInv);
+  else cut.patch.matrix.identity();
+  cut.patch.matrixWorldNeedsUpdate = true;
 }
 
 /** 「경로 재생」의 화면마다 [관절값, 이름, 턱 안쪽 면의 반지름 mm, 목표 상자를 붙여 옮기는가].
@@ -276,6 +285,7 @@ function play() {
       }
       scratch.multiplyMatrices(tipFrame, rel).decompose(held.box.position, held.box.quaternion, held.box.scale);
       held.text.position.copy(held.box.position).z += held.up;
+      if (cut) placePatch(scratch);
     }
     render();
     n += 1;
@@ -309,7 +319,7 @@ function addCamera(d, z0) {
   const c = seen = corners.map(([a, b]) => hit(a, b));
   c.forEach((q) => world.add(line([p, q], COLORS.camera)));
   world.add(line([...c, c[0]], COLORS.camera), label("찍힌 범위", c[3].clone().add(new THREE.Vector3(0, 0, 12)), COLORS.camera, 14));
-  if (onTable && d.photo) addPhoto(d.photo, hit);
+  if (onTable && d.photo) addPhoto(d.photo, hit, d.photo_fill);
   const body = new THREE.Mesh(new THREE.BoxGeometry(90, 60, 50), mat(COLORS.camera));
   body.matrixAutoUpdate = false;
   body.matrix.makeBasis(right, down, look).setPosition(p);
@@ -320,8 +330,9 @@ function addCamera(d, z0) {
   }
 }
 
-/** 찍은 사진을 작업대 높이에 펼친다. 사진 안 자리마다 카메라에서 나간 선이 작업대와 만나는 곳에 놓는다. */
-function addPhoto(name, hit) {
+/** 찍은 사진을 작업대 높이에 펼친다. 사진 안 자리마다 카메라에서 나간 선이 작업대와 만나는 곳에 놓는다.
+ * fill(들어낸 자리를 덮을 색)이 있으면 목표 물체 마스크로 사진을 둘로 나눠 그린다: 들어낸 자리를 덮는 판과, 상자와 함께 옮겨질 물체 조각. */
+function addPhoto(name, hit, fill) {
   const n = 8, positions = [], uvs = [], index = [];
   for (let j = 0; j <= n; j += 1) {
     for (let i = 0; i <= n; i += 1) {
@@ -344,6 +355,12 @@ function addPhoto(name, hit) {
   map.colorSpace = THREE.SRGBColorSpace;
   photo = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));  // 바닥 눈금 선이 사진 위로 비치지 않게
   world.add(photo);
+  if (!fill) return;
+  const alphaMap = new THREE.TextureLoader().load(`/api/image/mask?t=${Date.now()}`, render);
+  const over = (look, lift) => new THREE.Mesh(g, new THREE.MeshBasicMaterial({ ...look, alphaMap, alphaTest: 0.5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: lift, polygonOffsetUnits: lift }));
+  cut = { hole: over({ color: fill }, -4), patch: over({ map }, -6), alphaMap };  // 마스크 안쪽만 그린다. 사진 위에 판, 그 위에 조각
+  cut.patch.matrixAutoUpdate = false;
+  world.add(cut.hole, cut.patch);
 }
 
 function addObjects(objects, z0) {
@@ -356,7 +373,8 @@ function addObjects(objects, z0) {
     m.rotation.z = (o.yaw_deg * Math.PI) / 180;
     const text = label(o.target ? `목표 · ${o.class} ${o.score.toFixed(2)}` : o.class, new THREE.Vector3(o.x_mm, o.y_mm, z0 + h + 25), color, o.target ? 19 : 13);
     world.add(m, text);
-    if (o.target) held = { box: m, text, at: m.position.clone(), yaw: m.rotation.z, up: h / 2 + 25 };
+    m.updateMatrix();
+    if (o.target) held = { box: m, text, at: m.position.clone(), yaw: m.rotation.z, up: h / 2 + 25, homeInv: m.matrix.clone().invert() };
   });
 }
 
@@ -414,7 +432,7 @@ function writeLegend(d) {
     [gripper ? "로봇 손가락 끝" : "로봇 툴 끝", tool.visible ? `${fmt([tool.position.x, tool.position.y, tool.position.z])} mm (${tool.userData.what})` : "촬영 대기 자세가 저장되어 있지 않습니다"],
     ["그리퍼", g ? `길이 ${g.length_mm} mm(플랜지 면 → 손가락 끝) · 첫 턱 방향 ${g.jaw_offset_deg}°(도구 X축에서) · 턱 안쪽 원 ${g.open_mm} mm(벌림), ${g.closed_mm} mm(닫음) · 경로 재생 때 ${d.grip_at}번에서 닫고 ${d.release_at}번에서 엽니다` : "그리지 않았습니다"],
     ["카메라", d.camera ? `${fmt(d.camera.position)} mm · 보는 방향 ${fmt(d.camera.look)} · ${d.camera.on_wrist ? "손목 카메라(촬영 대기 자세의 자리. 경로 재생 때 로봇과 함께 움직입니다)" : "고정 카메라"}` : "T_base_cam.json을 읽지 못했습니다"],
-    ["찍힌 범위", photo ? "찍은 사진을 작업대 높이에 펼쳤습니다. 높이가 있는 물체는 사진에서 바깥쪽으로 밀려 보입니다" : "사진이 없거나 카메라가 아래를 보지 않아 테두리만 그렸습니다"],
+    ["찍힌 범위", photo ? `찍은 사진을 작업대 높이에 펼쳤습니다. 높이가 있는 물체는 사진에서 바깥쪽으로 밀려 보입니다${cut ? ". 경로 재생 때 사진 속 목표 물체도 함께 옮겨집니다" : ""}` : "사진이 없거나 카메라가 아래를 보지 않아 테두리만 그렸습니다"],
     ["물체", `${d.objects.length}개${target ? ` · 목표 ${target.class} (${fmt([target.x_mm, target.y_mm, target.z_top_mm])}) mm` : ""}`],
     ["경로", d.path.length ? `경유점 ${d.path.length}개${d.slot ? ` → 놓을 칸 ${d.slot.name}` : ""}` : "아직 만들지 않았습니다"],
   ];
@@ -449,6 +467,8 @@ async function load() {
     photo.material.map.dispose();
     photo.geometry.dispose();
     photo = null;
+    if (cut) cut.alphaMap.dispose();
+    cut = null;
   }
   world = new THREE.Group();
   scene.add(world);

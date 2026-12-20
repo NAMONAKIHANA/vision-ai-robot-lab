@@ -123,6 +123,21 @@ def board_photo(t_cam_board: np.ndarray, board: dict, k: np.ndarray = PRACTICE_K
     return draw_board_axes(image, t_cam_board, k, s)
 
 
+def photo_fill(photo: Path, mask: Path) -> str | None:
+    """작업대에 펼친 사진에서 목표 물체를 들어낸 자리를 덮을 색(#rrggbb): 마스크 바깥 둘레 띠(폭 7 px)의 가운데 값.
+
+    마스크(D5 target_mask.png)가 없거나 비었거나 사진과 크기가 다르면 None이고, 그러면 디지털 트윈은 사진 속 물체를 옮기지 않는다.
+    """
+    img, region = cv2.imread(str(photo)), cv2.imread(str(mask), cv2.IMREAD_GRAYSCALE)
+    if img is None or region is None or region.shape != img.shape[:2]:
+        return None
+    ring = (cv2.dilate(region, np.ones((15, 15), np.uint8)) > 0) & (region == 0)
+    if not region.any() or not ring.any():
+        return None
+    b, g, r = (int(v) for v in np.median(img[ring], axis=0))
+    return f"#{r:02x}{g:02x}{b:02x}"
+
+
 def twin_objects(csv_path: Path, k: dict, t: np.ndarray, target_uv: tuple[float, float] | None) -> list[dict]:
     """D5 objects.csv의 물체마다 베이스 좌표 (가운데 X, Y, 위Z), 크기, 긴 쪽 방향. depth가 없는 물체는 뺀다.
 
@@ -549,6 +564,7 @@ class App:
             "ok": True, "real": self.real, "box": [list(axis) for axis in limits.workspace_mm],
             "home": None if h is None else [h.x_mm, h.y_mm, h.z_mm, *h.rotation_deg], "home_joints": home_joints, "path_joints": path_joints,
             "camera": camera, "photo": photo, "gripper": gripper, "objects": objects, "base_target": _read_json(self.root / "D6" / "base_target.json"),
+            "photo_fill": photo_fill(self.image_path(photo), self.image_path("mask")) if photo else None,
             "path": path, "slot": pick_engine._latest.get("slot"), "grid": self.grid_status({}), "notes": notes,
             "grip_at": pick_engine.GRIP_AT, "release_at": pick_engine.RELEASE_AT,  # 경로 재생 때 집고 놓는 경유점 번호
         }
@@ -578,7 +594,8 @@ class App:
         if PAIR_NAME.fullmatch(name):
             return self.calib_dir / f"{name}.png"
         sample = "" if self.real else "sample"
-        files = {"target": self.root / "D5" / "captures" / sample / "target.png", "scene": self.root / "D5" / "captures" / sample / "scene_color.png"}
+        folder = self.root / "D5" / "captures" / sample
+        files = {"target": folder / "target.png", "scene": folder / "scene_color.png", "mask": folder / "target_mask.png"}
         return files.get(name)
 
 
