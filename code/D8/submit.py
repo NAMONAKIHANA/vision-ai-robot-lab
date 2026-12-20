@@ -160,10 +160,14 @@ def lab4(log, real):
     print("실습 4. 물체 3개 연속 분류 미션")
     runs = [r for r in log if r.get("모드") == "실제 장비" and in_lab4(r, "시각")]
     done = sum(r.get("결과") == "완주" for r in runs)
+    stopped = len(runs) - done  # 멈춘 회는 다시 하지 않고 실패로 적으므로 실행 횟수에 넣는다
+    count = f"완주 {done}회, 멈춤 {stopped}회"
     ask = "D5 2_pick_target.py의 TARGET을 이번 물체 번호로 맞추고 python 2_run_all.py real을 실행한다. 놓인 물체는 회마다 치운다"
-    check(f"run_log.csv에 {PRACTICE4_START} 뒤 실제 장비 완주 3회", done >= 3, f"완주 {done}회, 멈춤 {len(runs) - done}회", how=f"{ask}. 지금 완주 {done}회, 멈춤 {len(runs) - done}회")
+    check(f"run_log.csv에 {PRACTICE4_START} 뒤 실제 장비 실행 3회 (멈춘 회 포함)", len(runs) >= 3, count, how=f"{ask}. 지금 실행 {len(runs)}회 ({count})")
     named = sorted({r.get("place_spot") for r in real if in_lab4(r, "time") and r.get("place_spot") not in (None, "", "single")})
-    check("미션에서 서로 다른 클래스 자리 2곳으로 갔다", len(named) >= 2, f"place_spot: {', '.join(named)}", how=f"상자와 원통을 섞어 실행한다. 지금 place_spot: {', '.join(named) or '없음'}")
+    spots = f"place_spot: {', '.join(named) or '없음'}"
+    note = f"{spots} (멈춘 회가 있어 자리 수는 보지 않는다)" if stopped else spots
+    check("미션에서 서로 다른 클래스 자리 2곳으로 갔다", len(named) >= 2 or stopped > 0, note, how=f"상자와 원통을 섞어 실행한다. 지금 {spots}")
 
 
 def lab5_real(log):
