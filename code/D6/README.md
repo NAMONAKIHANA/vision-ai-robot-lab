@@ -155,7 +155,7 @@ D9 시연에서 2단계 좌표변환은 오늘 만든 `2_to_base.py`와 robot.js
 
 ### 폴더 배치
 
-1. 저장소 폴더(D1에서 `git clone`으로 받은 폴더)에서 `git stash`, `git pull`, `git stash pop` 순서로 강사가 고친 내용을 받는다. 앞 날 빈칸을 채운 파일이 있을 때 `git pull`만 하면 「Your local changes … would be overwritten」을 띄우고 멈추기 때문이다. 고친 파일이 없는 날에는 `git stash`가 「No local changes to save」, `git stash pop`이 「No stash entries found」라고 나오는데 오류가 아니다. 무시하고 다음 줄로 간다. 자세한 방법은 저장소 맨 위 README.md에 있다. code/D6은 code/D5 옆에 이미 있다. 2_to_base.py는 ../D5/target.json을 읽는다. 연습(`python 2_to_base.py sample`)은 ../D5/captures/sample/target.json을 읽는다.
+1. 저장소 폴더(D1에서 `git clone`으로 받은 폴더)에서 `git stash`, `git pull`, `git stash pop` 순서로 강사가 고친 내용을 받는다. 앞 날 빈칸을 채운 파일이 있을 때 `git pull`만 하면 「Your local changes … would be overwritten」을 띄우고 멈추기 때문이다. `git stash`가 「Saved working directory …」라고 했을 때만 `git stash pop`을 친다. 「No local changes to save」라고 하면 빼 둔 것이 없으니 `git stash pop`은 치지 않는다(치면 예전에 빼 두고 남은 변경이 나온다). 자세한 방법은 저장소 맨 위 README.md에 있다. code/D6은 code/D5 옆에 이미 있다. 2_to_base.py는 ../D5/target.json을 읽는다. 연습(`python 2_to_base.py sample`)은 ../D5/captures/sample/target.json을 읽는다.
 
 ```text
 code/

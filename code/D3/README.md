@@ -88,7 +88,7 @@ python -m pip install MechEyeAPI opencv-python numpy
 
 ### 0-1. 코드 받기
 
-1. 저장소 폴더(D1에서 `git clone`으로 받은 폴더)에서 `git stash`, `git pull`, `git stash pop` 순서로 실행해 강사가 고친 내용을 받는다. 이 순서로 하면 빈칸을 채운 파일이 있어도 pull이 멈추지 않는다(`git pull`만 하면 멈춘다). 고친 파일이 없는 날에는 「No local changes to save」, 「No stash entries found」가 나오는데 오류가 아니다. 무시하고 다음 줄로 간다.
+1. 저장소 폴더(D1에서 `git clone`으로 받은 폴더)에서 `git stash`, `git pull`, `git stash pop` 순서로 실행해 강사가 고친 내용을 받는다. 이 순서로 하면 빈칸을 채운 파일이 있어도 pull이 멈추지 않는다(`git pull`만 하면 멈춘다). `git stash`가 「Saved working directory …」라고 했을 때만 `git stash pop`을 친다. 「No local changes to save」라고 하면 빼 둔 것이 없으니 `git stash pop`은 치지 않는다(치면 예전에 빼 두고 남은 변경이 나온다).
 
 2. D2에서 촬영 노트북이 정한 H_MIN, MIN_AREA 값(그 노트북의 D2 captures/threshold_log.csv 마지막 줄)을 조원 모두 같은 값으로 code/D3/find_objects.py 맨 위에 넣는다. 조원마다 값이 다르면 같은 사진에서 contour 수가 달라진다. 그 값을 받지 못했으면 파일에 적힌 기본값(H_MIN 5.0, MIN_AREA 500)으로 진행해도 된다. H_MIN은 실습 3에서 우리 조 사진으로 다시 정하므로 지금 값은 시작값이다.
 

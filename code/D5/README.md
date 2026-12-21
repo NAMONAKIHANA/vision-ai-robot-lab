@@ -42,7 +42,7 @@ Project ⑦은 2부 교과 이름이다. 물체 하나를 찾아 그 자리로 �
 
 ### 폴더 배치
 
-1. 저장소 폴더(D1에서 `git clone`으로 받은 폴더)에서 `git stash`, `git pull`, `git stash pop` 순서로 강사가 고친 내용을 받는다. 앞 날 빈칸을 채운 파일이 있을 때 `git pull`만 하면 「Your local changes … would be overwritten」을 띄우고 멈추기 때문이다. 고친 파일이 없는 날에는 `git stash`가 「No local changes to save」, `git stash pop`이 「No stash entries found」라고 나오는데 오류가 아니다. 무시하고 다음 줄로 간다. 자세한 방법은 저장소 맨 위 README.md에 있다. code/D5는 code/D3 옆에 이미 있다. D5 스크립트는 D3의 각도 계산(find_objects.py)과 연습 장면(0_make_sample.py)을 쓴다. `scenes/`, `pick_order.json`, `inject.csv`, `repeat.csv`, `mm_points.csv`, `captures/mm_error.json`은 실습하면서 생기는 결과 파일이다.
+1. 저장소 폴더(D1에서 `git clone`으로 받은 폴더)에서 `git stash`, `git pull`, `git stash pop` 순서로 강사가 고친 내용을 받는다. 앞 날 빈칸을 채운 파일이 있을 때 `git pull`만 하면 「Your local changes … would be overwritten」을 띄우고 멈추기 때문이다. `git stash`가 「Saved working directory …」라고 했을 때만 `git stash pop`을 친다. 「No local changes to save」라고 하면 빼 둔 것이 없으니 `git stash pop`은 치지 않는다(치면 예전에 빼 두고 남은 변경이 나온다). 자세한 방법은 저장소 맨 위 README.md에 있다. code/D5는 code/D3 옆에 이미 있다. D5 스크립트는 D3의 각도 계산(find_objects.py)과 연습 장면(0_make_sample.py)을 쓴다. `scenes/`, `pick_order.json`, `inject.csv`, `repeat.csv`, `mm_points.csv`, `captures/mm_error.json`은 실습하면서 생기는 결과 파일이다.
 
 ```text
 code/

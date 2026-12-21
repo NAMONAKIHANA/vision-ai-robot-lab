@@ -81,7 +81,7 @@
 
 ### 0-1. 코드 받기
 
-1. 저장소 폴더(D1에서 `git clone`으로 받은 폴더)에서 `git stash`, `git pull`, `git stash pop` 순서로 강사가 고친 내용을 받는다. D1 빈칸을 채운 파일이 있으면 `git pull`만 했을 때 「Your local changes … would be overwritten」이 뜨고 멈추기 때문이다. 고친 파일이 없는 날은 `git stash`가 「No local changes to save」, `git stash pop`이 「No stash entries found」를 내는데, 오류가 아니니 그냥 넘어간다. 자세한 방법은 저장소 맨 위 README.md에 있다.
+1. 저장소 폴더(D1에서 `git clone`으로 받은 폴더)에서 `git stash`, `git pull`, `git stash pop` 순서로 강사가 고친 내용을 받는다. D1 빈칸을 채운 파일이 있으면 `git pull`만 했을 때 「Your local changes … would be overwritten」이 뜨고 멈추기 때문이다. `git stash`가 「Saved working directory …」라고 했을 때만 `git stash pop`을 친다. 「No local changes to save」라고 하면 빼 둔 것이 없으니 `git stash pop`은 치지 않는다(치면 예전에 빼 두고 남은 변경이 나온다). 자세한 방법은 저장소 맨 위 README.md에 있다.
 
 2. 터미널에서 그 폴더로 이동한다.
 
