@@ -77,7 +77,7 @@ def why_missing(path, make):
 
 
 def const(name, default):
-    """2_summarize_log.py 맨 위의 횟수 상수 DEMO_RUNS. 실습 3 앱 시연이 옮길 물체 수다."""
+    """2_summarize_log.py 맨 위의 횟수 상수 DEMO_RUNS. 실습 3 본 시연 횟수(물체 수 × 2)다."""
     try:
         text = Path("2_summarize_log.py").read_text(encoding="utf-8")
     except OSError:
@@ -157,7 +157,7 @@ def lab3(demo, n):
     note = f"{len(group)}회: " + " ".join("완주" if r.get("결과") == "완주" else "멈춤" for r in group) if group else NO_MAIN
     check(f"demo_log.csv에 실제 장비 본 시연 {n}회 ({DEMO_START} 이후에 켠 앱의 가장 최근 묶음)", bool(group), note, passed="통과" if len(group) >= n else f"통과({len(group)}/{n}회)")
     if group and len(group) < n:
-        print(f"  참고  실제 장비 시연이 {len(group)}/{n}회만 있다. 비상정지로 하지 않은 회는 강사에게 알린다")
+        print(f"  참고  실제 장비 시연이 {len(group)}/{n}회만 있다. 1차가 다 되지 않아 2차를 하지 않았으면 그대로 둔다. 비상정지로 하지 않은 회는 강사에게 알린다")
     done = {r.get("회") for r in group if r.get("결과") == "완주"}
     have = {r.get("회") for r in ruler if all(r.get(c) for c in RULER_COLS[:2])}
     short = sorted(done - have, key=lambda x: int(x) if x.isdigit() else 0)
@@ -246,7 +246,7 @@ if __name__ == "__main__":
     if not Path("submit.py").exists():
         raise SystemExit("터미널이 code/D9 폴더가 아닙니다. cd code/D9로 옮긴 뒤 다시 실행하세요.")
     rows = read_csv(Path("demo_log.csv"))
-    runs = const("DEMO_RUNS", 5)
+    runs = const("DEMO_RUNS", 6)
     lab1(rows, runs)
     lab2()
     lab3(rows, runs)
