@@ -281,15 +281,17 @@ def stop_message(e: robot_io.SafetyError, run: Progress) -> str:
     if run.do_changing:
         lift = "끝단을 SAFE_Z_MM 높이로 올린 뒤 " if run.started else ""
         return (
-            f"안전 검사: {e}\n강사가 펜던트 I/O 화면에서 GRIPPER_DOS의 DO 네 개를 확인해 켜진 것을 끄고, {lift}처음부터 다시 실행합니다.\n"
+            f"안전 검사: {e}\n강사가 펜던트 I/O 화면에서 GRIPPER_DOS의 DO 네 개를 확인해 켜진 것을 끕니다. 그리퍼가 물체를 잡고 있으면 끝단이 낮은 곳에 있을 때 열기 DO를 켜서 놓고 물체를 치웁니다. 그다음 {lift}처음부터 다시 실행합니다.\n"
             f"{run.where}에 멈췄습니다. DO 네 개 중 일부만 바뀌었을 수 있어 지금 DO 상태를 알 수 없습니다. 다음 동작으로 가지 않습니다."
         )
     if not run.started:  # 첫 이동 전에 멈췄다. DO도 바꾸지 않았다
         again = "위 안내대로 한 뒤 D5 촬영부터 다시 실행합니다" if run.where == "홈 포즈 확인" else "원인을 해결한 뒤 다시 실행합니다"
         return f"안전 검사: {e}\n{run.where}에서 멈췄습니다. 첫 이동 전이라 DO는 바뀌지 않았습니다. {again}."
     state = "DO가 켜진 채" if run.do_on else "DO가 꺼진 채"
+    # 켜진 채면 물체를 잡고 있다. 그대로 다시 실행하면 시작할 때 홈 포즈에서 그리퍼를 열어 물체가 떨어진다
+    todo = "끝단을 놓을 곳이나 작업대 위 낮은 곳으로 옮기고, I/O 화면에서 닫기 DO를 끈 다음 열기 DO를 켜서 그리퍼를 엽니다(닫기 DO만 끄는 것으로는 열리지 않습니다). 물체를 치우고 끝단을 SAFE_Z_MM 높이로 올린 뒤" if run.do_on else "끝단을 SAFE_Z_MM 높이로 올린 뒤"
     return (
-        f"안전 검사: {e}\n강사가 펜던트로 끝단을 SAFE_Z_MM 높이로 올리고, DO가 켜져 있으면 I/O 화면에서 끈 뒤 처음부터 다시 실행합니다.\n"
+        f"안전 검사: {e}\n강사가 펜던트로 {todo} 처음부터 다시 실행합니다.\n"
         f"{run.where}에 {state} 멈췄습니다. 다음 동작으로 가지 않고 DO도 바꾸지 않습니다."
     )
 
