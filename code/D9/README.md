@@ -98,6 +98,7 @@ python 9_app.py real nooffset   # D6 offset.json이 있어도 쓰지 않고 보�
 |---|---|
 | 위 줄 | 모드(연습/실제 장비)와 「필수 점검 12개 중 N개 통과」 |
 | 왼쪽 「준비 점검」 | M1\~M12 항목. 실패나 경고 항목은 펼쳐져 있고 고치는 법이 보인다. 고친 뒤 「다시 점검」 |
+| 왼쪽 아래 「날마다 제출 점검(submit.py) 보기」 | 「제출 점검 돌리기」를 누르면 D1\~D9마다 빠진 결과물이 나온다. 날을 펼치면 실습마다 무엇이 없고 어떻게 만드는지 보인다. 남아 있어도 앱 실행을 막지 않는다 |
 | 「집어 옮기기」 탭 | 5단계 줄(촬영 → 검출 → 좌표 → 경로 → 동작), 검출 사진, 목표 물체 값, 경유점 6개 표, 결과 알림 |
 | 「놓을 곳」 탭 | 클래스마다 칸 수와 간격, 위에서 본 칸 배치 그림 |
 | 「장비 테스트」 탭 | 로봇 상태 읽기, 사진 한 장 찍기, 그리퍼 여닫기, 놓을 곳 칸 비우기 |
@@ -120,10 +121,10 @@ python 9_app.py real nooffset   # D6 offset.json이 있어도 쓰지 않고 보�
 | M3 | D5 `detector.py`의 `SCORE_MIN` | 0\~1 사이 숫자로 되돌린다 |
 | M4 | D6 `intrinsics.json`, `2_to_base.py` 빈칸 | D6 실습 1 `1_save_intrinsics.py`, 실습 2 빈칸 |
 | M5 | D6 `T_base_cam.json` (손목 카메라의 eye-in-hand: D6 `1_save_home.py real`이 만든 파일). 손-눈 보정 결과 D6 `eye_in_hand.json`도 있어야 한다(없으면 실제 장비 모드는 실패, 연습은 경고) | 아래 「처음 한 번」 1\~4 (D7 덱 84\~86쪽, D7 README 「오늘 먼저」 1\~3번) |
-| M6 | D6 `robot.json` | 강사에게 `robot.json`을 받는다 |
+| M6 | D6 `robot.json` | 없으면 로봇을 홈 포즈에 두고 D6에서 `python 1_save_home.py real`을 실행한다. 있는데 실패면 이유에 나온 값을 고친다(다시 실행하면 `offset.json`이 지워진다) |
 | M7 | D6 `offset.json` (없으면 경고. 보정 없이 dx 0, dy 0으로 움직인다) | D6 실습 4의 5회 측정 뒤 실습 5 `5_make_offset.py`. 파일이 있어도 보정을 빼려면 앱을 `python 9_app.py real nooffset`으로 다시 연다 |
 | M8 | D7 `place.json` | D7 실습 1 `1_save_place.py` |
-| M9 | D8 `gripper_io.py`의 `GRIPPER_DOS`, `GRIP_WAIT_S` | D8 실습 3: 그리퍼 입력 1\~4에 물린 DO 번호 네 개를 넣는다(교실 배선은 `(0, 1, 2, 3)`). 실제 장비 모드는 `GRIP_WAIT_S`가 `JEGK_MOVE_S`(1.3 s)보다 짧으면 실패 |
+| M9 | D8 `gripper_io.py`의 `GRIPPER_DOS`, `GRIP_WAIT_S` | D8 README 「0. 준비」 5번: 그리퍼 입력 1\~4에 물린 DO 번호 네 개를 넣는다(교실 배선은 `(0, 1, 2, 3)`). 실제 장비 모드는 `GRIP_WAIT_S`가 `JEGK_MOVE_S`(1.3 s)보다 짧으면 실패 |
 | M10 | 촬영 대기 자세 (`robot.json`의 `home_joints_deg`, `home_tool_pose`) | 아래 「처음 한 번」 2 |
 | M11 | D9 `place_grid.json` | 아래 「처음 한 번」 6 |
 | M12 | 실제 장비 모드: `D6/robot.json`의 `tool_offset_mm`(그리퍼 길이)이 0보다 크고, `z_min_mm`과 작업 범위 Z 하한이 작업대 Z + 5 mm 이하이고, `pick_settings.json`에 `GRIP_DEPTH_MM`이 있고, D8 `gripper_io.py`의 `JAW_LENGTH_MM`(벌린 턱 끝에서 턱 받침까지, 자로 잰 값)이 들어 있다. D9 `pick_settings.json`의 `DOWN_MM`, 손목 범위, `jaw_symmetry_deg` (값이 없으면 경고. 파일이 아예 없으면 연습 모드는 경고, 실제 장비 모드는 실패) | 아래 「처음 한 번」 5. 강사와 실제 그리퍼 값을 정해 적고 `practice`를 false로 바꾼다 |
@@ -683,6 +684,8 @@ D9    …  …  …  실제 장비  …
 | 로봇 연결 실패: 로봇(…)의 상태 포트(…)가 응답하지 않습니다 / 연결을 거부했습니다 | 노트북이 로봇과 같은 네트워크에 연결돼 있는지, `robot.json`의 ip가 맞는지 강사에게 확인한다 |
 | gripper_io.py의 GRIPPER_DOS가 비어 있습니다 | D8 `gripper_io.py` 맨 위 `GRIPPER_DOS`에 그리퍼 입력 1\~4에 물린 DO 번호 네 개를 넣는다. 교실 배선은 `(0, 1, 2, 3)` |
 | 집기 전 검사: 턱 n(…° 방향) 자리에 … / 닫히는 길에서 … / 다 닫아도 … | 로봇은 움직이지 않았다. 물체가 넓거나 지름 35 mm보다 가늘면 다른 물체로 바꾸고, 옆 물체는 치운 뒤 「촬영하고 경로 만들기」를 다시 누른다. 메시지별 할 일은 D8 README 「집기 전 검사: 세 턱이 내려갈 자리」 |
+| 도달 검사: 경유점 n … 닿지 않습니다 | 로봇은 움직이지 않았다. `pick_settings.json`의 `SAFE_Z_MM`을 낮추거나 놓을 곳·물체를 로봇 가까이 둔다. `SAFE_Z_MM`은 옮기는 길의 가장 높은 물건보다 높아야 한다 |
+| 도달 검사: 물체를 놓은 뒤 홈으로 가기 전에 … 닿지 않습니다 | 로봇은 움직이지 않았다. 6번 뒤에 놓을 곳 위에서 작업 범위 Z 위쪽 끝까지 곧게 올라가는데 팔이 닿지 않는다. 놓을 곳을 로봇 가까이 옮긴다. `SAFE_Z_MM`을 낮춰도 풀리지 않는다. `robot.json`의 작업 범위 Z는 낮추지 않는다(홈으로 도는 동작이 낮은 곳에서 시작된다) |
 | GRIP_DEPTH_MM … 작업대에 닿습니다 / 턱 받침이 물체 윗면에 닿습니다 | `pick_settings.json`의 `GRIP_DEPTH_MM`을 물체 높이 − 5 mm 이하, `JAW_LENGTH_MM`보다 작게 줄인다 |
 | D8 gripper_io.py의 JAW_LENGTH_MM이 비어 있습니다 | 벌린 턱 끝에서 그 위로 가장 먼저 걸리는 곳(턱 받침이나 그리퍼 몸체 밑면)까지 자로 재서 D8 `gripper_io.py`의 `JAW_LENGTH_MM`에 넣는다. 준비 점검 M12도 같은 것을 본다 |
 | ModuleNotFoundError: No module named 'torch' | 0. 준비 4번의 설치 명령 |

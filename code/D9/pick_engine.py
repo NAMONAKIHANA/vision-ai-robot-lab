@@ -10,6 +10,7 @@
   그리퍼를 달면 플랜지가 그리퍼 길이만큼 높아져 D7의 SAFE_Z_MM 200에 팔이 닿지 않을 수 있다. 그때 SAFE_Z_MM을 낮춘다
 - 도달 검사: plan은 경유점마다 D3 robot_view.py의 HCR-3A 모델 역기구학으로 플랜지 자세(손가락 끝 − tool_offset_mm)를 풀어 본다.
   하나라도 풀리지 않으면 경로를 만들지 않는다. 모델 기준이라 실물과 다를 수 있다
+  실제 장비 plan은 6번 뒤 홈으로 가기 전에 곧게 올라가는 자리(6번 X, Y, 작업 범위 Z 위쪽 끝. robot_io.move_home)도 풀어 본다. 연습 robot.json은 위쪽 끝이 팔이 닿는 높이가 아니라 연습 plan은 건너뛴다
   jaw_symmetry_deg: 2지 그리퍼 180(D7 그대로), 3지 120. D7 fold_jaw_turn은 180° 고정이라, plan 동안 모듈의 fold_jaw_turn을 같은 식에 N°를 넣은 함수로 바꿔 끼운다
   GRIP_DEPTH_MM: 있으면 2번(집는 높이)·5번(놓는 높이)을 윗면 + DOWN_MM 대신 윗면 − GRIP_DEPTH_MM(손가락 끝)으로 바꾼다. D7은 그리퍼가 없는 날이라 고치지 않는다
     깊이 검사(작업대, 턱 받침)와 내리는 식은 D8 grasp_check.py의 checked_depth, lower_to_depth다. 실제 장비 plan은 D8 gripper_io.py의 JAW_LENGTH_MM이 비어 있으면 멈춘다
@@ -340,6 +341,27 @@ def _rows(move_path: ModuleType, path: list[tuple]) -> list[dict]:
     ]
 
 
+def _check_reach(root: Path | None, real: bool, move_path: ModuleType, limits, path: list[tuple]) -> None:
+    """경유점마다, 실제 장비면 홈으로 가기 전에 올라가는 자리까지 모델 팔이 닿는지 본다. 닿지 않으면 SystemExit."""
+    poses = [pose for _, pose, _ in path]
+    last, z_top = poses[-1], limits.workspace_mm[2][1]
+    if real and last.z_mm < z_top:  # move_home이 6번 자리에서 이 높이까지 곧게 올린다
+        poses.append(move_path.robot_io.Pose(last.x_mm, last.y_mm, z_top, last.rotation_deg))
+    _, joints, why = reach(root, real, limits, poses)
+    if not why:
+        return
+    if len(joints) == len(path):  # 경유점은 모두 닿고 올라가는 자리만 닿지 않는다
+        raise SystemExit(
+            f"도달 검사: 물체를 놓은 뒤 홈으로 가기 전에 놓을 곳 위(X {last.x_mm:.0f}, Y {last.y_mm:.0f})에서 손가락 끝 Z {z_top:.1f} mm까지 곧게 올라가는데, "
+            f"HCR-3A 모델 팔이 그 높이에 닿지 않습니다. 놓을 곳을 로봇 가까이 옮깁니다. SAFE_Z_MM을 낮춰도 이 높이는 바뀌지 않고, robot.json의 작업 범위 Z는 낮추지 않습니다. "
+            "아무 경유점으로도 움직이지 않았습니다."
+        )
+    raise SystemExit(
+        f"도달 검사: {why}. 그리퍼 길이 {limits.tool_offset_mm:g} mm. pick_settings.json의 SAFE_Z_MM(지금 {move_path.SAFE_Z_MM:g} mm)을 낮추거나 "
+        "놓을 곳·물체를 로봇 가까이 둡니다. 아무 경유점으로도 움직이지 않았습니다."
+    )
+
+
 def _plan_inner(real: bool, cls_name: str | None, root: Path | None, nooffset: bool) -> dict:
     move_path = _load_move_path(root)
     robot_io = move_path.robot_io
@@ -373,12 +395,7 @@ def _plan_inner(real: bool, cls_name: str | None, root: Path | None, nooffset: b
             move_path.check_path(path, limits)
         except robot_io.SafetyError as e:
             raise SystemExit(f"안전 검사: {e} 아무 경유점으로도 움직이지 않았습니다.") from None
-        _, _, why = reach(root, real, limits, [pose for _, pose, _ in path])
-        if why:
-            raise SystemExit(
-                f"도달 검사: {why}. 그리퍼 길이 {limits.tool_offset_mm:g} mm. pick_settings.json의 SAFE_Z_MM(지금 {move_path.SAFE_Z_MM:g} mm)을 낮추거나 "
-                "놓을 곳·물체를 로봇 가까이 둡니다. 아무 경유점으로도 움직이지 않았습니다."
-            )
+        _check_reach(root, real, move_path, limits, path)
         if real:
             _grasp_check(root, move_path, raw, path)
         rows = _rows(move_path, path)

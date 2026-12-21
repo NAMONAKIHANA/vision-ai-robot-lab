@@ -457,6 +457,11 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self, format: str, *args) -> None:  # 요청마다 찍는 줄은 터미널을 덮는다
         return
 
+    def end_headers(self) -> None:
+        if not getattr(self, "path", "/").startswith("/api/"):  # 저장소를 새로 받은 뒤 브라우저가 기억한 옛 app.js를 쓰지 않게 매번 바뀌었는지 묻게 한다
+            self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
     def _send(self, status: int, data: dict) -> None:
         body = json.dumps(data, ensure_ascii=False).encode("utf-8")
         self.send_response(status)

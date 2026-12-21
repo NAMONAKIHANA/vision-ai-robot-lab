@@ -152,10 +152,28 @@ async function loadProgress() {
     list.replaceChildren(el("li", { textContent: data.reason }));
     return;
   }
-  list.replaceChildren(...data.days.map((d) => el("li", {},
+  list.replaceChildren(...data.days.map(progressDay));
+}
+
+/** 하루 한 줄. 남은 항목이 있으면 펼쳐서 실습마다 무엇이 없고 어떻게 만드는지 본다. */
+function progressDay(d) {
+  const head = [
     el("strong", { textContent: d.day }),
     el("span", { className: `status ${d.ok ? "ok" : "warn"}` }, icon(d.ok ? "i-ok" : "i-warn"), d.ok ? "통과" : "남음"),
-    el("span", { textContent: d.summary_last_line }))));
+    el("span", { textContent: d.summary_last_line }),
+  ];
+  if (!d.missing.length) return el("li", { className: "progress-row" }, ...head);
+  const body = el("div", { className: "progress-body" });
+  let group = null, items = null;
+  d.missing.forEach((m) => {
+    if (m.group !== group) {
+      group = m.group;
+      items = el("ul");
+      body.append(el("p", { className: "progress-group", textContent: group }), items);
+    }
+    items.append(el("li", {}, el("span", { textContent: m.label }), m.how ? el("span", { className: "progress-how", textContent: m.how }) : null));
+  });
+  return el("li", {}, el("details", {}, el("summary", { className: "progress-row" }, ...head), body));
 }
 
 // ---------- 단계 줄 ----------

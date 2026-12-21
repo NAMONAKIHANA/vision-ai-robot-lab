@@ -37,6 +37,8 @@ from types import ModuleType
 ROOT = Path(__file__).resolve().parent.parent  # code/
 SUBMIT_TIMEOUT_S = 60.0
 SYMBOLS = {"ok": "✓ 통과", "fail": "✗ 실패", "warn": "! 경고"}
+MISSING_MARKS = ("없음", "범위 밖", "비어 있음")  # 날마다 submit.py가 남은 항목 줄 맨 앞에 붙이는 말
+EXTRA_HEAD = "더 해 보기"  # submit.py에서 이 말로 시작하는 묶음은 「모두 통과」와 상관없다
 _MODULES: dict[Path, ModuleType] = {}
 
 
@@ -240,11 +242,12 @@ def m5(root: Path, real: bool) -> dict:
 
 def m6(root: Path, real: bool) -> dict:
     day, title = "D6", "로봇 안전값 robot.json"
-    fix = "강사에게 `robot.json`을 받는다"
+    make = "로봇을 홈 포즈에 두고 D6에서 `python 1_save_home.py real`을 실행하면 만들어진다 (D6 실습 1). 연습만 하는 노트북은 D6에서 `python 0_make_sample.py`"
+    fix = "이유에 나온 값을 `D6/robot.json`에서 고친다. `1_save_home.py real`을 다시 실행하면 `offset.json`이 지워지므로, 보정을 이미 잰 조는 먼저 강사에게 묻는다"
     path = root / "D6/robot.json"
     data, err = _read_json(path)
     if data is None:
-        return _result("M6", day, title, "fail", err, fix)
+        return _result("M6", day, title, "fail", err, fix if path.exists() else make)
     try:
         limits = _load_module(root / "D6/robot_io.py").load_limits(path)
     except SystemExit as e:
@@ -252,7 +255,7 @@ def m6(root: Path, real: bool) -> dict:
     if not (isinstance(limits.ip, str) and limits.ip.strip()):
         return _result("M6", day, title, "fail", "robot.json의 `ip`가 비어 있습니다.", fix)
     if _practice_fail(real, data):
-        return _result("M6", day, title, "fail", "연습 값입니다 (practice: true). 실제 로봇의 파일이 아닙니다.", fix)
+        return _result("M6", day, title, "fail", "연습 값입니다 (practice: true). 실제 로봇의 파일이 아닙니다.", make)
     return _ok("M6", day, title, f"load_limits 통과, ip {limits.ip}")
 
 
@@ -320,7 +323,7 @@ def m8(root: Path, real: bool) -> dict:
 
 def m9(root: Path, real: bool) -> dict:
     day, title = "D8", "그리퍼 DO 번호·기다림 gripper_io.py"
-    fix = "D8 실습 3: 그리퍼 입력 1~4에 물린 DO 번호 네 개를 `GRIPPER_DOS`에 넣는다(교실 배선은 (0, 1, 2, 3))"
+    fix = "D8 README 「0. 준비」 5번: 그리퍼 입력 1~4에 물린 DO 번호 네 개를 `GRIPPER_DOS`에 넣는다(교실 배선은 (0, 1, 2, 3))"
     path = root / "D8/gripper_io.py"
     if not path.exists():
         return _result("M9", day, title, "fail", "D8/gripper_io.py가 없습니다.", fix)
@@ -433,7 +436,7 @@ def m11(root: Path, real: bool) -> dict:
     try:
         box = _load_module(root / "D6/robot_io.py").load_limits(root / "D6/robot.json").workspace_mm
     except SystemExit as e:
-        return _result("M11", day, title, "fail", f"작업 범위를 읽을 수 없습니다: {e}", "강사에게 `robot.json`을 받는다")
+        return _result("M11", day, title, "fail", f"작업 범위를 읽을 수 없습니다: {e}", "위 M6(`robot.json`)을 먼저 고친다")
     if _practice_fail(real, grids):
         return _result("M11", day, title, "fail", "연습 값입니다 (practice: true). 실제 장비에서 정한 격자가 아닙니다.", fix)
     cases = _grid_cases(place, grids)
@@ -482,8 +485,10 @@ def _grip_floor_error(root: Path, robot: dict) -> str:
 
 def _m12_robot_problem(root: Path) -> tuple[str, str] | None:
     """실제 장비: robot.json의 그리퍼 길이나 Z 하한이 틀렸으면 (이유, 고칠 것)."""
-    robot, _ = _read_json(root / "D6/robot.json")
-    offset = (robot or {}).get("tool_offset_mm")
+    robot, err = _read_json(root / "D6/robot.json")
+    if robot is None:
+        return err, "위 M6(`robot.json`)을 먼저 고친다"
+    offset = robot.get("tool_offset_mm")
     if not (_is_num(offset) and offset > 0):  # 펜던트 TCP가 0이라 그리퍼 길이를 robot.json에 넣지 않으면 플랜지를 손가락 끝 자리로 보내 그리퍼가 작업대에 부딪힌다
         return "D6/robot.json의 tool_offset_mm(플랜지 → 손가락 끝 mm)이 비어 있거나 0입니다.", "그리퍼를 단 뒤 플랜지 면에서 다 닫은 손가락 끝까지 자로 재어 `tool_offset_mm`에 적는다 (12/22 실측 177)"
     low = _grip_floor_error(root, robot)
@@ -539,23 +544,37 @@ def run_all(root: Path, real: bool, nooffset: bool = False) -> list[dict]:
 # ---------- 진도 ----------
 
 
+def missing_items(output: str) -> list[dict]:
+    """submit.py 출력에서 남은 항목만 {group, label, how}로 뽑는다. group은 바로 위 실습 제목, how는 submit.py가 적은 이유나 할 일이다."""
+    group, items = "", []
+    for line in output.splitlines():
+        if line and not line.startswith(" "):
+            group = line.strip()
+            continue
+        mark, _, rest = line.strip().partition("  ")
+        if mark in MISSING_MARKS and rest and not group.startswith(EXTRA_HEAD):
+            label, _, how = rest.partition("  ")
+            items.append({"group": group, "label": label.strip(), "how": how.strip()})
+    return items
+
+
 def progress(root: Path) -> list[dict]:
-    """D1~D9의 python submit.py를 돌려 {day, ok, summary_last_line}을 모은다. 없는 날은 ok False."""
+    """D1~D9의 python submit.py를 돌려 {day, ok, summary_last_line, missing}을 모은다. missing은 남은 항목 목록이다. 없는 날은 ok False."""
     rows = []
     for n in range(1, 10):
         day = f"D{n}"
         folder = Path(root) / day
         if not (folder / "submit.py").exists():
-            rows.append({"day": day, "ok": False, "summary_last_line": "submit.py가 없습니다."})
+            rows.append({"day": day, "ok": False, "summary_last_line": "submit.py가 없습니다.", "missing": []})
             continue
         try:
             done = subprocess.run([sys.executable, "submit.py"], check=False, cwd=folder, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=SUBMIT_TIMEOUT_S)
         except subprocess.TimeoutExpired:
-            rows.append({"day": day, "ok": False, "summary_last_line": f"{SUBMIT_TIMEOUT_S:.0f}초 안에 끝나지 않았습니다."})
+            rows.append({"day": day, "ok": False, "summary_last_line": f"{SUBMIT_TIMEOUT_S:.0f}초 안에 끝나지 않았습니다.", "missing": []})
             continue
         lines = [ln.strip() for ln in done.stdout.splitlines() if ln.strip()]
         last = lines[-1] if lines else (done.stderr.strip().splitlines() or [""])[-1]
-        rows.append({"day": day, "ok": done.returncode == 0 and "모두 통과" in last, "summary_last_line": last})
+        rows.append({"day": day, "ok": done.returncode == 0 and "모두 통과" in last, "summary_last_line": last, "missing": missing_items(done.stdout)})
     return rows
 
 
