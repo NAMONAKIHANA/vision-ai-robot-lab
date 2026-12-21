@@ -391,7 +391,7 @@ def run_path(real: bool, measure: bool, limits: robot_io.Limits, path: list[tupl
             if measure and n == 2:
                 input("  2번 집는 높이에 멈췄다. 끝단 바로 아래와 물체 중심 표시의 어긋남(X, Y mm)을 자로 재고 Enter > ")
         where = "홈 포즈로 돌아오는 중"
-        robot_io.move_home(robot, limits)  # 6번 뒤 관절 이동으로 홈 포즈에 돌아온다
+        robot_io.move_home(robot, limits, xy_free=True)  # 6번 뒤 관절 이동으로 홈 포즈에 돌아온다. 6번(놓을 곳 위)은 작업 범위 X, Y 밖일 수 있다
         home_ok = True
     except robot_io.SafetyError as e:
         raise SystemExit(f"안전 검사: {e}\n{where}에 멈췄습니다. 다음 동작으로 가지 않습니다.") from None

@@ -446,7 +446,7 @@ def _drive(mods: tuple[ModuleType, ModuleType], p: dict, real: bool, run: _Run) 
                 time.sleep(gripper_io.GRIP_WAIT_S)
                 run.wait_ok = gripper.settled(gripper_io.GRIP_WAIT_S) and run.wait_ok
         run.where = "홈 포즈로 돌아오는 중"
-        robot_io.move_home(robot, limits)
+        robot_io.move_home(robot, limits, xy_free=True)  # 6번(놓을 곳 위)은 작업 범위 X, Y 밖일 수 있다
         run.done = True
     except (robot_io.SafetyError, SystemExit) as e:
         run.error = _stop_message(run, str(e))

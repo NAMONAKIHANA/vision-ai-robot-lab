@@ -328,7 +328,7 @@ def run_path(run: Progress, real: bool, limits: robot_io.Limits, path: list[tupl
         move_all(run, robot, gripper, limits, path, planned, real)
         run.where = "홈 포즈로 돌아오는 중"
         start = time.monotonic()
-        robot_io.move_home(robot, limits)  # 6번 뒤 관절 이동으로 홈 포즈에 돌아온다
+        robot_io.move_home(robot, limits, xy_free=True)  # 6번 뒤 관절 이동으로 홈 포즈에 돌아온다. 6번(놓을 곳 위)은 작업 범위 X, Y 밖일 수 있다
         run.timing.home_s = time.monotonic() - start
         run.done = True
     except robot_io.SafetyError as e:

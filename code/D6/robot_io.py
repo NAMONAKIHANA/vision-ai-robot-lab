@@ -238,13 +238,13 @@ def at_home(robot: Robot, limits: Limits) -> bool:
     return all(abs(a - b) <= HOME_TOL_DEG for a, b in zip(robot.joints_deg(), limits.home_joints_deg))
 
 
-def move_home(robot: Robot, limits: Limits) -> None:
+def move_home(robot: Robot, limits: Limits, xy_free: bool = False) -> None:
     """작업 범위 맨 위까지 곧게 올린 뒤 저장한 홈 관절값으로 관절 이동한다. 이미 홈 포즈면 움직이지 않는다.
 
     관절 이동은 직선이 아니라 작업 범위 검사를 하지 않는다. 작업대 가까이에서 관절 이동하면 끝단·카메라가 물체 쪽으로 쓸릴 수 있어,
     먼저 지금 X, Y 그대로 작업 범위 Z 최대까지 직선으로 올린다(속도는 speed_max_mm_s).
-    지금 Z가 최저 허용 높이보다 낮으면 출발하지 않는다. 이동 중 멈춘 뒤라면 강사가 펜던트로 끝단을 먼저 올린다.
-    X, Y는 바꾸지 않고 올리기만 하므로 작업 범위 밖이어도 올린다(놓을 곳은 작업 범위 X, Y 밖일 수 있다)."""
+    지금 X, Y가 작업 범위 밖이거나 Z가 최저 허용 높이보다 낮으면 출발하지 않는다. 이동 중 멈춘 뒤라면 강사가 펜던트로 끝단을 먼저 올린다.
+    xy_free는 경로의 6번(놓을 곳 위)에 막 도착한 뒤 돌아올 때만 True로 준다. 놓을 곳은 작업 범위 X, Y 밖일 수 있고, 그 자리는 방금 경로 검사를 통과해 온 자리다."""
     if at_home(robot, limits):
         return
     if not robot.estop_released():
@@ -255,7 +255,7 @@ def move_home(robot: Robot, limits: Limits) -> None:
     z_top = limits.workspace_mm[2][1]
     if now.z_mm < z_top:
         try:
-            move_to(robot, limits, Pose(now.x_mm, now.y_mm, z_top, now.rotation_deg), limits.speed_max_mm_s, xy_free=True)
+            move_to(robot, limits, Pose(now.x_mm, now.y_mm, z_top, now.rotation_deg), limits.speed_max_mm_s, xy_free=xy_free)
         except SafetyError as e:
             raise SafetyError(f"홈으로 가기 전에 끝단을 곧게 올리지 못했습니다: {e} 강사가 펜던트로 끝단을 올리세요.") from e
     robot.start_joint_move(limits.home_joints_deg, HOME_SPEED_DEG_S)
