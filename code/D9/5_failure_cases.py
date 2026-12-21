@@ -116,7 +116,7 @@ def main() -> None:
     elif done:
         slow = max((r for r in group if r["결과"] == "완주"), key=lambda r: sum(float(r[f"{s}_s"]) for s in STAGES))
         cases.append({"kind": "가장 오래 걸린 회", "run": int(slow["회"]), "time": slow["시각"]})
-    print("\n실패 사례 2건 (각각 언제 · 이유 · 실제 장비에서 본 것 · 원인(확인/추측) · 다음에 할 일 다섯 칸을 결과보고서 5쪽에 적는다)")
+    print("\n실패 사례 2건 (각각 언제 · 이유 · 실제 장비에서 본 것 · 원인(확인/추측) · 다음에 할 일 다섯 칸을 적는다)")
     for c in cases:
         print(f"  {c['kind']}: {c['run']}회")
 

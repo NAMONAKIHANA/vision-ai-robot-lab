@@ -68,7 +68,7 @@ def main() -> None:
     if largest_xy:
         print(f"위치 오차가 가장 큰 단계(평균 절대 기준): {largest_xy}")
     if mixed:
-        print("연습 값이 섞여 있다. 보고서에는 실제 장비 값만 쓴다. 가장 큰 단계는 실제 장비 값만으로 골랐다.")
+        print("연습 값이 섞여 있다. 가장 큰 단계는 실제 장비 값만으로 골랐다.")
     out = {"stages": stages, "missing": missing, "largest": largest, "largest_xy": largest_xy, "practice_mixed": mixed}
     Path("captures").mkdir(exist_ok=True)
     Path("captures/mm_chain.json").write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
