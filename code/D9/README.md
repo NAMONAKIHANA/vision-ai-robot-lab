@@ -113,7 +113,7 @@ python 9_app.py real nooffset   # D6 offset.json을 쓰지 않고 보정 없이 
 
 빨간 「실패」가 하나라도 있으면 「촬영하고 경로 만들기」가 꺼진다. 노란 「경고」는 그대로 진행할 수 있다. 실제 장비 모드에서는 연습 파일(`practice: true`)을 실패로 센다.
 
-![준비 점검에 실패 3개가 있는 화면 (연습 모드, ROI_PX, robot.json ip, OPEN_DO, CLOSE_DO를 비워 둔 상태)](figures/app_check_fail.png)
+![준비 점검에 실패 3개가 있는 화면 (연습 모드, ROI_PX, robot.json ip, 그리퍼 DO 번호를 비워 둔 상태)](figures/app_check_fail.png)
 
 | 항목 | 보는 것 | 고치는 법 |
 |---|---|---|
@@ -125,7 +125,7 @@ python 9_app.py real nooffset   # D6 offset.json을 쓰지 않고 보정 없이 
 | M6 | D6 `robot.json` | 강사에게 `robot.json`을 받는다 |
 | M7 | D6 `offset.json` (없으면 실제 장비 모드는 실패, 연습은 경고) | D6 실습 4의 5회 측정 뒤 실습 5 `5_make_offset.py`. 보정 없이 가려면 앱을 `python 9_app.py real nooffset`으로 다시 연다(M7이 경고로 바뀐다) |
 | M8 | D7 `place.json` | D7 실습 1 `1_save_place.py` |
-| M9 | D8 `gripper_io.py`의 `OPEN_DO`, `CLOSE_DO`, `GRIP_WAIT_S` | D8 실습 3: 강사가 알려 준 열기와 닫기 DO 번호 두 개를 넣는다. 실제 장비 모드는 `GRIP_WAIT_S`가 `JEGK_MOVE_S`(1.3 s)보다 짧으면 실패 |
+| M9 | D8 `gripper_io.py`의 `GRIPPER_DOS`, `GRIP_WAIT_S` | D8 실습 3: 그리퍼 입력 1\~4에 물린 DO 번호 네 개를 넣는다(교실 배선은 `(0, 1, 2, 3)`). 실제 장비 모드는 `GRIP_WAIT_S`가 `JEGK_MOVE_S`(1.3 s)보다 짧으면 실패 |
 | M10 | 촬영 대기 자세 (`robot.json`의 `home_joints_deg`, `home_tool_pose`) | 아래 「처음 한 번」 1 |
 | M11 | D9 `place_grid.json` | 아래 「처음 한 번」 6 |
 | M12 | 실제 장비 모드: `D6/robot.json`의 `tool_offset_mm`(그리퍼 길이)이 0보다 크고, `z_min_mm`과 작업 범위 Z 하한이 작업대 Z + 5 mm 이하이고, `pick_settings.json`에 `GRIP_DEPTH_MM`이 있고, D8 `gripper_io.py`의 `JAW_LENGTH_MM`(벌린 턱 끝에서 턱 받침까지, 자로 잰 값)이 들어 있다. D9 `pick_settings.json`의 `DOWN_MM`, 손목 범위, `jaw_symmetry_deg` (값이 없으면 경고. 파일이 아예 없으면 연습 모드는 경고, 실제 장비 모드는 실패) | 아래 「처음 한 번」 5. 강사와 실제 그리퍼 값을 정해 적고 `practice`를 false로 바꾼다 |
@@ -497,7 +497,8 @@ D9    2  …  …  실제 장비  …
 - 강사가 펜던트에서 브리지 스크립트(`robot/hcr_bridge.script`)를 실행해 두었다. 한 번 실행해 두면 노트북 스크립트가 끝난 뒤에도 다음 실행에 다시 접속한다. 안 되어 있으면 `real` 실행 중 「펜던트에서 브리지 스크립트를 실행하세요. 포트 12345에서 60 s 기다립니다.」가 나온다. 그때 강사에게 알리고, 60 s 안에 접속해야 한다
 - `real`을 실행하는 노트북은 D8 실습 3과 같은 한 대로 정했고, 조원이 서는 자리를 바꿔도 바꾸지 않는다. 브리지 스크립트는 안에 적힌 `PC_IP`의 노트북 한 대에만 접속한다
 - 처음 `real`을 실행할 때 Windows 방화벽 창이 뜨면 허용을 눌렀다. 취소하면 브리지가 접속하지 못한다
-- `gripper_io.py`의 `OPEN_DO`, `CLOSE_DO`에 강사가 알려 준 번호가 들어 있고 `GRIP_WAIT_S`가 1.3 이상이다 (D8 0. 준비 5번)
+- `gripper_io.py`의 `GRIPPER_DOS`에 DO 번호 네 개가 들어 있고 `GRIP_WAIT_S`가 1.3 이상이다 (D8 0. 준비 5번)
+- 잡는 세기는 D8 `gripper_io.py`의 `GRIP_PRESET`과 `GRIP_PRESET_BY_CLASS`가 고른 파지 위치 번호를 따른다. 물체 이름마다 번호를 다르게 적으면 앱도 물체마다 그 번호로 잡는다 (D8 README 「잡는 세기: JRT GUI와 위치 번호」). `gripper_io.py`를 고친 뒤에는 앱을 다시 켠다
 - 집을 물체 가운데에서 65 mm 안에 다른 물체가 없다. 있으면 「경로」 단계가 「집기 전 검사」로 멈춘다
 - 비상정지 버튼 옆에 한 사람이 서 있고, 로봇이 움직이는 동안 다른 일을 하지 않는다
 - 강사가 펜던트에서 DO가 꺼져 있는 것을 확인했다
@@ -723,7 +724,7 @@ D9    …  …  …  실제 장비  …
 | 펜던트에서 브리지 스크립트를 실행하세요 … 포트 12345에서 60 s 기다립니다 | 오류가 아니라 기다리는 중이다. 강사가 펜던트에서 `robot/hcr_bridge.script`를 실행하면 「브리지 연결됨」이 나온다. 이미 실행해 두었으면 바로 나온다 |
 | 로봇 연결 실패: 펜던트의 브리지 스크립트가 60 s 안에 접속하지 않았습니다 | 강사가 펜던트에서 스크립트를 실행했는지, 스크립트의 `PC_IP`가 이 노트북 IP인지 본다. 실행 노트북을 바꿨거나 방화벽 창에서 허용하지 않았으면 접속하지 못한다 |
 | 로봇 연결 실패: 로봇(…)의 상태 포트(…)가 응답하지 않습니다 / 연결을 거부했습니다 | 노트북이 로봇과 같은 네트워크에 연결돼 있는지, `robot.json`의 ip가 맞는지 강사에게 확인한다 |
-| gripper_io.py의 OPEN_DO 또는 CLOSE_DO가 비어 있습니다 | 강사에게 DO 번호 두 개를 받아 D8 `gripper_io.py` 맨 위 `OPEN_DO`, `CLOSE_DO`에 넣는다 |
+| gripper_io.py의 GRIPPER_DOS가 비어 있습니다 | D8 `gripper_io.py` 맨 위 `GRIPPER_DOS`에 그리퍼 입력 1\~4에 물린 DO 번호 네 개를 넣는다. 교실 배선은 `(0, 1, 2, 3)` |
 | 집기 전 검사: 턱 n(…° 방향) 자리에 … / 닫히는 길에서 … / 다 닫아도 … | 로봇은 움직이지 않았다. 물체가 넓거나 지름 35 mm보다 가늘면 다른 물체로 바꾸고, 옆 물체는 치운 뒤 「촬영하고 경로 만들기」를 다시 누른다. 메시지별 할 일은 D8 README 「집기 전 검사: 세 턱이 내려갈 자리」 |
 | GRIP_DEPTH_MM … 작업대에 닿습니다 / 턱 받침이 물체 윗면에 닿습니다 | `pick_settings.json`의 `GRIP_DEPTH_MM`을 물체 높이 − 5 mm 이하, `JAW_LENGTH_MM`보다 작게 줄인다 |
 | D8 gripper_io.py의 JAW_LENGTH_MM이 비어 있습니다 | 벌린 턱 끝에서 그 위로 가장 먼저 걸리는 곳(턱 받침이나 그리퍼 몸체 밑면)까지 자로 재서 D8 `gripper_io.py`의 `JAW_LENGTH_MM`에 넣는다. 준비 점검 M12도 같은 것을 본다 |

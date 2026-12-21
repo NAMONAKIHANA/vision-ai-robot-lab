@@ -171,9 +171,9 @@ def load_robot_io(root: Path | None = None) -> ModuleType:
     return _load_move_path(root).robot_io
 
 
-def connect_gripper(real: bool, limits, robot, root: Path | None = None):
-    """그리퍼에 접속하는 단 하나의 자리. 지금은 D8 gripper_io. 전동 그리퍼(JEGK) 어댑터는 여기만 바꾼다."""
-    return _load_gripper_io(root).connect_gripper(real, limits, robot)
+def connect_gripper(real: bool, limits, robot, root: Path | None = None, name: str | None = None):
+    """그리퍼에 접속하는 단 하나의 자리. 지금은 D8 gripper_io. 전동 그리퍼(JEGK) 어댑터는 여기만 바꾼다. name은 집을 물체 이름이다(파지 위치 번호를 고른다)."""
+    return _load_gripper_io(root).connect_gripper(real, limits, robot, name)
 
 
 def gripper_wait_s(root: Path | None = None) -> float:
@@ -429,7 +429,7 @@ def _drive(mods: tuple[ModuleType, ModuleType], p: dict, real: bool, run: _Run) 
     try:
         robot = robot_io.connect(real, limits)
         run.where = "그리퍼 연결"
-        gripper = connect_gripper(real, limits, robot, p["root"])
+        gripper = connect_gripper(real, limits, robot, p["root"], p["cls"])
         steps = {GRIP_AT: (gripper.grip, True), RELEASE_AT: (gripper.release, False)}
         run.where = "홈 포즈 확인"
         robot_io.require_home(robot, limits)

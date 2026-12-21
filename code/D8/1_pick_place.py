@@ -248,7 +248,7 @@ class Progress:
         self.timing = Timing()
         self.wait_ok = True  # DO를 바꾼 뒤 기다린 시간이 그리퍼가 다 닫히거나 열리기에 충분했는가
         self.do_on = False
-        self.do_changing = False  # grip()이나 release()를 부른 뒤 아직 끝나지 않았는가. DO 두 개를 차례로 바꾸므로 이때 멈추면 하나만 바뀌었을 수 있다
+        self.do_changing = False  # grip()이나 release()를 부른 뒤 아직 끝나지 않았는가. DO 여러 개를 차례로 바꾸므로 이때 멈추면 일부만 바뀌었을 수 있다
         self.on_n = self.off_n = 0  # DO를 켠 / 끈 경유점 번호. 아직 안 바꿨으면 0
         self.done = False
         self.started = False  # 첫 이동을 시작했는가. 시작 전에 멈춘 실행(경로 검사 실패 등)은 로그에 남기지 않는다
@@ -282,8 +282,8 @@ def stop_message(e: robot_io.SafetyError, run: Progress) -> str:
     if run.do_changing:
         lift = "끝단을 SAFE_Z_MM 높이로 올린 뒤 " if run.started else ""
         return (
-            f"안전 검사: {e}\n강사가 펜던트 I/O 화면에서 OPEN_DO와 CLOSE_DO를 확인해 켜진 것을 끄고, {lift}처음부터 다시 실행합니다.\n"
-            f"{run.where}에 멈췄습니다. DO 두 개 중 하나만 바뀌었을 수 있어 지금 DO 상태를 알 수 없습니다. 다음 동작으로 가지 않습니다."
+            f"안전 검사: {e}\n강사가 펜던트 I/O 화면에서 GRIPPER_DOS의 DO 네 개를 확인해 켜진 것을 끄고, {lift}처음부터 다시 실행합니다.\n"
+            f"{run.where}에 멈췄습니다. DO 네 개 중 일부만 바뀌었을 수 있어 지금 DO 상태를 알 수 없습니다. 다음 동작으로 가지 않습니다."
         )
     if not run.started:  # 첫 이동 전에 멈췄다. DO도 바꾸지 않았다
         again = "위 안내대로 한 뒤 D5 촬영부터 다시 실행합니다" if run.where == "홈 포즈 확인" else "원인을 해결한 뒤 다시 실행합니다"
@@ -301,18 +301,19 @@ def show_simulation(robot, real: bool, limits: robot_io.Limits, path: list[tuple
     move_path.show_simulation(robot, real, limits, [(name + marks.get(n, ""), pose, speed) for n, (name, pose, speed) in enumerate(path, 1)], tops)
 
 
-def run_path(run: Progress, real: bool, limits: robot_io.Limits, path: list[tuple], planned: list[float | None], recheck: Callable[[], None], tops: list[tuple] | None = None) -> None:
+def run_path(run: Progress, real: bool, limits: robot_io.Limits, path: list[tuple], planned: list[float | None], recheck: Callable[[], None], tops: list[tuple] | None = None, name: str | None = None) -> None:
     """로봇과 그리퍼에 연결해 경로를 한 번 돌고 홈 포즈로 돌아온다. 멈춰도 연결은 닫는다.
 
     recheck는 실제 장비에서 Enter를 받은 뒤 부른다(입력 파일이 그대로인지 다시 본다).
     tops(물체 윗면과 놓을 곳 윗면)를 주면 움직이기 전에 시뮬레이션 창을 먼저 보여 준다.
+    name(집을 물체 이름)은 그리퍼가 닫을 때 쓸 파지 위치 번호를 고르는 데 쓴다(gripper_io.GRIP_PRESET_BY_CLASS).
     """
     robot = None
     gripper = None
     try:
         robot = robot_io.connect(real, limits)  # 실제 장비면 펜던트 브리지 스크립트가 접속할 때까지 기다린다
         run.where = "그리퍼 연결"
-        gripper = gripper_io.connect_gripper(real, limits, robot)
+        gripper = gripper_io.connect_gripper(real, limits, robot, name)
         if tops is not None:
             run.where = "움직이기 전 시뮬레이션"
             show_simulation(robot, real, limits, path, tops)
@@ -356,7 +357,7 @@ def main() -> None:
     run = Progress()
     try:
         tops = [(spot["x_mm"], spot["y_mm"], spot["z_mm"]) for spot in (target, place)] if real or sim else None  # 실제 장비는 늘 보여 준다
-        run_path(run, real, limits, path, planned, lambda: check_unchanged(raw, offset, nooffset), tops)
+        run_path(run, real, limits, path, planned, lambda: check_unchanged(raw, offset, nooffset), tops, target["name"])
     finally:
         if run.started:
             write_pick_log(

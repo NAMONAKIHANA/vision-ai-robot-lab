@@ -321,21 +321,21 @@ def m8(root: Path, real: bool) -> dict:
 
 def m9(root: Path, real: bool) -> dict:
     day, title = "D8", "그리퍼 DO 번호·기다림 gripper_io.py"
-    fix = "D8 실습 3: 강사가 알려 준 열기·닫기 DO 번호를 `OPEN_DO`, `CLOSE_DO`에 넣는다"
+    fix = "D8 실습 3: 그리퍼 입력 1~4에 물린 DO 번호 네 개를 `GRIPPER_DOS`에 넣는다(교실 배선은 (0, 1, 2, 3))"
     path = root / "D8/gripper_io.py"
     if not path.exists():
         return _result("M9", day, title, "fail", "D8/gripper_io.py가 없습니다.", fix)
     if _has_blank(path):
         return _result("M9", day, title, "fail", "gripper_io.py에 빈칸(____)이 남아 있습니다.", fix)
-    open_do, close_do = _constant(path, "OPEN_DO"), _constant(path, "CLOSE_DO")
-    if not all(_is_int(d) and d >= 0 for d in (open_do, close_do)):
-        return _result("M9", day, title, "fail", f"OPEN_DO {open_do}, CLOSE_DO {close_do}: 비어 있습니다 (None).", fix)
-    if open_do == close_do:
-        return _result("M9", day, title, "fail", f"OPEN_DO와 CLOSE_DO가 같은 DO {open_do}입니다.", "JEGK는 열기(입력 1)와 닫기(입력 3)가 다른 입력이라 서로 다른 DO를 넣는다")
+    dos = _constant(path, "GRIPPER_DOS")
+    if not (isinstance(dos, tuple) and len(dos) == 4 and all(_is_int(d) and 0 <= d <= 7 for d in dos)):
+        return _result("M9", day, title, "fail", f"GRIPPER_DOS {dos}: DO 번호(0~7) 네 개가 아닙니다.", fix)
+    if len(set(dos)) != 4:
+        return _result("M9", day, title, "fail", f"GRIPPER_DOS {dos}에 같은 DO 번호가 있습니다.", "그리퍼 입력 1~4는 서로 다른 DO에 물려 있다. 배선대로 서로 다른 번호 네 개를 넣는다")
     wait, need = _constant(path, "GRIP_WAIT_S"), _constant(path, "JEGK_MOVE_S")
     if real and _is_num(wait) and _is_num(need) and wait < need:
         return _result("M9", day, title, "fail", f"GRIP_WAIT_S {wait:g} s가 JEGK가 다 여닫는 시간 {need:g} s보다 짧습니다.", f"gripper_io.py의 GRIP_WAIT_S를 {need:g} 이상으로 바꾼다")
-    return _ok("M9", day, title, f"OPEN_DO {open_do}, CLOSE_DO {close_do}, GRIP_WAIT_S {wait}")
+    return _ok("M9", day, title, f"GRIPPER_DOS {dos}, GRIP_WAIT_S {wait}")
 
 
 def m10(root: Path, real: bool) -> dict:
