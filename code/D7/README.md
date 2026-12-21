@@ -32,13 +32,42 @@ D9 시연의 3단계 모션에 오늘 정한 place.json과 경유점 6개를 쓴
 | 2 | 홈 포즈 잡기 | 보정에 합격한 뒤 강사가 펜던트로 한다(D6 README 「홈 포즈와 `1_save_home.py`」). 6번 축 각도는 1번에서 찍은 범위 안에 둔다 | 끝단이 수직이고 작업 범위가 화면에 다 들어온다 |
 | 3 | 그리퍼 길이 넣기, 빈 작업대 찍기, 홈 포즈와 `T_base_cam.json` 저장 | 로봇을 홈 포즈에 둔 채로 차례대로 한다. 먼저 플랜지 면에서 다 닫은 턱 끝까지 자로 재어 `code/D6/robot.json`의 `tool_offset_mm`에 넣는다(처음 값 237은 도면으로 어림한 값이다). 다음으로 `code/D5`에서 `python 1_capture_scene.py new`로 빈 작업대를 찍는다. 「저장: … floor_depth.tiff」가 나온 뒤 묻는 장면 사진은 물체를 놓고 Enter로 넘긴다(4번에서 다시 찍는다). 마지막으로 `code/D6`에서 `python 1_save_home.py real`을 한 번 실행한다 | 「작업대 면 Z … mm → 최저 높이 …」 줄 끝의 `tool_offset_mm`이 우리 조가 잰 값이고, 「저장: T_base_cam.json (손목 카메라, setup eye_in_hand)」가 나온다 |
 | 4 | 사진 찍기 → 라벨 → 학습 → 검출 확인 | D6 README 「카메라를 다시 설치한 뒤 다시 할 일」의 1\~8번(`code/D3`, `code/D4`, `code/D5`). 옛 결과는 보관하지 않고 덮어쓴다. 1번은 `python 1_capture_shots.py new`, 8번은 `python 1_capture_scene.py new`로 실행한다. 사진은 로봇이 홈 포즈일 때 찍는다 | `code/D5/captures/target.png`의 윤곽이 목표 물체와 맞는다 |
-| 5 | 좌표변환과 보정값 | D6 README 실습 2\~5(`2_to_base.py`, 첫 이동, 5회 오차, `5_make_offset.py`). `base_target.json`과 `offset.json`을 새로 만든다 | 「저장: base_target.json」 줄과 「저장: captures/mm_error.json …, offset.json …」 줄이 나온다 |
+| 5 | 좌표변환과 보정값 | 아래 「5번에서 할 일」의 세 가지(검산, 5회 측정, `5_make_offset.py`). D6 실습 2\~5의 나머지는 다시 하지 않는다. `base_target.json`과 `offset.json`을 새로 만든다 | 검산 줄이 「+X로 옮김: ΔX +50, ΔY 0」, 「+Y로 옮김: ΔX 0, ΔY +50」 모양이고, 「저장: captures/mm_error.json …, offset.json …」 줄이 나온다 |
 
 - 3번에서 그리퍼 길이와 빈 작업대 사진을 `1_save_home.py real`보다 먼저 준비한다. `1_save_home.py real`이 이 길이로 작업 범위 Z 위쪽 끝을, 빈 작업대 사진으로 최저 허용 높이와 작업 범위 X, Y를 계산하기 때문이다. 길이를 나중에 바꿨거나 빈 작업대를 나중에 찍었으면 5번을 하기 전에 `python 1_save_home.py real`을 다시 실행한다. 프로그램은 이 길이만큼 플랜지를 높여 보내므로, 실제 그리퍼가 `tool_offset_mm`보다 길면 그 차이만큼 턱 끝이 더 내려간다. 실습 2는 물체 윗면 위 `DOWN_MM`(50 mm)에서 멈추므로 50 mm 넘게 길면 턱이 물체에 닿는다.
 - 3번의 `1_save_home.py real`은 새 `T_base_cam.json`을 저장하기 전에 옛 `../D6/base_target.json`과 `../D6/offset.json`을 지운다. 그래서 5번을 끝내기 전에는 `2_move_path.py real`이 「… 없습니다」로 멈춘다. 5번까지 끝낸 뒤에 오늘 실습 2의 실제 로봇 이동을 한다. 5번 뒤에 `1_save_home.py real`을 다시 실행하면 두 파일을 또 지우므로 5번을 다시 한다. 이때 옛 이동 기록 `../D6/captures/move_log.csv`도 `move_log_old_날짜_시각.csv`로 이름을 바꿔 둔다. 그래서 `5_make_offset.py`는 새 `T_base_cam.json`으로 한 5회가 있어야 `offset.json`을 만든다(옛 5회로 다시 만들지 못한다). D6 `submit.py`의 `ERROR_DX_MM`, `ERROR_DY_MM`도 새로 잰 값으로 바꾼다.
 - 실습 1과 2도 위 순서가 끝나야 한다. 실습 1은 손계산과 실물 측정에 우리 조 `../D6/base_target.json`, `../D6/offset.json` 값을 쓰고, 실습 1의 놓을 곳 저장(`1_save_place.py`)은 4번 뒤에 한다(새 모델과 새 `T_base_cam.json`으로 놓을 곳 좌표를 구한다). 실습 2는 5번까지 끝난 `offset.json`으로 실제 로봇을 움직인다.
 - 위 1\~5번은 오늘 09:00 시작 바로 뒤에 조마다 한다. 드는 시간은 재지 않았다. 설명 1부터의 오전 시각은 이 순서가 끝난 만큼 뒤로 민다.
 - 그리퍼가 달려 있으면 `SAFE_Z_MM` 기본값 200이 팔이 닿지 않는 높이일 수 있다. 플랜지는 손가락 끝보다 `tool_offset_mm`(237)만큼 높아서 Z 437 mm까지 올라가야 하는데, 모델로 계산하면 물체 자리에서 399.8 mm까지만 닿는다(`t18_reach_safez.py`. 실제 로봇으로 확인하지 않았다). `2_move_path.py`의 경로 검사는 작업 범위 Z 위쪽 끝(홈 포즈의 손가락 끝 높이)까지만 보고 팔이 닿는지는 보지 않는다. 실습 2 전에 `t18_reach_safez.py`의 빈칸 1개를 채우고 `python t18_reach_safez.py`를 실행해 끝 줄 「SAFE_Z_MM 위쪽 끝」을 읽고(그리퍼 길이 237 mm 예시 값으로는 147.6 mm다) `SAFE_Z_MM`을 그 값 이하로 낮춘다 [확인 필요: 강사가 실제 로봇에서 닿는 높이를 확인한다]. 6번 경유점 뒤 홈 포즈로 돌아갈 때는 `SAFE_Z_MM`과 상관없이 작업 범위 Z 위쪽 끝까지 곧게 올라간 다음 관절 이동한다. 놓을 곳 위에서 그 높이에 닿지 않으면 「홈으로 가기 전에 끝단을 곧게 올리지 못했습니다」로 멈추고 그 회는 완주로 세지 않는다 [확인 필요: 강사가 첫 실제 이동에서 본다].
+
+### 5번에서 할 일 (D6 실습 2\~5 가운데 필요한 것만)
+
+D6에서 채운 빈칸은 그대로 쓴다. 아래 셋만 다시 한다. 재는 방법은 D6 README 실습 2 「실물 측정: +X, +Y 50 mm 검산」, 실습 4 「순서」 1\~3번과 같다.
+
+1. 검산. 로봇은 움직이지 않는다. 물체를 놓고 아래 다섯 줄을 실행한다. 물체를 +X로 50 mm 옮겨 다시 실행하고, +Y로 50 mm 옮겨 또 실행한다. 세 번째 실행 끝의 검산 줄이 「+X로 옮김: ΔX +50, ΔY 0」, 「+Y로 옮김: ΔX 0, ΔY +50」 모양이어야 한다. X 방향이 반대이거나 X와 Y가 바뀌었으면 로봇을 움직이지 않고 강사를 부른다.
+
+   ```bash
+   cd ../D5
+   python 1_capture_scene.py
+   python 2_pick_target.py
+   cd ../D6
+   python 2_to_base.py
+   ```
+
+2. 5회 측정. 물체 윗면 중심에 + 표시를 붙인다. 회마다 물체 자리와 각도를 바꾸고(1회는 작업 범위 가운데, 2\~5회는 네 모서리 쪽) 아래 여섯 줄을 처음부터 실행한다. `3_move_above.py real`만 다시 실행하면 옮기기 전 좌표로 간다. 이동 전에 비상정지 옆에 한 사람이 서고 로봇 주변을 비운다. 끝단이 물체 위 100 mm에서 멈추면 끝단 바로 아래와 + 사이를 자로 재어(ΔX = 끝단 위치 − 물체 중심) `../D6/submit.py`의 `ERROR_DX_MM`, `ERROR_DY_MM` 해당 자리에 넣는다. 다 잰 뒤에 Enter를 눌러 홈 포즈로 돌려보낸다.
+
+   ```bash
+   cd ../D5
+   python 1_capture_scene.py
+   python 2_pick_target.py
+   cd ../D6
+   python 2_to_base.py
+   python 3_move_above.py real
+   ```
+
+3. `code/D6`에서 `python 5_make_offset.py`를 실행한다. 「저장: captures/mm_error.json …, offset.json …」 줄이 나온다.
+
+다시 하지 않는 것: `4_fault_inject.py`, 연습 로봇 거부 확인, `CLEARANCE_MM` 측정, 같은 자리 반복과 낮춘 높이 이동(`repeat`, `low`), `6_error_map.py`, 오차 원인 정리와 결과 보고.
 
 ## 손목 카메라에서 지킬 것
 
@@ -50,7 +79,7 @@ D9 시연의 3단계 모션에 오늘 정한 place.json과 경유점 6개를 쓴
 | 홈 포즈 | 사진을 찍는 자세. 카메라가 작업대를 수직으로 내려다본다 |
 | D5 촬영(`1_capture_scene.py`) | 로봇이 홈 포즈에 있을 때만 찍는다. 다른 자세에서 찍으면 카메라 위치가 달라 물체 좌표가 틀린다 |
 | 「로봇이 홈 포즈가 아니었습니다」로 멈췄을 때 | 그 사진은 다른 카메라 위치에서 찍힌 것이다. 로봇이 홈으로 돌아온 뒤 D5 촬영부터 다시 한다 |
-| 홈 포즈를 다시 저장했을 때 | `T_base_cam.json`도 새로 만들어진다. 옛 `base_target.json`과 `offset.json`은 `1_save_home.py real`이 지운다. D5 촬영과 D6 실습 2\~5를 다시 한다. 홈 포즈 자세가 달라졌으면 그 전에 D5에서 `python 1_capture_scene.py new`로 빈 작업대부터 다시 찍고 `1_save_home.py real`을 한 번 더 실행한다(위 표 3번의 순서와 같다. 옛 자세에서 찍은 빈 작업대 사진으로는 최저 허용 높이와 작업 범위가 틀린다) |
+| 홈 포즈를 다시 저장했을 때 | `T_base_cam.json`도 새로 만들어진다. 옛 `base_target.json`과 `offset.json`은 `1_save_home.py real`이 지운다. D5 촬영과 「오늘 먼저」 5번(검산, 5회 측정, `5_make_offset.py`)을 다시 한다. 홈 포즈 자세가 달라졌으면 그 전에 D5에서 `python 1_capture_scene.py new`로 빈 작업대부터 다시 찍고 `1_save_home.py real`을 한 번 더 실행한다(위 표 3번의 순서와 같다. 옛 자세에서 찍은 빈 작업대 사진으로는 최저 허용 높이와 작업 범위가 틀린다) |
 
 - 카메라 보정(카메라에서 플랜지로)은 카메라를 다시 단 뒤 조가 `../D6/0_handeye.py`로 하고 그 결과가 `eye_in_hand.json`이다.
 
