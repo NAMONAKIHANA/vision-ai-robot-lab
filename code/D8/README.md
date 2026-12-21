@@ -63,6 +63,22 @@ D9 실제 장비 시연은 앱 `python 9_app.py real`로 한다. D9에는 연습
 
 1. 저장소 폴더에서 `git stash`, `git pull`, `git stash pop` 순서로 강사가 고친 내용을 받는다. 앞 날 빈칸을 채운 파일이 있을 때 `git pull`만 하면 「Your local changes … would be overwritten」을 띄우고 멈추기 때문이다. 고친 파일이 없는 날에는 `git stash`가 「No local changes to save」, `git stash pop`이 「No stash entries found」라고 나오는데 오류가 아니다. 무시하고 다음 줄로 간다. 자세한 방법은 저장소 맨 위 README.md에 있다. `code/D8`은 `code/D7` 옆에 이미 있다. `1_pick_place.py`는 `../D7`의 `2_move_path.py`, `place.json`과 `../D6`의 `robot_io.py`, `robot.json`, `base_target.json`을 읽는다.
 
+   `code/D8/gripper_io.py`에 값을 넣어 둔 조는 받기 전에 저장소 폴더에서 아래 두 줄을 먼저 친다. 12/21에 `OPEN_DO`, `CLOSE_DO`가 `GRIPPER_DOS`로 바뀌어서, 그대로 받으면 `git stash pop`이 「CONFLICT … code/D8/gripper_io.py」를 띄우고 파일에 `<<<<<<<` 줄이 남는다. 파일 맨 위에 `GRIPPER_DOS`가 이미 보이면 받은 것이니 건너뛴다.
+
+   ```bash
+   cp code/D8/gripper_io.py gripper_io_backup.py   # 넣어 둔 값을 따로 둔다
+   git checkout code/D8/gripper_io.py              # 이 파일만 고치기 전으로 되돌린다
+   ```
+
+   받은 뒤 `gripper_io_backup.py`를 열어 넣어 둔 값(`JAW_LENGTH_MM`, 바꿨다면 `GRIP_WAIT_S`와 `GRIP_DEPTH_MM`)을 새 `gripper_io.py`에 옮겨 적는다. `OPEN_DO`, `CLOSE_DO`는 옮기지 않는다. 아래 5번에서 `GRIPPER_DOS`를 넣는다.
+
+   두 줄을 치지 않고 받아서 「CONFLICT」가 나왔으면 `gripper_io.py`를 열어 넣어 둔 값을 적어 두고 아래 두 줄을 친 뒤 값을 다시 넣는다. 다른 파일에 채운 빈칸은 이미 돌아와 있다.
+
+   ```bash
+   git checkout HEAD -- code/D8/gripper_io.py   # 새로 받은 파일로 되돌린다
+   git stash drop                               # 남아 있는 임시 보관을 지운다
+   ```
+
    ```text
    code/
      D5/   1_capture_scene.py, 2_pick_target.py …
