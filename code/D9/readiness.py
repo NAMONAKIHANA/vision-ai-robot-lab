@@ -211,7 +211,7 @@ def m4(root: Path, real: bool) -> dict:
 
 def m5(root: Path, real: bool) -> dict:
     day, title = "D6", "카메라 위치 T_base_cam.json (손목 카메라, eye-in-hand)"
-    fix = "D7 덱 84~86쪽과 D7 README 「오늘 먼저」 2~3번을 따라 code/D6에서 python 0_handeye.py real로 eye_in_hand.json을 만든 뒤 python 1_save_home.py real을 실행한다"
+    fix = "D7 덱 84~86쪽과 D7 README 「오늘 먼저」 1~3번을 따라 code/D6에서 python 0_handeye.py real로 eye_in_hand.json을 만든 뒤 python 1_save_home.py real을 실행한다"
     path = root / "D6/T_base_cam.json"
     data, err = _read_json(path)
     if data is None:

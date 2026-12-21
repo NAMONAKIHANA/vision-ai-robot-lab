@@ -121,7 +121,7 @@ python 9_app.py real nooffset   # D6 offset.json을 쓰지 않고 보정 없이 
 | M2 | D5 `2_pick_target.py`의 목표 물체와 작업대 영역. 실제 장비 모드는 빈 작업대 사진 `captures/floor_depth.tiff`도 (없으면 경고) | D5 실습 2: `ROI_PX`를 작업대 사각형으로 채운다. 사진이 없으면 첫 촬영 전에 작업대를 비운다 |
 | M3 | D5 `detector.py`의 `SCORE_MIN` | 0\~1 사이 숫자로 되돌린다 |
 | M4 | D6 `intrinsics.json`, `2_to_base.py` 빈칸 | D6 실습 1 `1_save_intrinsics.py`, 실습 2 빈칸 |
-| M5 | D6 `T_base_cam.json` (손목 카메라의 eye-in-hand: D6 `1_save_home.py real`이 만든 파일). 손-눈 보정 결과 D6 `eye_in_hand.json`도 있어야 한다(없으면 실제 장비 모드는 실패, 연습은 경고) | 아래 「처음 한 번」 2\~4 (D7 덱 84\~86쪽, D7 README 「오늘 먼저」 2\~3번) |
+| M5 | D6 `T_base_cam.json` (손목 카메라의 eye-in-hand: D6 `1_save_home.py real`이 만든 파일). 손-눈 보정 결과 D6 `eye_in_hand.json`도 있어야 한다(없으면 실제 장비 모드는 실패, 연습은 경고) | 아래 「처음 한 번」 2\~4 (D7 덱 84\~86쪽, D7 README 「오늘 먼저」 1\~3번) |
 | M6 | D6 `robot.json` | 강사에게 `robot.json`을 받는다 |
 | M7 | D6 `offset.json` (없으면 실제 장비 모드는 실패, 연습은 경고) | D6 실습 4의 5회 측정 뒤 실습 5 `5_make_offset.py`. 보정 없이 가려면 앱을 `python 9_app.py real nooffset`으로 다시 연다(M7이 경고로 바뀐다) |
 | M8 | D7 `place.json` | D7 실습 1 `1_save_place.py` |
