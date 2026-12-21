@@ -336,7 +336,7 @@ class App:
         return {"ok": True, **readiness.grid_layout(self.root, grids), "practice_file": grids.get("practice") is True, "used": pick_engine.read_used(self.root)}
 
     def grid_save(self, body: dict) -> dict:
-        """화면의 칸 수·간격을 place_grid.json에 쓴다. 한 칸이라도 작업 범위 밖이면 쓰지 않는다. 실제 장비 모드에서 쓰면 practice: false."""
+        """화면의 칸 수·간격을 place_grid.json에 쓴다. 칸이 작업 범위 X, Y 밖이어도 쓰고 알려 준다(Z가 밖이면 쓰지 않는다). 실제 장비 모드에서 쓰면 practice: false."""
         by_class = body.get("by_class")
         if not (isinstance(by_class, dict) and by_class):
             raise Reply("격자 값이 비어 있습니다. 저장하지 않았습니다.")
@@ -355,6 +355,9 @@ class App:
         path.write_text(json.dumps(new, ensure_ascii=False, indent=2), encoding="utf-8")
         used = pick_engine.read_used(self.root)
         note = " 쓴 칸 기록이 남아 있습니다. 칸 번호가 바뀌었으면 「칸 비우기」를 누르세요." if any(used.values()) else ""
+        outside = readiness.outside_xy([s for c in layout["classes"] for s in c["slots"]], layout["box"])
+        if outside:
+            note += f" 칸 {outside}개가 작업 범위 X, Y 밖입니다. 그 자리의 높이와 주변이 비었는지 눈으로 확인하세요."
         return {"ok": True, "reason": f"place_grid.json에 저장했습니다.{note}", **layout, "used": used}
 
     # ---------- 디지털 트윈 ----------

@@ -436,7 +436,7 @@ def _drive(mods: tuple[ModuleType, ModuleType], p: dict, real: bool, run: _Run) 
         for n, (name, pose, speed) in enumerate(path, 1):
             run.where = f"경유점 {n}({name})로 가는 중"
             start = time.monotonic()
-            robot_io.move_to(robot, limits, pose, speed)
+            robot_io.move_to(robot, limits, pose, speed, xy_free=n >= move_path.PLACE_FROM)
             run.legs.append(time.monotonic() - start)
             if n in steps:
                 switch, after = steps[n]

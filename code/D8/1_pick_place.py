@@ -230,7 +230,7 @@ def checked_path(raw: dict, target: dict, place: dict, limits: robot_io.Limits, 
         move_path.check_path(path, limits)
     except robot_io.SafetyError as e:
         raise SystemExit(f"안전 검사: {e} 아무 경유점으로도 움직이지 않았습니다.") from None
-    print("경로 검사 통과: 경유점 6개 모두 최저 허용 높이, 작업 범위, 속도, 제한 시간 안")
+    move_path.print_passed(path, limits)
     if real:
         grip = path[GRIP_AT - 1][1]  # 집는 높이의 자세. 턱 자리는 보정 전 물체 자리(raw)에서 본다: 사진 속 점들과 같은 좌표다
         jaw0_deg = grip.rotation_deg[2] + move_path.JAW_OFFSET_FROM_TOOL_X_DEG
@@ -260,7 +260,7 @@ def move_all(run: Progress, robot: robot_io.Robot, gripper: gripper_io.Gripper, 
     for n, (name, pose, speed) in enumerate(path, 1):
         run.where = f"경유점 {n}({name})로 가는 중"
         start = time.monotonic()
-        robot_io.move_to(robot, limits, pose, speed)
+        robot_io.move_to(robot, limits, pose, speed, xy_free=n >= move_path.PLACE_FROM)
         run.timing.legs.append(time.monotonic() - start)
         if real:
             print(leg_line(n, name, run.timing.legs[-1], planned[n - 1]))

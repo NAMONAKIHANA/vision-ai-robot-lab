@@ -351,13 +351,17 @@ function slotsOf(first, grid) {
   return out;
 }
 
-function gridProblem(c, box) {
+function gridProblem(c) {
   const g = c.grid;
   if (!c.first) return "D7/place.json에 이 클래스의 첫 칸이 없습니다.";
   if (![g.nx, g.ny].every((n) => Number.isInteger(n) && n >= 1 && n <= 10)) return "칸 수는 1~10의 정수입니다.";
   if (![g.dx_mm, g.dy_mm].every((d) => Number.isFinite(d) && d !== 0)) return "간격은 0이 아닌 숫자(mm)입니다.";
-  const bad = slotsOf(c.first, g).findIndex((s) => s.x_mm < box[0][0] || s.x_mm > box[0][1] || s.y_mm < box[1][0] || s.y_mm > box[1][1]);
-  return bad < 0 ? "" : `${bad + 1}번 칸이 작업 범위 밖입니다. 간격 부호나 칸 수를 바꾸세요.`;
+  return "";
+}
+
+/** 칸이 작업 범위 X, Y 밖인가. 밖이어도 저장하고 로봇도 가지만, 그 자리는 사람이 확인해야 해서 그림과 문장으로 알린다. */
+function outsideBox(s, box) {
+  return s.x_mm < box[0][0] || s.x_mm > box[0][1] || s.y_mm < box[1][0] || s.y_mm > box[1][1];
 }
 
 function gridField(c, i) {
@@ -392,7 +396,7 @@ function svgEl(tag, attrs, text) {
 /** 위에서 본 그림: 위 = X+, 왼쪽 = Y+. 작업 범위와 로봇 베이스(0, 0)가 다 들어오게 비율을 맞춘다. */
 function drawGrid(classes) {
   const box = state.grid.box;
-  const drawable = classes.filter((c) => c.first && !/^(칸 수|간격)/.test(gridProblem(c, box)));  // 칸을 계산할 수 없는 값은 그리지 않는다
+  const drawable = classes.filter((c) => c.first && !/^(칸 수|간격)/.test(gridProblem(c)));  // 칸을 계산할 수 없는 값은 그리지 않는다
   const slots = drawable.flatMap((c) => slotsOf(c.first, c.grid));
   const xs = [box[0][0], box[0][1], 0, ...slots.map((s) => s.x_mm)], ys = [box[1][0], box[1][1], 0, ...slots.map((s) => s.y_mm)];
   const xHi = Math.max(...xs) + 40, xLo = Math.min(...xs) - 40, yHi = Math.max(...ys) + 40, yLo = Math.min(...ys) - 40;
@@ -409,13 +413,13 @@ function drawGrid(classes) {
     const size = Math.max(8, Math.min(Math.abs(c.grid.dx_mm), Math.abs(c.grid.dy_mm), 60) * 0.7 * scale);
     const used = new Set(state.grid.used[c.name] || []);
     slotsOf(c.first, c.grid).forEach((s, k) => {
-      const out = s.x_mm < box[0][0] || s.x_mm > box[0][1] || s.y_mm < box[1][0] || s.y_mm > box[1][1];
-      const color = out ? "#a32020" : CLASS_COLORS[i % CLASS_COLORS.length];
+      const out = outsideBox(s, box);
+      const color = CLASS_COLORS[i % CLASS_COLORS.length];
       svg.append(svgEl("rect", {
         x: px(s.y_mm) - size / 2, y: py(s.x_mm) - size / 2, width: size, height: size, rx: 3,
         fill: used.has(k) ? color : "#ffffff", stroke: color, "stroke-width": k === 0 ? 3.5 : 2, "stroke-dasharray": out ? "4 3" : "",
       }));
-      svg.append(svgEl("text", { x: px(s.y_mm), y: py(s.x_mm) + 4, class: used.has(k) ? "num on" : "num", fill: used.has(k) ? "#fff" : color }, out ? "!" : String(k + 1)));
+      svg.append(svgEl("text", { x: px(s.y_mm), y: py(s.x_mm) + 4, class: used.has(k) ? "num on" : "num", fill: used.has(k) ? "#fff" : color }, String(k + 1)));
     });
   });
 }
@@ -423,10 +427,12 @@ function drawGrid(classes) {
 function gridChanged() {
   const classes = readGridForm();
   classes.forEach((c, i) => {
-    const problem = gridProblem(c, state.grid.box);
+    const problem = gridProblem(c);
+    const outside = problem ? 0 : slotsOf(c.first, c.grid).filter((s) => outsideBox(s, state.grid.box)).length;
+    const kind = problem ? "fail" : outside ? "warn" : "ok";
     const line = $(`#grid-problem-${i}`);
-    line.replaceChildren(...(problem ? [icon("i-fail"), problem] : [icon("i-ok"), `${c.grid.nx * c.grid.ny}칸 모두 작업 범위 안`]));
-    line.className = `grid-problem status ${problem ? "fail" : "ok"}`;
+    line.replaceChildren(icon(STATUS_ICON[kind]), problem || (outside ? `${outside}칸이 작업 범위 X, Y 밖입니다(점선 칸). 그 자리의 높이와 주변이 비었는지 눈으로 확인하세요.` : `${c.grid.nx * c.grid.ny}칸 모두 작업 범위 안`));
+    line.className = `grid-problem status ${kind}`;
   });
   drawGrid(classes);
 }

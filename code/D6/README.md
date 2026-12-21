@@ -622,7 +622,7 @@ base_target.json 예시 (빈칸 2 자리는 `…`):
 
 - `main()` (3_move_above.py): 연결한 뒤 `require_home()`으로 로봇이 홈 포즈인지 확인하고, base_target.json의 물체 중심 위로 띄우는 높이(CLEARANCE_MM, 100 mm)를 목표로 `move_to()`를 부른다. 도착하면 목표를 move_log.csv에 남기고, 자로 잰 뒤 Enter를 받으면 `move_home()`으로 홈 포즈에 돌아온다. 안전 검사에 걸리면 `안전 검사: …` 메시지를 내고 멈춘다. 내려가서 집지 않는다.
 - `load_limits()` (robot_io.py): robot.json에서 최저 허용 높이, 작업 범위, 속도 상한, 제한 시간을 읽는다. 값이 하나라도 비었거나 숫자가 아니면 멈춘다.
-- `check_pose()` (robot_io.py): 목표 Z가 최저 허용 높이 이상인지, 목표가 작업 범위 안인지, 속도가 0보다 크고 상한 이하인지 검사한다.
+- `check_pose()` (robot_io.py): 목표 Z가 최저 허용 높이 이상인지, 목표가 작업 범위 안인지, 속도가 0보다 크고 상한 이하인지 검사한다. D7부터 놓을 곳 쪽 경유점(4\~6번)은 `xy_free=True`로 불러 X, Y 범위를 보지 않는다(Z와 최저 허용 높이는 본다).
 - `move_to()` (robot_io.py): 출발 전에 비상정지 상태와 `check_pose()` 결과를 확인한다. 이동 중에는 비상정지와 도착 여부를 확인한다. 제한 시간을 넘기면 정지를 요청하고 도착 대기를 끝낸다. **실제 장비 브리지는 이동 중에 이 명령을 읽지 못한다. 위험하면 제한 시간을 기다리지 말고 즉시 펜던트 비상정지를 누른다.**
 - `4_fault_inject.py move`: 고장 8가지마다 우리 조 `target.json` 물체의 베이스 좌표를 다시 계산해 연습 로봇(`FakeRobot`)으로만 이동을 시도한다. 파일을 읽을 때 멈추면 로봇에 가지 않고, 통과하면 `robot_io.move_to`의 안전 검사가 막는지 본다. 실제 로봇에는 연결하지 않는다.
 - `connect()` (robot_io.py): 연습 로봇(`FakeRobot`)이나 실제 로봇(`RealRobot`)에 연결한다. practice가 true인 robot.json으로는 실제 로봇에 연결하지 않는다.

@@ -16,7 +16,7 @@ D9/place_grid.json 모양 (M11, pick_engine.py의 next_slot과 같다):
   클래스 격자는 by_class[이름], 없으면 default를 쓴다. 둘 다 없으면 실패다.
   첫 칸은 D7/place.json의 by_class[이름] 점(없으면 공통 점 x_mm, y_mm, z_mm)이다.
   칸 k는 i = k % nx, j = k // nx일 때 첫 칸에서 X로 i*dx_mm, Y로 j*dy_mm 옮긴 자리다 (0 ≤ k < nx*ny).
-  place.json에 by_class가 있으면 그 클래스마다, 없으면 grid의 모든 항목을 본다. 모든 칸이 robot.json의 workspace_mm 안이어야 한다.
+  place.json에 by_class가 있으면 그 클래스마다, 없으면 grid의 모든 항목을 본다. 모든 칸의 Z가 robot.json의 workspace_mm 안이어야 한다. X, Y가 밖인 칸이 있으면 경고한다(놓을 곳은 X, Y가 밖이어도 로봇이 간다).
   real 모드에서 practice가 true면 「연습 값」으로 실패한다.
 
 D6/2_to_base.py(load_extrinsic)와 D6/robot_io.py(load_limits)는 importlib으로 불러 그대로 쓴다. 둘 다 import할 때
@@ -362,10 +362,15 @@ def _grid_error(name: str, grid, origin, box, slot_position) -> str:
     first = dict(zip(("x_mm", "y_mm", "z_mm"), origin))
     for k in range(grid["nx"] * grid["ny"]):
         slot = slot_position(first, grid, k)
-        for axis, value, (low, high) in zip("XYZ", (slot["x_mm"], slot["y_mm"], slot["z_mm"]), box):
-            if not low <= value <= high:
-                return f"{name}: {k + 1}번 칸의 {axis} {value:.0f} mm가 작업 범위 {low:.0f}~{high:.0f} mm 밖입니다."
+        low, high = box[2]  # 놓을 곳은 X, Y가 작업 범위 밖이어도 된다. Z만 막는다
+        if not low <= slot["z_mm"] <= high:
+            return f"{name}: {k + 1}번 칸의 Z {slot['z_mm']:.0f} mm가 작업 범위 {low:.0f}~{high:.0f} mm 밖입니다."
     return ""
+
+
+def outside_xy(slots: list[dict], box) -> int:
+    """작업 범위 X, Y 밖에 있는 칸 수. 밖이어도 로봇은 가지만 그 자리의 높이와 주변은 코드가 모르므로 경고로 알린다."""
+    return sum(not all(low <= slot[key] <= high for key, (low, high) in zip(("x_mm", "y_mm"), box)) for slot in slots)
 
 
 def _grid_cases(place: dict, grids: dict) -> list[tuple[str, dict]] | str:
@@ -435,10 +440,16 @@ def m11(root: Path, real: bool) -> dict:
     if isinstance(cases, str):
         return _result("M11", day, title, "fail", cases, fix)
     slot_position = _load_module(Path(__file__).with_name("pick_engine.py")).slot_position  # 앱 코드라 점검 대상 root가 아니라 이 폴더에서 읽는다
+    outside = 0
     for name, grid in cases:
-        problem = _grid_error(name, grid, _origin(place, name), box, slot_position)
+        origin = _origin(place, name)
+        problem = _grid_error(name, grid, origin, box, slot_position)
         if problem:
             return _result("M11", day, title, "fail", problem, fix)
+        first = dict(zip(("x_mm", "y_mm", "z_mm"), origin))
+        outside += outside_xy([slot_position(first, grid, k) for k in range(grid["nx"] * grid["ny"])], box)
+    if outside:
+        return _result("M11", day, title, "warn", f"놓을 곳 칸 {outside}개가 작업 범위 X, Y 밖입니다. 로봇은 그 칸으로 갑니다. 그 자리의 높이와 주변이 비었는지는 코드가 확인하지 못합니다.", "「놓을 곳」 탭 그림에서 밖에 있는 칸을 보고, 그 자리를 눈으로 확인한다")
     return _ok("M11", day, title, f"클래스 {len(cases)}개의 모든 칸이 작업 범위 안입니다.")
 
 

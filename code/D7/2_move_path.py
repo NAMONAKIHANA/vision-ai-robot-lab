@@ -42,6 +42,7 @@ DOWN_MM = 50.0  # 내려갔을 때 물체 윗면에서 끝단까지. 오늘은 �
 TRAVEL_MM_S = 20.0  # 옮길 때 높이에서 움직이는 속도. 조 설정 속도는 robot.json의 speed_max_mm_s 이하로 (실제 장비 상한 20 mm/s)
 NEAR_MM_S = 20.0  # 물체 가까이에서 내려가고 올라오는 속도
 SAME_SPOT_MM = 50.0  # 물체와 놓을 곳이 이보다 가까우면 같은 자리로 본다
+PLACE_FROM = 4  # 4~6번 경유점은 놓을 곳 쪽이다. 놓을 곳은 작업 범위 X, Y 밖이어도 된다(최저 허용 높이와 Z 범위는 그대로 검사한다)
 OFFSET_LIMIT_MM = 20.0  # D6 보정의 크기(√(dx²+dy²))가 이보다 크면 단위나 부호를 잘못 넣은 것으로 보고 멈춘다
 LOG_PATH = Path("captures") / "path_log.csv"
 LOG_HEADER = "mode,object_x_mm,object_y_mm,reached,home_ok,expected_total_s,actual_total_s,t1_s,t2_s,t3_s,t4_s,t5_s,t6_s,place,offset_used,offset_dx_mm,offset_dy_mm,measure"
@@ -175,7 +176,7 @@ def check_path(path: list[tuple], limits) -> None:
     """움직이기 전에 경유점을 모두 검사한다. 하나라도 검사에 실패하면 SafetyError."""
     for n, ((name, pose, speed), seconds) in enumerate(zip(path, segment_seconds(path)), 1):
         try:
-            robot_io.check_pose(limits, pose, speed)
+            robot_io.check_pose(limits, pose, speed, xy_free=n >= PLACE_FROM)
         except robot_io.SafetyError as e:
             raise robot_io.SafetyError(f"경유점 {n} {name}: {e}") from None
         if seconds is not None and seconds > limits.timeout_s:
@@ -325,6 +326,14 @@ def load_inputs(real: bool, nooffset: bool, as_name: str | None) -> tuple[dict, 
     return raw, offset, apply_offset(raw, offset), place, name, label, limits
 
 
+def print_passed(path: list[tuple], limits) -> None:
+    """경로 검사를 통과했다고 알린다. 놓을 곳이 작업 범위 X, Y 밖이면 경고 한 줄을 더 낸다(D8도 부른다)."""
+    print("경로 검사 통과: 경유점 6개 모두 최저 허용 높이, 작업 범위, 속도, 제한 시간 안")
+    spot = path[PLACE_FROM - 1][1]
+    if not all(low <= value <= high for value, (low, high) in zip((spot.x_mm, spot.y_mm), limits.workspace_mm)):
+        print(f"경고: 놓을 곳 X {spot.x_mm:.1f}, Y {spot.y_mm:.1f} mm가 작업 범위 X, Y 밖입니다. {PLACE_FROM}~6번은 X, Y 범위를 검사하지 않았습니다. 그 자리의 높이와 주변이 비었는지 눈으로 확인하세요.")
+
+
 def checked_path(raw: dict, target: dict, offset: dict | None, place: dict, name: str, label: str, limits: robot_io.Limits) -> list[tuple]:
     """경로를 만들어 화면에 내고 검사한다. 로봇에 연결하지 않는다."""
     path = make_path(target, place, limits.tool_rotation_deg)
@@ -335,7 +344,7 @@ def checked_path(raw: dict, target: dict, offset: dict | None, place: dict, name
         check_path(path, limits)
     except robot_io.SafetyError as e:
         raise SystemExit(f"안전 검사: {e} 아무 경유점으로도 움직이지 않았습니다.") from None
-    print("경로 검사 통과: 경유점 6개 모두 최저 허용 높이, 작업 범위, 속도, 제한 시간 안")
+    print_passed(path, limits)
     return path
 
 
@@ -375,7 +384,7 @@ def run_path(real: bool, measure: bool, limits: robot_io.Limits, path: list[tupl
         for n, (step, pose, speed) in enumerate(path, 1):
             where = f"경유점 {n}({step})로 가는 중"
             start = time.monotonic()
-            robot_io.move_to(robot, limits, pose, speed)
+            robot_io.move_to(robot, limits, pose, speed, xy_free=n >= PLACE_FROM)
             times.append(time.monotonic() - start)
             if real:
                 print(f"  {n} {step} 도착 {times[-1]:.1f} s")

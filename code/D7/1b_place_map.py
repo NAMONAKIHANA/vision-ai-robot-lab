@@ -5,6 +5,7 @@
       python 1b_place_map.py 5      놓을 곳 윗면 Z를 5 mm로 바꿔 본다. 같은 X, Y라도 높이가 거부 이유가 된다
 필요: ../D6/robot.json, ../D6/base_target.json, place.json
 결과: 화면에 거부 이유별 칸 수와 놓을 곳 후보 판정, captures/place_map.png (위에서 본 지도. 위쪽이 +X, 왼쪽이 +Y)
+놓을 곳은 작업 범위 X, Y 밖이어도 로봇이 간다. 그런 칸은 「범위 밖 통과」로 따로 칠한다(검사는 통과하지만 그 자리의 높이와 주변이 비었는지는 코드가 모른다)
 이 지도에 없는 것: 로봇 팔이 그 자리에 닿는지는 check_pose()가 보지 않는다. 작업 범위는 X, Y, Z 각각의 상자 모양 범위일 뿐이다
 """
 
@@ -26,8 +27,9 @@ PAD = 56  # 그림 둘레 여백(눈금 글자 자리)
 # 거부 이유 → 그림 색(BGR). 글자는 한글을 못 그려서 영문 이름을 쓴다
 REASONS = {
     "통과": ("ok", (96, 175, 76)),
+    "범위 밖 통과": ("ok, outside X/Y", (170, 215, 160)),
     "같은 자리": ("same spot", (0, 140, 255)),
-    "작업 범위 밖": ("outside workspace", (110, 110, 110)),
+    "작업 범위 Z 밖": ("Z out of range", (110, 110, 110)),
     "최저 허용 높이": ("Z too low", (60, 60, 220)),
     "속도": ("speed limit", (200, 120, 40)),
     "제한 시간": ("timeout", (30, 200, 230)),
@@ -40,12 +42,15 @@ def verdict(limits, target: dict, x: float, y: float, z_top: float) -> str:
         return "같은 자리"
     for z in (move_path.SAFE_Z_MM, z_top + move_path.DOWN_MM):  # 4번 놓을 곳 위, 5번 놓는 높이
         try:
-            robot_io.check_pose(limits, robot_io.Pose(x, y, z, limits.tool_rotation_deg), move_path.NEAR_MM_S)
+            robot_io.check_pose(limits, robot_io.Pose(x, y, z, limits.tool_rotation_deg), move_path.NEAR_MM_S, xy_free=True)  # 놓을 곳 쪽 경유점은 X, Y 범위를 보지 않는다
         except robot_io.SafetyError as e:
             text = str(e)
-            return "최저 허용 높이" if "최저" in text else "작업 범위 밖" if "작업 범위" in text else "속도"
+            return "최저 허용 높이" if "최저" in text else "작업 범위 Z 밖" if "작업 범위" in text else "속도"
     gap = math.dist((target["x_mm"], target["y_mm"]), (x, y))  # 4번 구간은 SAFE_Z에서 수평으로 간다
-    return "제한 시간" if gap / move_path.TRAVEL_MM_S > limits.timeout_s else "통과"
+    if gap / move_path.TRAVEL_MM_S > limits.timeout_s:
+        return "제한 시간"
+    inside = all(low <= value <= high for value, (low, high) in zip((x, y), limits.workspace_mm))
+    return "통과" if inside else "범위 밖 통과"
 
 
 def draw(grid: list[list[str]], spots: dict, target: dict, x_top: float, y_left: float) -> np.ndarray:
@@ -72,7 +77,7 @@ def draw(grid: list[list[str]], spots: dict, target: dict, x_top: float, y_left:
         cv2.drawMarker(img, px(x, y), (255, 255, 255), cv2.MARKER_DIAMOND, 14, 2)
         cv2.putText(img, ",".join(numbers), (px(x, y)[0] + 9, px(x, y)[1] + 5), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 2)
     for i, (label, color) in enumerate(REASONS.values()):  # 색 설명
-        x0, y0 = PAD + (i % 3) * 170, img.shape[0] - 40 + (i // 3) * 16  # 3개씩 두 줄
+        x0, y0 = PAD + (i % 4) * 140, img.shape[0] - 40 + (i // 4) * 16  # 4개씩 두 줄
         cv2.rectangle(img, (x0, y0), (x0 + 10, y0 + 10), color, -1)
         cv2.putText(img, label, (x0 + 14, y0 + 10), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 0, 0), 1)
     return img

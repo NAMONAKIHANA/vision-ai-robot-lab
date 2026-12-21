@@ -6,7 +6,7 @@
 실행: python 3_sort_spots.py         by_class를 만든다. 처음 실행하면 지금 place.json을 ../D7/place_single.json에 사본으로 둔다
       python 3_sort_spots.py undo    사본으로 되돌린다 (by_class가 없던 place.json)
 - 실제 장비 place.json(practice false)에도 쓴다. 두 번째 자리가 실제 작업대에서 비어 있는지는 조가 눈으로 확인한다
-- 두 자리 사이가 MIN_GAP_MM보다 가깝거나 두 번째 자리가 ../D6/robot.json의 작업 범위 밖이면 파일을 바꾸지 않고 멈춘다
+- 두 자리 사이가 MIN_GAP_MM보다 가까우면 파일을 바꾸지 않고 멈춘다. 두 번째 자리가 ../D6/robot.json의 작업 범위 Y 밖이면 경고를 내고 저장한다(놓을 곳은 범위 X, Y 밖이어도 로봇이 간다)
 """
 
 import json
@@ -62,7 +62,7 @@ def main() -> None:
     if ROBOT_PATH.exists():
         y_low, y_high = json.loads(ROBOT_PATH.read_text(encoding="utf-8"))["workspace_mm"]["y"]
         if not y_low <= second["y_mm"] <= y_high:
-            raise SystemExit(f"원통 자리 Y {second['y_mm']:.1f} mm가 작업 범위 {y_low:.0f}~{y_high:.0f} mm 밖입니다. 파일을 바꾸지 않았습니다.")
+            print(f"경고: 원통 자리 Y {second['y_mm']:.1f} mm가 작업 범위 {y_low:.0f}~{y_high:.0f} mm 밖입니다. 놓을 곳은 밖이어도 저장합니다. 그 자리의 높이와 주변이 비었는지 눈으로 확인하세요.")
     place["by_class"] = {CLASS_A: first, CLASS_B: second}
     PLACE_PATH.write_text(json.dumps(place, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"place.json by_class 저장: {CLASS_A} X {first['x_mm']} Y {first['y_mm']} / {CLASS_B} X {second['x_mm']} Y {second['y_mm']}  (두 자리 사이 {gap:.1f} mm)")
