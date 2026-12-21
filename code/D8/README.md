@@ -445,6 +445,14 @@ D9 실제 장비 시연은 앱 `python 9_app.py real`로 한다. D9에는 연습
 
 `오프셋 적용:` 줄은 `../D6/offset.json`이 있을 때만 나온다. 없으면 「경고: ../D6/offset.json이 없어 보정 없이(dx 0, dy 0) 갑니다.」가 나오고 보정 전 값 그대로 간다. `집는 깊이` 줄은 `GRIP_DEPTH_MM`이 비어 있으면 「집는 깊이 없음: … 물체를 집지 않습니다.」로 바뀐다. 브리지 스크립트가 이미 돌고 있으면 브리지 두 줄이 바로 연달아 나온다.
 
+`손목 자세:` 줄은 그리퍼가 몇 도로 도는지다. D7에서는 이 각도를 출력만 했고, 로봇이 실제로 손목을 돌리는 것은 D8이 처음이다. 각도는 이렇게 정해진다.
+
+1. 물체 각도: D6 `2_to_base.py`가 물체의 긴 변이 베이스 +X에서 몇 도 돌아갔는지 구해 `base_target.json`의 `yaw_base_deg`에 적는다.
+2. 집을 때 rz = `yaw_base_deg` + 90° − `JAW_OFFSET_FROM_TOOL_X_DEG`. 90°를 더하면 짧은 변 방향이고, 첫 턱이 그 방향으로 온다(D7 `gripper_rz_deg()`). 긴 변은 180° 돌려도 같은 방향이므로 180° 차이 나는 두 각도 중 홈 포즈에서 덜 도는 쪽을 쓴다. 예: 물체 30°, 홈 rz 0°, 턱 방향 값 0°이면 120° 대신 −60°다.
+3. 1\~3번은 이 rz로 가고, 4\~6번은 홈 포즈의 rz로 돌아간다. 괄호 안은 홈 포즈에서 도는 양이다.
+
+둥근 물체는 긴 변이 없어 `yaw_base_deg`가 `null`이고 손목을 돌리지 않는다. `JAW_OFFSET_FROM_TOOL_X_DEG`(「0. 준비」 6번)가 실제와 다르면 손목도 그만큼 틀어진다.
+
 ### 저장되는 파일
 
 실행마다 `captures/pick_place_log.csv`에 한 줄이 더해진다. 물체와 놓을 곳의 자리(`object_x_mm`, `object_y_mm`, `place_x_mm`, `place_y_mm`), 2번 Z(`grip_z_mm`), 예상 시간(`expected_total_s`, `expected_do_on_s`), DO를 켠 경유점과 끈 경유점의 번호(`do_on_waypoint`, `do_off_waypoint`), 완주 여부(`completed`)가 들어 있다. 같은 줄 뒤쪽에 물체 클래스 이름(`object_name`), 오프셋을 더하기 전 물체 자리(`raw_x_mm`, `raw_y_mm`), 오프셋(`offset_dx_mm`, `offset_dy_mm`), 놓을 곳 구분(`place_spot`)이 있다. `object_x_mm`, `object_y_mm`는 오프셋을 더한 값이다. 맨 끝에는 DO 뒤 기다림(`grip_wait_s`, `wait_ok`)과 시간 열(`expected_first_leg_s`, `actual_first_leg_s`, `actual_total_s`, `actual_do_on_s`, `home_return_s`)이 있다. 시간 열의 `actual_*`와 `home_return_s`는 실제 장비 실행에서 프로그램이 시계로 재서 채운다. 이전 열 이름은 바꾸지 않았다.
