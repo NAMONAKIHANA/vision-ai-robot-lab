@@ -64,6 +64,7 @@ p { margin: 0; }
 
 /* ---------- 왼쪽 점검 목록 ---------- */
 .checks { align-self: start; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem; }
+@media (min-width: 961px) { .checks { position: sticky; top: 1rem; max-height: calc(100vh - 2rem); overflow-y: auto; } }
 .checks-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.25rem; }
 .hint { color: var(--ink-2); font-size: 0.95rem; }
 .check-list { list-style: none; margin: 0.75rem 0 0; padding: 0; display: grid; gap: 0.4rem; }
@@ -86,19 +87,6 @@ p { margin: 0; }
 code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 0.92em; background: rgba(0, 0, 0, 0.06); padding: 0 0.25em; border-radius: 3px; overflow-wrap: anywhere; }
 .notice:focus { outline: none; }
 .notice:focus-visible { outline: 3px solid var(--focus); }
-.progress-box { margin-top: 1rem; border-top: 1px solid var(--line); padding-top: 0.75rem; }
-.progress-box summary { cursor: pointer; font-weight: 600; min-height: 2.75rem; display: flex; align-items: center; }
-.progress-box .btn { margin: 0.5rem 0; }
-.progress-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.25rem; font-size: 0.95rem; }
-.progress-list .progress-row { display: grid; grid-template-columns: 2.5rem auto 1fr auto; gap: 0.4rem; align-items: center; min-height: 2.75rem; }
-.progress-list summary::-webkit-details-marker { display: none; }
-.progress-list summary::after { content: "펼치기"; font-size: 0.85rem; color: var(--accent); text-decoration: underline; }
-.progress-list details[open] > summary::after { content: "접기"; }
-.progress-body { padding: 0 0 0.75rem 0.5rem; }
-.progress-group { margin: 0.6rem 0 0.25rem; font-weight: 600; }
-.progress-body ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 0.4rem; }
-.progress-body li { overflow-wrap: anywhere; }
-.progress-how { display: block; color: var(--ink-2); }
 
 /* ---------- 버튼 ---------- */
 .btn {
@@ -118,15 +106,10 @@ code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 0.92em; bac
 .btn-row { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .btn-row.end { justify-content: flex-end; }
 
-/* ---------- 탭 ---------- */
-.work { min-width: 0; }
-.tabs { display: flex; gap: 0.25rem; border-bottom: 2px solid var(--line); }
-.tabs [role="tab"] {
-  min-height: 2.75rem; padding: 0.5rem 1.1rem; font: inherit; font-weight: 600; color: var(--ink-2);
-  background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -2px; cursor: pointer;
-}
-.tabs [role="tab"][aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
-.panel { background: var(--surface); border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); padding: 1.25rem; }
+/* ---------- 오른쪽 구역: 집어 옮기기, 디지털 트윈, 놓을 곳, 장비 테스트 ---------- */
+.work { min-width: 0; display: grid; gap: 1.5rem; }
+.panel { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.25rem; }
+.panel > h2 { margin-bottom: 0.75rem; }
 .lead { font-size: 1.05rem; margin-bottom: 0.5rem; }
 
 /* ---------- 단계 줄: 파이프라인 한 줄 ---------- */
@@ -162,8 +145,6 @@ code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 0.92em; bac
 @media (prefers-reduced-motion: reduce) { .stages li.run::before { animation: none; } }
 
 .run-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin-bottom: 1rem; }
-.scene-pick { display: flex; align-items: center; gap: 0.5rem; }
-.scene-pick input { width: 5rem; }
 .moved { margin-left: auto; }
 .moved strong { font-size: 1.3rem; font-variant-numeric: tabular-nums; }
 input[type="number"] { font: inherit; min-height: 2.75rem; padding: 0.35rem 0.5rem; border: 1.5px solid var(--line); border-radius: 6px; font-variant-numeric: tabular-nums; }
@@ -251,13 +232,12 @@ dialog::backdrop { background: rgba(10, 25, 32, 0.55); }
 dialog h2 { margin-bottom: 0.75rem; }
 .confirm-list { margin: 0.75rem 0 1.25rem; padding-left: 1.2rem; display: grid; gap: 0.3rem; }
 
-body.real .practice-only { display: none !important; }
-
 /* ---------- 디지털 트윈 ---------- */
 .twin-stage { position: relative; margin: 1rem 0 0.75rem; }
 .twin-view { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; min-height: 380px; cursor: grab; }
 .twin-photo { position: absolute; top: 0.6rem; right: 0.6rem; width: min(26%, 220px); margin: 0; padding: 4px; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); pointer-events: none; }
 .twin-photo[hidden] { display: none; }
+.twin-more summary { cursor: pointer; font-weight: 600; min-height: 2.75rem; display: flex; align-items: center; }
 .twin-photo img { display: block; width: 100%; }
 .twin-photo figcaption { font-size: 0.8rem; padding-top: 2px; }
 .twin-view canvas { display: block; }

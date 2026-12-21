@@ -34,23 +34,11 @@
       </div>
       <p class="hint">빨간 항목은 실행 전에 고칩니다. 항목을 누르면 고치는 법이 보입니다.</p>
       <ol id="check-list" class="check-list"></ol>
-      <details class="progress-box">
-        <summary>날마다 제출 점검(submit.py) 보기</summary>
-        <p class="hint">D1~D9의 submit.py를 차례로 돌려 날마다 빠진 결과물과 만드는 법을 보여 줍니다. 1분쯤 걸리고, 실행을 막지 않습니다. 시연에 꼭 있어야 하는 것은 위 M1~M12입니다.</p>
-        <button type="button" id="load-progress" class="btn btn-quiet">제출 점검 돌리기</button>
-        <ul id="progress-list" class="progress-list"></ul>
-      </details>
     </aside>
 
     <main class="work">
-      <div class="tabs" role="tablist" aria-label="작업 화면">
-        <button type="button" role="tab" id="tab-run" aria-controls="panel-run" aria-selected="true">집어 옮기기</button>
-        <button type="button" role="tab" id="tab-grid" aria-controls="panel-grid" aria-selected="false" tabindex="-1">놓을 곳</button>
-        <button type="button" role="tab" id="tab-test" aria-controls="panel-test" aria-selected="false" tabindex="-1">장비 테스트</button>
-        <button type="button" role="tab" id="tab-twin" aria-controls="panel-twin" aria-selected="false" tabindex="-1">디지털 트윈</button>
-      </div>
-
-      <section id="panel-run" role="tabpanel" aria-labelledby="tab-run" class="panel">
+      <section id="panel-run" aria-labelledby="run-title" class="panel">
+        <h2 id="run-title">집어 옮기기</h2>
         <ol class="stages" id="stages" aria-label="실행 단계">
           <li data-stage="촬영"><span class="st-name">촬영</span><span class="st-state">대기</span></li>
           <li data-stage="검출"><span class="st-name">검출</span><span class="st-state">대기</span></li>
@@ -60,12 +48,8 @@
         </ol>
 
         <div class="run-controls">
-          <button type="button" id="prepare" class="btn btn-primary">촬영하고 경로 만들기</button>
-          <div class="scene-pick practice-only">
-            <label for="scene">연습 장면 번호</label>
-            <input id="scene" type="number" min="0" step="1" value="0" inputmode="numeric">
-            <button type="button" id="new-scene" class="btn btn-quiet">새 장면으로 시작</button>
-          </div>
+          <button type="button" id="prepare" class="btn btn-primary">촬영</button>
+          <p class="hint">검출, 좌표, 경로 만들기까지 이어서 합니다. 로봇은 움직이지 않습니다.</p>
           <p class="moved">옮긴 물체 <strong id="moved">0</strong>개</p>
         </div>
 
@@ -74,7 +58,7 @@
         <div class="run-grid">
           <figure class="shot">
             <img id="shot" alt="검출 결과 사진. 목표 물체가 주황색으로 표시됩니다." hidden>
-            <figcaption id="shot-caption">아직 찍지 않았습니다. 「촬영하고 경로 만들기」를 누르면 여기에 검출 결과가 나옵니다.</figcaption>
+            <figcaption id="shot-caption">아직 찍지 않았습니다. 「촬영」을 누르면 여기에 검출 결과가 나옵니다.</figcaption>
           </figure>
 
           <div class="facts">
@@ -85,7 +69,7 @@
             <div class="table-wrap">
               <table id="path" class="path">
                 <thead><tr><th scope="col">#</th><th scope="col">경유점</th><th scope="col" class="num">X mm</th><th scope="col" class="num">Y mm</th><th scope="col" class="num">Z mm</th><th scope="col" class="num">속도</th><th scope="col" class="num">예상 s</th><th scope="col">그리퍼</th></tr></thead>
-                <tbody><tr><td colspan="8" class="empty">경로를 만들면 경유점 6개가 나옵니다.</td></tr></tbody>
+                <tbody><tr><td colspan="8" class="empty">「촬영」을 누르면 경유점 6개가 나옵니다.</td></tr></tbody>
               </table>
             </div>
           </div>
@@ -102,7 +86,29 @@
         </div>
       </section>
 
-      <section id="panel-grid" role="tabpanel" aria-labelledby="tab-grid" class="panel" hidden>
+      <section id="panel-twin" aria-labelledby="twin-title" class="panel">
+        <h2 id="twin-title">디지털 트윈</h2>
+        <p class="lead">로봇 베이스 좌표(mm)로 그린 작업 장면입니다. 「촬영」하면 새 물체와 경로로 다시 그립니다.</p>
+        <div class="btn-row">
+          <button type="button" id="twin-play" class="btn">경로 재생</button>
+          <button type="button" id="twin-reload" class="btn btn-quiet">다시 그리기</button>
+          <button type="button" id="twin-robot" class="btn btn-quiet">로봇 자세 읽기 (움직이지 않음)</button>
+        </div>
+        <div class="twin-stage">
+          <div id="twin-view" class="twin-view" role="img" aria-label="디지털 트윈: 로봇, 그리퍼, 카메라, 찍은 사진, 물체, 경로, 놓을 곳의 3D 그림. 값은 아래 표에 있습니다."></div>
+          <figure id="twin-photo" class="twin-photo" hidden><img alt="카메라가 찍은 사진. 목표 물체는 주황 테두리입니다."><figcaption>카메라가 찍은 사진</figcaption></figure>
+        </div>
+        <p class="hint">끌면 돌리고, 오른쪽 버튼으로 옮깁니다. 그림을 한 번 누르면 휠로 확대됩니다. 경로 재생은 화면 속 로봇만 움직입니다.</p>
+        <div id="twin-notice" class="notice" role="status" hidden></div>
+        <details class="twin-more">
+          <summary>그림 읽는 법과 좌표 표</summary>
+          <p class="hint">로봇은 D3의 HCR-3A 모델(비공식)이고 그리퍼 몸체는 어림 모양입니다. 경로 재생 때 턱은 2번(집는 높이)에서 화면 속 목표 상자에 닿을 때까지 닫고 5번(놓는 높이)에서 엽니다. 목표 물체는 그때부터 손가락 끝을 따라 놓을 곳까지 옮겨지고, 「다시 그리기」를 누르면 찍힌 자리로 돌아갑니다. 작업대에 펼친 사진 속 목표 물체도 함께 옮겨지고, 들어낸 자리는 둘레의 작업대 색으로 덮습니다(실제 바닥 사진이 아닙니다). 보라색 선은 카메라가 찍은 범위이고, 그 안의 사진은 촬영 대기 자세에서 찍은 것입니다. 물체는 검출 사진의 넓이와 각도로 그린 근사 상자입니다.</p>
+          <table class="twin-legend"><caption class="hint">그림 속 위치 (베이스 좌표)</caption><tbody id="twin-legend"></tbody></table>
+        </details>
+      </section>
+
+      <section id="panel-grid" aria-labelledby="grid-title" class="panel">
+        <h2 id="grid-title">놓을 곳</h2>
         <p class="lead">D7에서 저장한 놓을 곳(place.json)이 첫 칸입니다. 클래스마다 칸 수와 간격을 정하면 물체를 한 칸씩 채워 놓습니다.</p>
         <p class="hint">칸은 X 방향으로 한 줄(가로 칸 수)을 채운 뒤 Y 방향 다음 줄로 넘어갑니다. 간격이 음수면 반대 방향입니다. 값을 바꾸면 오른쪽 그림이 바로 바뀝니다.</p>
         <p id="grid-file" class="hint"></p>
@@ -119,7 +125,8 @@
         <div id="grid-notice" class="notice" role="status" hidden></div>
       </section>
 
-      <section id="panel-test" role="tabpanel" aria-labelledby="tab-test" class="panel" hidden>
+      <section id="panel-test" aria-labelledby="test-title" class="panel">
+        <h2 id="test-title">장비 테스트</h2>
         <p class="lead">사람이 누를 때만 돕니다. 로봇 상태 읽기와 촬영은 로봇을 움직이지 않습니다.</p>
         <ul class="tests">
           <li><button type="button" class="btn" data-test="robot">로봇 상태 읽기</button><span>지금 끝단 자세와 관절값을 읽습니다.</span></li>
@@ -128,22 +135,6 @@
           <li><button type="button" class="btn" data-test="slots">놓을 곳 칸 비우기</button><span>격자의 쓴 칸을 모두 비웁니다. 실제 놓을 곳의 물체도 치우세요.</span></li>
         </ul>
         <div id="test-notice" class="notice" role="status" hidden></div>
-      </section>
-
-      <section id="panel-twin" role="tabpanel" aria-labelledby="tab-twin" class="panel" hidden>
-        <p class="lead">로봇 베이스 좌표(mm)로 그린 작업 장면입니다. 로봇·그리퍼·카메라·찍은 사진·물체·경로·놓을 곳 칸이 실제 위치에 있는지 한 화면에서 눈으로 봅니다.</p>
-        <p class="hint">끌면 돌리고, 휠로 확대, 오른쪽 버튼으로 옮깁니다. 로봇은 D3의 HCR-3A 모델(비공식)이고, 경로 재생은 화면 속 로봇만 움직입니다. 그리퍼 몸체는 어림 모양입니다. 경로 재생 때 턱은 2번(집는 높이)에서 화면 속 목표 상자에 닿을 때까지 닫고 5번(놓는 높이)에서 엽니다. 목표 물체는 그때부터 손가락 끝을 따라 놓을 곳까지 옮겨지고, 「다시 그리기」를 누르면 찍힌 자리로 돌아갑니다. 작업대에 펼친 사진 속 목표 물체도 함께 옮겨지고, 들어낸 자리는 둘레의 작업대 색으로 덮습니다(실제 바닥 사진이 아닙니다). 보라색 선은 카메라가 찍은 범위이고, 그 안의 사진은 촬영 대기 자세에서 찍은 것입니다. 물체는 검출 사진의 넓이와 각도로 그린 근사 상자입니다.</p>
-        <div class="btn-row">
-          <button type="button" id="twin-reload" class="btn">다시 그리기</button>
-          <button type="button" id="twin-play" class="btn">경로 재생</button>
-          <button type="button" id="twin-robot" class="btn btn-quiet">로봇 자세 읽기 (움직이지 않음)</button>
-        </div>
-        <div class="twin-stage">
-          <div id="twin-view" class="twin-view" role="img" aria-label="디지털 트윈: 로봇, 그리퍼, 카메라, 찍은 사진, 물체, 경로, 놓을 곳의 3D 그림. 값은 아래 표에 있습니다."></div>
-          <figure id="twin-photo" class="twin-photo" hidden><img alt="카메라가 찍은 사진. 목표 물체는 주황 테두리입니다."><figcaption>카메라가 찍은 사진</figcaption></figure>
-        </div>
-        <table class="twin-legend"><caption class="hint">그림 속 위치 (베이스 좌표)</caption><tbody id="twin-legend"></tbody></table>
-        <div id="twin-notice" class="notice" role="status" hidden></div>
       </section>
     </main>
   </div>

@@ -153,6 +153,7 @@ class App:
         self.lock = threading.Lock()
         self.moved = 0
         self.reuse_scene = False  # 연습: 옮긴 물체를 지운 장면을 다시 검출한다(새로 만들면 물체가 되살아난다)
+        self.scene = 0  # 연습 장면 번호. 장면의 목표 물체를 다 옮기면 다음 번호로 넘어간다
         self.target_path: Path | None = None
         self.run_all = _load(self.root / "D8" / "2_run_all.py", "_d9_app_run_all")
         self.log_demo = real  # 실제 장비 실행만 시연 기록에 남긴다. 연습 모드는 demo_log.csv를 쓰지 않는다
@@ -166,11 +167,11 @@ class App:
         robot_io = pick_engine.load_robot_io(self.root)
         return robot_io, robot_io.load_limits(self.root / "D6" / "robot.json")
 
-    def _stages(self, scene: int) -> list[tuple[str, Path, list[str], list[Path]]]:
+    def _stages(self) -> list[tuple[str, Path, list[str], list[Path]]]:
         d8 = self.root / "D8"
         plan = [
             (name, (d8 / folder).resolve(), args, [(d8 / out).resolve() for out in outs])
-            for name, folder, args, outs in self.run_all.stage_plan(self.real, scene)[:3]  # 4단계(모션)는 pick_engine이 한다
+            for name, folder, args, outs in self.run_all.stage_plan(self.real, self.scene)[:3]  # 4단계(모션)는 pick_engine이 한다
         ]
         return plan[1:] if self.reuse_scene and not self.real else plan
 
@@ -178,16 +179,13 @@ class App:
 
     def state(self, _body: dict) -> dict:
         return {
-            "ok": True, "real": self.real, "busy": self.lock.locked(), "moved": self.moved, "reuse_scene": self.reuse_scene,
+            "ok": True, "real": self.real, "busy": self.lock.locked(), "moved": self.moved,
         }
 
     def check(self, _body: dict) -> dict:
         items = readiness.run_all(self.root, self.real, self.nooffset)
         failed = sum(r["status"] == "fail" for r in items)
         return {"ok": failed == 0, "items": items, "passed": sum(r["status"] == "ok" for r in items), "failed": failed, "total": len(items)}
-
-    def progress(self, _body: dict) -> dict:
-        return {"ok": True, "days": readiness.progress(self.root)}
 
     # ---------- 촬영 → 검출 → 좌표 → 경로 ----------
 
@@ -204,10 +202,10 @@ class App:
             return ""
         return f"로봇이 촬영 대기 자세가 아닙니다(관절 차이 최대 {diff:.1f}°, 허용 {robot_io.HOME_TOL_DEG}°). 「촬영 대기 자세로 보내기」를 누르세요."
 
-    def _run_stages(self, scene: int) -> tuple[list[dict], dict | None]:
+    def _run_stages(self) -> tuple[list[dict], dict | None]:
         """촬영·검출·좌표변환을 D8 2_run_all.py의 run_stage로 돌린다. (단계 결과, 멈췄으면 그 결과)."""
         done: list[dict] = []
-        for name, folder, args, outs in self._stages(scene):
+        for name, folder, args, outs in self._stages():
             if name == "검출":
                 self.target_path = outs[0]
             start = time.monotonic()
@@ -221,23 +219,21 @@ class App:
         """준비 점검에서 실패한 항목 번호들. 없으면 빈 문자열."""
         return ", ".join(r["id"] for r in readiness.run_all(self.root, self.real, self.nooffset) if r["status"] == "fail")
 
-    def prepare(self, body: dict) -> dict:
+    def prepare(self, _body: dict) -> dict:
         failed = self._failed_checks()
         if failed:
             raise Reply(f"준비 점검을 통과하지 못한 항목이 있습니다: {failed}. 왼쪽 점검 목록에서 고칠 날을 확인하세요.")
-        if body.get("new_scene"):
-            self.reuse_scene, self.moved = False, 0
         problem = self._wait_pose_problem()
         if problem:
             return {"ok": False, "stage": "촬영 대기 자세", "reason": problem, "need_home": True, "stages": []}
-        scene = body.get("scene") or 0
-        if not isinstance(scene, int) or scene < 0:
-            raise Reply("장면 번호는 0 이상의 정수여야 합니다.", 400)
-        stages, stopped = self._run_stages(scene)
+        stages, stopped = self._run_stages()
         self.stage_s = {s["name"]: s["seconds"] for s in stages}
         if stopped:
             finished = stopped["name"] == "검출" and "목표 물체(" in stopped["reason"] and "없습니다" in stopped["reason"]
-            return {"ok": False, "done": finished, "moved": self.moved, "stage": stopped["name"], "reason": stopped["reason"], "stages": stages}
+            moved = self.moved
+            if finished and not self.real:  # 다음 「촬영」은 다음 연습 장면으로 처음부터 센다
+                self.scene, self.reuse_scene, self.moved = self.scene + 1, False, 0
+            return {"ok": False, "done": finished, "moved": moved, "stage": stopped["name"], "reason": stopped["reason"], "stages": stages}
         p = pick_engine.plan(self.real, root=self.root, nooffset=self.nooffset)
         stages.append({"name": "경로", "ok": p["ok"], "reason": p["reason"], "seconds": 0.0})
         base = _read_json(self.root / "D6" / "base_target.json") or {}
@@ -306,7 +302,7 @@ class App:
         return {"ok": True, "reason": "로봇 상태를 읽었습니다. 로봇은 움직이지 않았습니다.", "tool_pose": [pose.x_mm, pose.y_mm, pose.z_mm, *pose.rotation_deg], "joints_deg": list(joints)}
 
     def test_camera(self, _body: dict) -> dict:
-        _, folder, args, outs = self.run_all.stage_plan(self.real, 0)[0]
+        _, folder, args, outs = self.run_all.stage_plan(self.real, self.scene)[0]
         folder, outs = (self.root / "D8" / folder).resolve(), [(self.root / "D8" / o).resolve() for o in outs]
         reason = self.run_all.run_stage(folder, args, outs)
         self.reuse_scene = False  # 연습 장면을 새로 만들었으니 지운 장면은 사라졌다
@@ -385,7 +381,7 @@ class App:
         except SystemExit as e:
             notes.append(f"카메라·물체를 그리지 못했습니다: {e}")
         if not objects:
-            notes.append("검출한 물체가 없습니다. 「집어 옮기기」에서 「촬영하고 경로 만들기」를 먼저 누르세요.")
+            notes.append("검출한 물체가 없습니다. 「촬영」을 먼저 누르세요.")
         poses = pick_engine._latest.get("path", [])
         path = [{"name": name, "x_mm": p.x_mm, "y_mm": p.y_mm, "z_mm": p.z_mm} for name, p, _ in poses]
         h = limits.home_pose
@@ -435,7 +431,7 @@ class App:
 
 
 GET_ROUTES = {
-    "/api/state": App.state, "/api/readiness": App.check, "/api/progress": App.progress, "/api/grid": App.grid_status,
+    "/api/state": App.state, "/api/readiness": App.check, "/api/grid": App.grid_status,
     "/api/twin": App.twin, "/api/twin/robot": App.twin_robot,
 }
 POST_ROUTES = {

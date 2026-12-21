@@ -1,4 +1,4 @@
-// D9 시연 앱 — 디지털 트윈 탭. /api/twin이 준 베이스 좌표(mm)로 작업 범위·로봇·그리퍼·카메라·찍은 사진·물체·경로·놓을 곳 칸을 한 화면에 3D로 그린다.
+// D9 시연 앱 — 디지털 트윈. /api/twin이 준 베이스 좌표(mm)로 작업 범위·로봇·그리퍼·카메라·찍은 사진·물체·경로·놓을 곳 칸을 한 화면에 3D로 그린다.
 // 그림만 그린다. 로봇은 「로봇 자세 읽기」(/api/test/robot, 움직이지 않음)를 누를 때만 접속한다.
 import * as THREE from "three";
 import { OrbitControls } from "./vendor/OrbitControls.js";
@@ -6,7 +6,6 @@ import { OrbitControls } from "./vendor/OrbitControls.js";
 THREE.Object3D.DEFAULT_UP.set(0, 0, 1);  // 로봇 베이스처럼 Z가 위
 
 const COLORS = { target: "#c2410c", other: "#5b7a8c", robot: "#3c4a55", tool: "#0f6c80", camera: "#6b3fa0", path: "#0f6c80", slot: "#1d6b3a", ws: "#8a98a3", jaw: "#26262b", body: "#8f99a1", guide: "#1a73d9" };
-const panel = document.getElementById("panel-twin");
 const view = document.getElementById("twin-view");
 const legend = document.getElementById("twin-legend");
 const box = document.getElementById("twin-notice");
@@ -23,6 +22,9 @@ scene.add(new THREE.HemisphereLight("#ffffff", "#c9d2d8", 2.2), sun);
 const eye = new THREE.PerspectiveCamera(40, 1, 10, 20000);
 const controls = new OrbitControls(eye, renderer.domElement);
 controls.addEventListener("change", render);
+controls.enableZoom = false;  // 한 페이지 안의 그림이라, 누르기 전에는 휠이 페이지를 내리게 둔다
+view.addEventListener("pointerdown", () => { controls.enableZoom = true; });
+view.addEventListener("pointerleave", () => { controls.enableZoom = false; });
 const JAW_FRAMES = 30;  // 턱을 닫거나 여는 데 쓰는 화면 수 (60 Hz 화면에서 0.5초)
 let world = new THREE.Group();
 let tool = null;  // 손가락 끝(그리퍼가 없으면 툴 끝) 표시. 「로봇 자세 읽기」·「경로 재생」이 옮긴다
@@ -37,6 +39,7 @@ let seen = [];  // 찍힌 범위의 네 귀퉁이. 보는 자리를 잡을 때 �
 let data = null;
 let model = null;  // 화면 속 HCR-3A: { dh, links: 링크 메쉬 7개 }. /api/twin/robot에서 처음 한 번 받는다
 let playing = false;
+let drawn = 0;  // 다시 그린 횟수. 재생 중에 다시 그리면 앞 재생을 그만둔다
 
 function render() {
   renderer.render(scene, eye);
@@ -274,7 +277,9 @@ function play() {
   playing = true;
   document.getElementById("twin-play").disabled = true;
   let n = 0, rel = null;  // rel: 집은 순간 손가락 끝에서 본 목표 상자
+  const started = drawn;
   const step = () => {
+    if (started !== drawn) return;
     const [q, name, r, hold] = frames[n];
     setJoints(q, name);
     if (gripper) setJaws(r);
@@ -461,6 +466,9 @@ async function load() {
     reply = { ok: false, reason: "앱 서버에 연결하지 못했습니다." };
   }
   if (!reply.ok) return show("fail", reply.reason);
+  drawn += 1;
+  playing = false;
+  document.getElementById("twin-play").disabled = false;
   data = reply;
   scene.remove(world);
   if (photo) {
@@ -501,8 +509,15 @@ async function readRobot() {
   render();
 }
 
-new MutationObserver(() => { if (!panel.hidden) load(); }).observe(panel, { attributes: true, attributeFilter: ["hidden"] });
-new ResizeObserver(() => { if (!panel.hidden) resize(); }).observe(view);
-document.getElementById("twin-reload").addEventListener("click", load);
+let loading = Promise.resolve();
+/** 겹쳐 부르면 앞 그리기가 끝난 뒤 다시 그린다. 함께 돌면 같은 물체가 두 번 그려진다. */
+function reload() {
+  loading = loading.then(load);
+}
+
+new ResizeObserver(resize).observe(view);
+window.addEventListener("twin-changed", reload);
+document.getElementById("twin-reload").addEventListener("click", reload);
 document.getElementById("twin-robot").addEventListener("click", () => data && readRobot());
 document.getElementById("twin-play").addEventListener("click", () => data && play());
+reload();

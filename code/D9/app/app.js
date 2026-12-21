@@ -144,38 +144,6 @@ async function loadReadiness() {
   refreshButtons();
 }
 
-async function loadProgress() {
-  const list = $("#progress-list");
-  list.replaceChildren(el("li", { textContent: "제출 점검을 돌리는 중입니다…" }));
-  const data = await busy("날마다 제출 점검을 돌리는 중", () => api("/api/progress"));
-  if (!data.days) {
-    list.replaceChildren(el("li", { textContent: data.reason }));
-    return;
-  }
-  list.replaceChildren(...data.days.map(progressDay));
-}
-
-/** 하루 한 줄. 남은 항목이 있으면 펼쳐서 실습마다 무엇이 없고 어떻게 만드는지 본다. */
-function progressDay(d) {
-  const head = [
-    el("strong", { textContent: d.day }),
-    el("span", { className: `status ${d.ok ? "ok" : "warn"}` }, icon(d.ok ? "i-ok" : "i-warn"), d.ok ? "통과" : "남음"),
-    el("span", { textContent: d.summary_last_line }),
-  ];
-  if (!d.missing.length) return el("li", { className: "progress-row" }, ...head);
-  const body = el("div", { className: "progress-body" });
-  let group = null, items = null;
-  d.missing.forEach((m) => {
-    if (m.group !== group) {
-      group = m.group;
-      items = el("ul");
-      body.append(el("p", { className: "progress-group", textContent: group }), items);
-    }
-    items.append(el("li", {}, el("span", { textContent: m.label }), m.how ? el("span", { className: "progress-how", textContent: m.how }) : null));
-  });
-  return el("li", {}, el("details", {}, el("summary", { className: "progress-row" }, ...head), body));
-}
-
 // ---------- 단계 줄 ----------
 
 function setStage(name, kind, text) {
@@ -268,7 +236,7 @@ function prepared(data) {
   } else if (data.done) {
     setStage("검출", "ok", "남은 물체 없음");
     setStage("동작", "ok", `${data.moved}개 끝`);
-    notice(box, "ok", `끝: ${data.moved}개 옮김`, "목표 물체가 더 없습니다. 다른 장면은 「새 장면으로 시작」, 실제 장비에서는 물체를 다시 놓고 찍습니다.");
+    notice(box, "ok", `끝: ${data.moved}개 옮김`, state.real ? "목표 물체가 더 없습니다. 물체를 다시 놓고 「촬영」을 누르세요." : "목표 물체가 더 없습니다. 「촬영」을 다시 누르면 다음 연습 장면으로 시작합니다.");
   } else if (data.need_home) {
     notice(box, "warn", "촬영 대기 자세가 아닙니다", data.reason);
   } else {
@@ -277,14 +245,20 @@ function prepared(data) {
   }
 }
 
-async function prepare(body) {
+/** 디지털 트윈(twin.js)에 새 물체·경로·칸으로 다시 그리라고 알린다. */
+function twinChanged() {
+  window.dispatchEvent(new Event("twin-changed"));
+}
+
+async function prepare() {
   state.plan = null;
   showPath([]);
   showTarget({});
   resetStages();
-  setStage(state.real || body.new_scene ? "촬영" : "검출", "run", "도는 중");
-  const data = await busy("촬영 → 검출 → 좌표 → 경로를 차례로 하는 중", () => api("/api/prepare", body));
+  setStage("촬영", "run", "도는 중");
+  const data = await busy("촬영 → 검출 → 좌표 → 경로를 차례로 하는 중", () => api("/api/prepare", {}));
   prepared(data);
+  twinChanged();
 }
 
 async function go() {
@@ -317,7 +291,8 @@ function executed(data) {
   if (data.ok) {
     setStage("동작", "ok", "완주");
     $("#moved").textContent = data.moved;
-    notice(box, "ok", `옮겼습니다 (${data.moved}개째)`, `${data.slot.name} 칸에 놓았습니다. 다음 물체는 「촬영하고 경로 만들기」를 누르세요.`);
+    notice(box, "ok", `옮겼습니다 (${data.moved}개째)`, `${data.slot.name} 칸에 놓았습니다. 다음 물체는 「촬영」을 누르세요.`);
+    loadUsedSlots();
   } else {
     setStage("동작", "fail", "멈춤");
     notice(box, "fail", "동작이 멈췄습니다", data.reason || "", data.detail || "");
@@ -338,7 +313,6 @@ async function goHome() {
 function refreshButtons() {
   const blocked = state.busy || state.readyFailed > 0;
   $("#prepare").disabled = blocked;
-  $("#new-scene").disabled = blocked;
   const estop = $("#estop").checked;
   const ready = Boolean(state.plan && state.plan.ok) && !state.readyFailed;
   $("#go").disabled = state.busy || !ready || !estop;
@@ -353,7 +327,7 @@ function refreshButtons() {
 function goWhy(ready, estop) {
   if (state.busy) return "실행 중입니다. 끝날 때까지 기다리세요.";
   if (state.readyFailed) return `준비 점검 실패 ${state.readyFailed}개를 먼저 고칩니다. 왼쪽 빨간 항목을 보세요.`;
-  if (!ready) return "「촬영하고 경로 만들기」로 경로를 만들고 검사를 통과해야 「동작」이 켜집니다.";
+  if (!ready) return "「촬영」으로 만든 경로가 검사를 통과해야 「동작」이 켜집니다.";
   if (!estop) return "비상정지 확인란을 체크하면 「동작」이 켜집니다. 물체마다 다시 체크합니다.";
   return "「동작」을 누르면 한 번 더 확인합니다.";
 }
@@ -472,6 +446,14 @@ async function loadGrid() {
   gridChanged();
 }
 
+/** 쓴 칸만 다시 읽어 그림에 칠한다. 적고 있던 칸 수와 간격은 그대로 둔다. */
+async function loadUsedSlots() {
+  const data = await api("/api/grid");
+  if (!data.ok || data.problem || !state.grid || state.grid.problem) return;
+  state.grid.used = data.used;
+  drawGrid(readGridForm());
+}
+
 async function saveGrid(event) {
   event.preventDefault();
   const by_class = Object.fromEntries(readGridForm().map((c) => [c.name, c.grid]));
@@ -480,6 +462,7 @@ async function saveGrid(event) {
   if (data.ok) {
     await loadGrid();
     await loadReadiness();
+    twinChanged();
   }
 }
 
@@ -505,41 +488,14 @@ async function runTest(name) {
   let body = "";
   if (data.tool_pose) body = `끝단 X ${fmt(data.tool_pose[0])}, Y ${fmt(data.tool_pose[1])}, Z ${fmt(data.tool_pose[2])} mm · 관절 ${data.joints_deg.map((a) => fmt(a)).join(", ")}°`;
   notice($("#test-notice"), data.ok ? "ok" : "fail", data.ok ? data.reason : "테스트 실패", data.ok ? body : data.reason || "", data.detail || "");
-}
-
-// ---------- 탭 ----------
-
-function selectTab(tab) {
-  document.querySelectorAll('[role="tab"]').forEach((t) => {
-    const on = t === tab;
-    t.setAttribute("aria-selected", String(on));
-    t.tabIndex = on ? 0 : -1;
-    document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
-  });
-  tab.focus();
-}
-
-function tabKeys(event) {
-  const tabs = [...document.querySelectorAll('[role="tab"]')];
-  const i = tabs.indexOf(event.target);
-  const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[event.key];
-  if (next === undefined) return;
-  event.preventDefault();
-  selectTab(tabs[(next + tabs.length) % tabs.length]);
+  if (data.ok && name === "slots") loadUsedSlots();
 }
 
 // ---------- 시작 ----------
 
 function wire() {
-  document.querySelectorAll('[role="tab"]').forEach((t) => t.addEventListener("click", () => selectTab(t)));
-  $(".tabs").addEventListener("keydown", tabKeys);
   $("#recheck").addEventListener("click", loadReadiness);
-  $("#load-progress").addEventListener("click", loadProgress);
-  $("#prepare").addEventListener("click", () => prepare({}));
-  $("#new-scene").addEventListener("click", () => {
-    const scene = Number($("#scene").value);
-    prepare({ new_scene: true, scene: Number.isInteger(scene) && scene >= 0 ? scene : 0 });
-  });
+  $("#prepare").addEventListener("click", prepare);
   $("#estop").addEventListener("change", refreshButtons);
   $("#go").addEventListener("click", go);
   $("#go-home").addEventListener("click", goHome);

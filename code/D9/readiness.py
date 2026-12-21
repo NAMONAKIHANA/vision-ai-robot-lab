@@ -7,7 +7,7 @@
           D6/2_to_base.py, D6/T_base_cam.json, D6/robot.json, D6/offset.json, D7/place.json, D7/2_move_path.py, D8/gripper_io.py,
           D9/place_grid.json, D9/pick_settings.json
 점검 항목 함수 m1~m12는 {id, day, title, status, reason, fix} 딕셔너리 하나를 돌려준다. status는 'ok' | 'fail' | 'warn'.
-run_all(root, real)이 12개를 모아 주고, progress(root)는 날마다 python submit.py를 돌려 진도만 알려 준다(실행을 막지 않는다).
+run_all(root, real)이 12개를 모아 준다.
 
 D9/place_grid.json 모양 (M11, pick_engine.py의 next_slot과 같다):
   {"practice": false,
@@ -28,17 +28,13 @@ import importlib.util
 import json
 import math
 import pickle
-import subprocess
 import sys
 import tokenize
 from pathlib import Path
 from types import ModuleType
 
 ROOT = Path(__file__).resolve().parent.parent  # code/
-SUBMIT_TIMEOUT_S = 60.0
 SYMBOLS = {"ok": "✓ 통과", "fail": "✗ 실패", "warn": "! 경고"}
-MISSING_MARKS = ("없음", "범위 밖", "비어 있음")  # 날마다 submit.py가 남은 항목 줄 맨 앞에 붙이는 말
-EXTRA_HEAD = "더 해 보기"  # submit.py에서 이 말로 시작하는 묶음은 「모두 통과」와 상관없다
 _MODULES: dict[Path, ModuleType] = {}
 
 
@@ -252,11 +248,11 @@ def m6(root: Path, real: bool) -> dict:
         limits = _load_module(root / "D6/robot_io.py").load_limits(path)
     except SystemExit as e:
         return _result("M6", day, title, "fail", str(e), fix)
-    if not (isinstance(limits.ip, str) and limits.ip.strip()):
-        return _result("M6", day, title, "fail", "robot.json의 `ip`가 비어 있습니다.", fix)
     if _practice_fail(real, data):
         return _result("M6", day, title, "fail", "연습 값입니다 (practice: true). 실제 로봇의 파일이 아닙니다.", make)
-    return _ok("M6", day, title, f"load_limits 통과, ip {limits.ip}")
+    if data.get("practice") is not True and not (isinstance(limits.ip, str) and limits.ip.strip()):  # 연습 파일은 로봇에 접속하지 않아 ip가 비어 있다
+        return _result("M6", day, title, "fail", "robot.json의 `ip`가 비어 있습니다.", fix)
+    return _ok("M6", day, title, f"load_limits 통과, ip {limits.ip or '없음(연습 파일)'}")
 
 
 def m7(root: Path, real: bool) -> dict:
@@ -342,7 +338,7 @@ def m9(root: Path, real: bool) -> dict:
 
 def m10(root: Path, real: bool) -> dict:
     day, title = "D6", "촬영 대기 자세 (home_joints_deg, home_tool_pose)"
-    fix = "로봇을 사진 찍는 자세에 두고 D6에서 python 1_save_home.py real을 실행한다"
+    fix = "로봇을 사진 찍는 자세에 두고 D6에서 `python 1_save_home.py real`을 실행한다. 연습만 하는 노트북은 `python 1_save_home.py`"
     data, err = _read_json(root / "D6/robot.json")
     if data is None:
         return _result("M10", day, title, "fail", err, fix)
@@ -452,7 +448,7 @@ def m11(root: Path, real: bool) -> dict:
         first = dict(zip(("x_mm", "y_mm", "z_mm"), origin))
         outside += outside_xy([slot_position(first, grid, k) for k in range(grid["nx"] * grid["ny"])], box)
     if outside:
-        return _result("M11", day, title, "warn", f"놓을 곳 칸 {outside}개가 작업 범위 X, Y 밖입니다. 로봇은 그 칸으로 갑니다. 그 자리의 높이와 주변이 비었는지는 코드가 확인하지 못합니다.", "「놓을 곳」 탭 그림에서 밖에 있는 칸을 보고, 그 자리를 눈으로 확인한다")
+        return _result("M11", day, title, "warn", f"놓을 곳 칸 {outside}개가 작업 범위 X, Y 밖입니다. 로봇은 그 칸으로 갑니다. 그 자리의 높이와 주변이 비었는지는 코드가 확인하지 못합니다.", "「놓을 곳」 그림에서 밖에 있는 칸을 보고, 그 자리를 눈으로 확인한다")
     return _ok("M11", day, title, f"클래스 {len(cases)}개의 모든 칸이 작업 범위 안입니다.")
 
 
@@ -539,43 +535,6 @@ def run_all(root: Path, real: bool, nooffset: bool = False) -> list[dict]:
     # 앱을 nooffset으로 열면 pick_engine이 offset.json을 읽지 않으므로 M7도 읽지 않는다
     skipped = _result("M7", "D6", "위치 보정 offset.json", "warn", "nooffset으로 열어 offset.json을 쓰지 않습니다. 보정 없이 움직입니다.", "보정하려면 nooffset 없이 다시 연다")
     return [skipped if nooffset and check is m7 else check(Path(root), real) for check in CHECKS]
-
-
-# ---------- 진도 ----------
-
-
-def missing_items(output: str) -> list[dict]:
-    """submit.py 출력에서 남은 항목만 {group, label, how}로 뽑는다. group은 바로 위 실습 제목, how는 submit.py가 적은 이유나 할 일이다."""
-    group, items = "", []
-    for line in output.splitlines():
-        if line and not line.startswith(" "):
-            group = line.strip()
-            continue
-        mark, _, rest = line.strip().partition("  ")
-        if mark in MISSING_MARKS and rest and not group.startswith(EXTRA_HEAD):
-            label, _, how = rest.partition("  ")
-            items.append({"group": group, "label": label.strip(), "how": how.strip()})
-    return items
-
-
-def progress(root: Path) -> list[dict]:
-    """D1~D9의 python submit.py를 돌려 {day, ok, summary_last_line, missing}을 모은다. missing은 남은 항목 목록이다. 없는 날은 ok False."""
-    rows = []
-    for n in range(1, 10):
-        day = f"D{n}"
-        folder = Path(root) / day
-        if not (folder / "submit.py").exists():
-            rows.append({"day": day, "ok": False, "summary_last_line": "submit.py가 없습니다.", "missing": []})
-            continue
-        try:
-            done = subprocess.run([sys.executable, "submit.py"], check=False, cwd=folder, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=SUBMIT_TIMEOUT_S)
-        except subprocess.TimeoutExpired:
-            rows.append({"day": day, "ok": False, "summary_last_line": f"{SUBMIT_TIMEOUT_S:.0f}초 안에 끝나지 않았습니다.", "missing": []})
-            continue
-        lines = [ln.strip() for ln in done.stdout.splitlines() if ln.strip()]
-        last = lines[-1] if lines else (done.stderr.strip().splitlines() or [""])[-1]
-        rows.append({"day": day, "ok": done.returncode == 0 and "모두 통과" in last, "summary_last_line": last, "missing": missing_items(done.stdout)})
-    return rows
 
 
 def main() -> None:
