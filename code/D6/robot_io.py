@@ -243,8 +243,8 @@ def move_home(robot: Robot, limits: Limits, xy_free: bool = False) -> None:
 
     관절 이동은 직선이 아니라 작업 범위 검사를 하지 않는다. 작업대 가까이에서 관절 이동하면 끝단·카메라가 물체 쪽으로 쓸릴 수 있어,
     먼저 지금 X, Y 그대로 작업 범위 Z 최대까지 직선으로 올린다(속도는 speed_max_mm_s).
-    지금 Z가 최저 허용 높이보다 낮으면 출발하지 않는다. X, Y가 작업 범위 밖이면 곧게 올리는 이동이 거부되어 출발하지 않는다.
-    단, 끝단이 이미 작업 범위 Z 최대 이상이면 올리는 이동이 없어 X, Y를 검사하지 않고 바로 관절 이동한다. 이동 중 멈춘 뒤라면 강사가 펜던트로 끝단을 먼저 올린다.
+    지금 Z가 최저 허용 높이보다 낮거나 X, Y가 작업 범위 밖이면 출발하지 않는다(X, Y는 이미 Z 최대 이상이라 올리지 않을 때도 검사한다).
+    이동 중 멈춘 뒤라면 강사가 펜던트로 끝단을 작업 범위 안에서 먼저 올린다.
     xy_free는 경로의 6번(놓을 곳 위)에 막 도착한 뒤 돌아올 때만 True로 준다. 놓을 곳은 작업 범위 X, Y 밖일 수 있고, 그 자리는 방금 경로 검사를 통과해 온 자리다."""
     if at_home(robot, limits):
         return
@@ -254,11 +254,13 @@ def move_home(robot: Robot, limits: Limits, xy_free: bool = False) -> None:
     if now.z_mm < limits.z_min_mm:
         raise SafetyError(f"끝단 Z {now.z_mm:.1f} mm가 최저 허용 높이 {limits.z_min_mm:.0f} mm보다 낮아 홈으로 가지 않습니다. 강사가 펜던트로 끝단을 올리세요.")
     z_top = limits.workspace_mm[2][1]
-    if now.z_mm < z_top:
-        try:
-            move_to(robot, limits, Pose(now.x_mm, now.y_mm, z_top, now.rotation_deg), limits.speed_max_mm_s, xy_free=xy_free)
-        except SafetyError as e:
-            raise SafetyError(f"홈으로 가기 전에 끝단을 곧게 올리지 못했습니다: {e} 강사가 펜던트로 끝단을 올리세요.") from e
+    lift = Pose(now.x_mm, now.y_mm, z_top, now.rotation_deg)
+    try:
+        check_pose(limits, lift, limits.speed_max_mm_s, xy_free)  # 이미 Z 최대 이상이라 올리지 않을 때도 X, Y는 검사한다
+        if now.z_mm < z_top:
+            move_to(robot, limits, lift, limits.speed_max_mm_s, xy_free=xy_free)
+    except SafetyError as e:
+        raise SafetyError(f"홈으로 가기 전에 끝단을 곧게 올리지 못했습니다: {e} 강사가 펜던트로 끝단을 작업 범위 안에서 위로 올리세요.") from e
     robot.start_joint_move(limits.home_joints_deg, HOME_SPEED_DEG_S)
     _wait_arrived(robot, limits)
     if not at_home(robot, limits):
