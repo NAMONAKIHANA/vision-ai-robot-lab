@@ -224,10 +224,10 @@ def m5(root: Path, real: bool) -> dict:
         return _result("M5", day, title, "warn", "연습 파일이라 실제 장비에서는 카메라 보정을 다시 해야 합니다.", fix)
     if not known:
         return _result("M5", day, title, "fail", "`setup`이 \"eye_to_hand\"도 \"eye_in_hand\"도 아닙니다. 어느 보정으로 만든 파일인지 알 수 없습니다(예전 1_save_home.py가 만든 파일일 수 있습니다).", fix)
-    if real and setup == "eye_in_hand":  # 손-눈 보정 결과가 없으면 이 장비에서 보정한 값인지 알 수 없고 홈 포즈도 다시 저장하지 못한다
+    if setup == "eye_in_hand" and data.get("practice") is not True:  # 손-눈 보정 결과가 없으면 이 장비에서 보정한 값인지 알 수 없고 홈 포즈도 다시 저장하지 못한다
         _, err = _read_json(root / "D6/eye_in_hand.json")
         if err:
-            return _result("M5", day, title, "fail", f"D6 손-눈 보정 결과 {err}", fix)
+            return _result("M5", day, title, "fail" if real else "warn", f"D6 손-눈 보정 결과 {err}", fix)
     if not (isinstance(data.get("date"), str) and data["date"].strip()):
         return _result("M5", day, title, "fail", "보정 날짜(`date`)가 없습니다.", fix)
     try:
