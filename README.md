@@ -89,7 +89,7 @@ git pull
 git stash pop
 ```
 
-- 고친 파일이 없는 날에는 `git stash`가 「No local changes to save」, `git stash pop`이 「No stash entries found」를 출력한다. 오류가 아니니 무시하고 다음 줄로 간다.
+- `git stash`가 「Saved working directory …」를 출력했을 때만 `git stash pop`을 친다. 고친 파일이 없는 날에는 「No local changes to save」를 출력한다. 오류가 아니고, 빼 둔 것이 없으니 `git stash pop`은 치지 않는다(치면 예전에 빼 두고 남은 변경이 나온다).
 - `git stash pop`에서 충돌(conflict, 같은 줄을 나와 강사가 다르게 고쳐 Git이 합치지 못한 상태)이 나면 직접 풀지 말고 강사에게 말한다.
 - 찍은 사진과 depth(`captures/`), 학습한 모델(`*.pt`), 데이터셋(`dataset/`), 날마다 만드는 결과 파일(`labels/`, `target.json`, `robot.json`, `run_log.csv` 같은 것)은 `.gitignore`(Git이 무시할 파일 목록)에 들어 있어 저장소에 올라가지 않고 `git pull`과도 부딪히지 않는다. 조원에게 나눌 때는 강사 안내를 따른다.
 
