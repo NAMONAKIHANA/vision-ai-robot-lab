@@ -263,9 +263,8 @@ def m7(root: Path, real: bool) -> dict:
     if data is None:
         if (root / "D6/offset.json").exists():
             return _result("M7", day, title, "fail", err, fix)
-        if real:  # pick_engine이 실제 장비에서는 offset.json 없이 계획을 만들지 않는다
-            return _result("M7", day, title, "fail", "offset.json이 없습니다. 실제 장비는 보정값 없이 움직이지 않습니다.", fix)
-        return _result("M7", day, title, "warn", "offset.json이 없습니다. 연습은 보정 없이 진행합니다.", fix)
+        note = "보정 없이(dx 0, dy 0) 움직입니다. D6에서 잰 평균 오차만큼 어긋날 수 있습니다." if real else "연습은 보정 없이 진행합니다."
+        return _result("M7", day, title, "warn", f"offset.json이 없습니다. {note}", fix)
     if _practice_fail(real, data):
         return _result("M7", day, title, "fail", "연습 값입니다 (practice: true).", fix)
     if not (_is_num(data.get("dx_mm")) and _is_num(data.get("dy_mm"))):

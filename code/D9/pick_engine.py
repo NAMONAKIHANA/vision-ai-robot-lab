@@ -15,7 +15,7 @@
     깊이 검사(작업대, 턱 받침)와 내리는 식은 D8 grasp_check.py의 checked_depth, lower_to_depth다. 실제 장비 plan은 D8 gripper_io.py의 JAW_LENGTH_MM이 비어 있으면 멈춘다
 - 집기 전 검사: 실제 장비 plan은 D8 grasp_check.py로 세 턱이 내려갈 자리가 비었는지 D5 장면 depth에서 본다. 걸리면 경로를 만들지 않는다. 연습 plan은 건너뛴다
 실행: 앱(9_app.py)이 부른다. 단독 실행 없음
-읽는 파일: ../D6/base_target.json, ../D6/robot.json, ../D6/offset.json(연습은 없어도 된다), ../D7/place.json, ../D7/2_move_path.py, ../D8/gripper_io.py, ../D3/robot_view.py, ../D3/robot_model/hcr3a.npz, place_grid.json, pick_settings.json, captures/slots.json
+읽는 파일: ../D6/base_target.json, ../D6/robot.json, ../D6/offset.json(없으면 보정 없이 간다), ../D7/place.json, ../D7/2_move_path.py, ../D8/gripper_io.py, ../D3/robot_view.py, ../D3/robot_model/hcr3a.npz, place_grid.json, pick_settings.json, captures/slots.json
           실제 장비 plan은 ../D8/grasp_check.py와 그 파일이 읽는 ../D5/target.json(장면 depth·마스크), ../D6/intrinsics.json, ../D6/T_base_cam.json도 읽는다
 쓰는 파일: captures/slots.json, app_log.csv
 """
@@ -282,9 +282,7 @@ def slot_position(first: dict, grid: dict, index: int) -> dict:
 
 def _read_offset(move_path: ModuleType, d6: Path, real: bool) -> dict | None:
     path = d6 / "offset.json"
-    if not path.exists():
-        if real:  # D8 1_pick_place.py와 같다. 보정이 빠진 채 집지 않게 멈춘다
-            raise SystemExit("../D6/offset.json이 없습니다. D6 실습 4의 5회 측정과 python 5_make_offset.py로 만든 뒤 다시 실행하세요. 보정 없이 가려면 앱을 python 9_app.py real nooffset으로 다시 여세요.")
+    if not path.exists():  # D8 1_pick_place.py와 같다. 보정 없이(dx 0, dy 0) 간다. 준비 점검 M7이 경고로 알린다
         return None
     offset = move_path.read_json(path, "D6에서 오프셋을 다시 만드세요.")
     if real and offset.get("practice") is not False:

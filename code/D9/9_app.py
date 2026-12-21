@@ -2,7 +2,7 @@
 
 실행: python 9_app.py            연습 모드 (연습 장면·연습 로봇·연습 그리퍼. 아무것도 움직이지 않는다)
       python 9_app.py real       실제 장비 모드 (카메라, HCR-3A, 그리퍼. 조가 스스로 실행한다)
-      python 9_app.py real nooffset   D6 보정(offset.json)을 빼고 간다. offset.json이 없을 때 실제 장비를 보정 없이 움직이는 방법이다. 준비 점검 M7이 경고로 알린다
+      python 9_app.py real nooffset   D6 보정(offset.json)이 있어도 빼고 간다. offset.json이 없으면 nooffset 없이도 보정 없이 가고, 준비 점검 M7이 경고로 알린다
       --port 8765                다른 포트로 연다
       --no-browser               브라우저를 자동으로 열지 않는다
 - 이 컴퓨터(127.0.0.1)에서만 열린다. 화면은 app/ 폴더, API는 /api/ 아래다

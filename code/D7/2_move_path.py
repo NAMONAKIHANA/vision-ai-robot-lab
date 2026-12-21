@@ -106,13 +106,12 @@ def check_offset(offset: dict) -> None:
 
 
 def load_offset(real: bool, skip: bool) -> dict | None:
-    """D6 offset.json을 읽는다. skip(nooffset)이면 None. 파일이 없으면 연습은 보정 없이 가고, real은 멈춘다."""
+    """D6 offset.json을 읽는다. skip(nooffset)이면 None. 파일이 없으면 경고를 내고 보정 없이(dx 0, dy 0) 간다."""
     if skip:
         return None
     if not OFFSET_PATH.exists():
-        if real:
-            raise SystemExit(f"{OFFSET_PATH.as_posix()}이 없습니다. D6에서 python 5_make_offset.py를 실행하거나, 보정 없이 가려면 nooffset을 붙이세요.")
-        print(f"{OFFSET_PATH.as_posix()}이 없어 보정 없이 갑니다. 연습 파일은 python 0_make_sample.py가 만듭니다.")
+        hint = "보정하려면 D6에서 5회 측정 뒤 python 5_make_offset.py를 실행하세요." if real else "연습 파일은 python 0_make_sample.py가 만듭니다."
+        print(f"경고: {OFFSET_PATH.as_posix()}이 없어 보정 없이(dx 0, dy 0) 갑니다. {hint}")
         return None
     offset = read_json(OFFSET_PATH, "D6에서 python 5_make_offset.py를 실행하세요.")
     check_offset(offset)

@@ -973,7 +973,7 @@ SAFE_Z_MM   물건 위 여유   2~6번 합계   판정
 | 시뮬레이션: 화면 속 로봇이 「…」 구간을 끝까지 곧게 가지 못합니다 | 화면 속 로봇의 팔이 그 자리에 닿지 않거나 관절이 갑자기 크게 돈다. 실제 로봇도 멈출 수 있으니 Enter를 누르지 말고 강사를 부른다 |
 | 시뮬레이션 창이 멈추거나 「응답 없음」이 된다 | 터미널에서 Ctrl+C로 끝내고 강사를 부른다. 강사가 `path_sim.py` 맨 위 `SIM_WINDOW`를 `False`로 바꾸면 창 없이 실행한다 |
 | 보정 크기 … 한도 … 보다 큽니다 | `../D6/offset.json`의 `dx_mm`, `dy_mm` 단위가 mm인지 본다. D6에서 다시 `5_make_offset.py`를 실행한다 |
-| ../D6/offset.json이 없습니다 | D6 실습 5의 `5_make_offset.py`로 만든다. 보정 없이 가려면 `nooffset`을 붙인다(`python 2_move_path.py real nooffset`. 붙이지 않으면 실제 장비 `real`은 이 파일이 있어야 시작한다) |
+| 경고: ../D6/offset.json이 없어 보정 없이(dx 0, dy 0) 갑니다 | 멈추지 않고 보정 없이 간다. D6에서 잰 평균 오차만큼 어긋난다. 보정하려면 D6 실습 5의 `5_make_offset.py`로 만든다. 파일이 있어도 보정을 빼려면 `nooffset`을 붙인다(`python 2_move_path.py real nooffset`) |
 | 실행을 시작한 뒤 ../D6/base_target.json이나 ../D6/offset.json이 바뀌었습니다 / 실행을 시작한 뒤 파일이 없어졌거나 바뀌었습니다 | 실제 장비 실행은 Enter를 받은 뒤 두 파일을 한 번 더 읽는다. 로봇 연결이나 Enter를 기다리는 사이에 D6 `1_save_home.py real`이나 `2_to_base.py`를 실행했으면 여기서 멈춘다. 로봇은 움직이지 않았다. D5 촬영부터 다시 실행한다 |
 | ../D6/offset.json이 연습 파일입니다 | `../D6/offset.json`의 `practice`가 true다. D6 `5_make_offset.py`를 실제 장비 5회로 다시 실행해 만든다 |
 | 실습 4의 5회 이동(move_log.csv, 지금 0회)과 … 먼저 필요합니다 (D6 `5_make_offset.py`) | `1_save_home.py real`이 옛 이동 기록을 `move_log_old_날짜_시각.csv`로 옮겼다. 옛 `T_base_cam.json`으로 한 5회는 쓰지 않는다. D6 실습 4의 5회 이동을 다시 하고 `ERROR_DX_MM`, `ERROR_DY_MM`을 새로 잰 값으로 바꾼 뒤 `5_make_offset.py`를 실행한다 |

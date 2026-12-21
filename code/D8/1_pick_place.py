@@ -4,7 +4,7 @@
 실행: python 1_pick_place.py         연습 로봇과 연습 그리퍼 (화면 출력만. 아무것도 움직이지 않는다)
       python 1_pick_place.py real    실제 로봇 HCR-3A와 DO (조가 스스로 실행한다. 비상정지 버튼 옆에 한 사람. 필요하면 강사를 부른다)
       python 1_pick_place.py sim     연습 로봇으로 움직이기 전 시뮬레이션 창(../D7/path_sim.py)을 본다. real은 sim을 붙이지 않아도 Enter 전에 창이 뜬다
-      python 1_pick_place.py nooffset   D6 보정(offset.json)을 빼고 간다. real과 함께 쓸 수 있다(real nooffset). offset.json이 없을 때 실제 장비를 보정 없이 움직이는 방법이다
+      python 1_pick_place.py nooffset   D6 보정(offset.json)이 있어도 빼고 간다. real과 함께 쓸 수 있다(real nooffset). offset.json이 없으면 nooffset 없이도 경고를 내고 보정 없이 간다
 - 경로, 검사, 조 설정 4개(SAFE_Z_MM, DOWN_MM, TRAVEL_MM_S, NEAR_MM_S)는 D7 2_move_path.py를 그대로 쓴다
 - 사진은 로봇이 홈 포즈에 있을 때 찍으므로(카메라가 손목에 달려 있다) 홈 포즈에서 출발하고 6번 뒤 홈 포즈로 돌아온다(D7과 같다). 로봇이 홈이 아니면 홈으로 돌려놓고 멈춘다
 - 실제 장비(real)는 Enter를 받기 전에 화면 속 로봇과 그리퍼가 경로를 구간마다 보여 준다. Space나 →로 다음 구간, 창을 닫으면 Enter를 묻는다. 구간 이름에 DO를 바꾸는 자리가 적혀 있다. 턱이 여닫는 움직임은 그리지 않는다
@@ -130,11 +130,10 @@ def wait_settled(gripper: gripper_io.Gripper) -> bool:
 
 
 def read_offset(real: bool) -> dict | None:
-    """D6가 잰 평균 오차 offset.json. 없으면 연습은 None(보정하지 않는다), 실제 장비는 멈춘다. 실제 장비 실행에 연습 offset은 쓰지 않는다."""
-    if not OFFSET_PATH.exists():
-        if real:  # D6 1_save_home.py real이 T_base_cam.json을 새로 저장하면 옛 offset.json을 지운다. 보정이 빠진 채 집지 않게 멈춘다
-            raise SystemExit("../D6/offset.json이 없습니다. D6 실습 4의 5회 측정과 python 5_make_offset.py로 만든 뒤 다시 실행하세요. 보정 없이 가려면 nooffset을 붙이세요.")
-        print("오프셋: ../D6/offset.json이 없어 보정하지 않는다")
+    """D6가 잰 평균 오차 offset.json. 없으면 None(경고를 내고 보정 없이 간다). 실제 장비 실행에 연습 offset은 쓰지 않는다."""
+    if not OFFSET_PATH.exists():  # D6 1_save_home.py real이 T_base_cam.json을 새로 저장하면 옛 offset.json을 지운다
+        hint = " 보정하려면 D6에서 5회 측정 뒤 python 5_make_offset.py를 실행하세요." if real else ""
+        print(f"경고: ../D6/offset.json이 없어 보정 없이(dx 0, dy 0) 갑니다.{hint}")
         return None
     offset = move_path.read_json(OFFSET_PATH, "D6에서 오프셋을 다시 만드세요.")
     if real and offset.get("practice") is not False:

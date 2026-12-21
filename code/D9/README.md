@@ -85,7 +85,7 @@ D5\~D8 결과를 한 화면에서 점검하고, 물체를 하나씩 찍고 → �
 cd code/D9
 python 9_app.py          # 연습 모드: 연습 장면·연습 로봇. 아무것도 움직이지 않는다
 python 9_app.py real     # 실제 장비 모드: 카메라·HCR-3A·그리퍼. 오늘은 이 모드만 쓴다
-python 9_app.py real nooffset   # D6 offset.json을 쓰지 않고 보정 없이 간다. offset.json이 없을 때만 쓴다
+python 9_app.py real nooffset   # D6 offset.json이 있어도 쓰지 않고 보정 없이 간다
 ```
 
 - 브라우저가 `http://127.0.0.1:8765/`로 열린다. 안 열리면 터미널에 찍힌 주소를 브라우저 주소창에 붙여 넣는다.
@@ -123,7 +123,7 @@ python 9_app.py real nooffset   # D6 offset.json을 쓰지 않고 보정 없이 
 | M4 | D6 `intrinsics.json`, `2_to_base.py` 빈칸 | D6 실습 1 `1_save_intrinsics.py`, 실습 2 빈칸 |
 | M5 | D6 `T_base_cam.json` (손목 카메라의 eye-in-hand: D6 `1_save_home.py real`이 만든 파일). 손-눈 보정 결과 D6 `eye_in_hand.json`도 있어야 한다(없으면 실제 장비 모드는 실패, 연습은 경고) | 아래 「처음 한 번」 1\~4 (D7 덱 84\~86쪽, D7 README 「오늘 먼저」 1\~3번) |
 | M6 | D6 `robot.json` | 강사에게 `robot.json`을 받는다 |
-| M7 | D6 `offset.json` (없으면 실제 장비 모드는 실패, 연습은 경고) | D6 실습 4의 5회 측정 뒤 실습 5 `5_make_offset.py`. 보정 없이 가려면 앱을 `python 9_app.py real nooffset`으로 다시 연다(M7이 경고로 바뀐다) |
+| M7 | D6 `offset.json` (없으면 경고. 보정 없이 dx 0, dy 0으로 움직인다) | D6 실습 4의 5회 측정 뒤 실습 5 `5_make_offset.py`. 파일이 있어도 보정을 빼려면 앱을 `python 9_app.py real nooffset`으로 다시 연다 |
 | M8 | D7 `place.json` | D7 실습 1 `1_save_place.py` |
 | M9 | D8 `gripper_io.py`의 `GRIPPER_DOS`, `GRIP_WAIT_S` | D8 실습 3: 그리퍼 입력 1\~4에 물린 DO 번호 네 개를 넣는다(교실 배선은 `(0, 1, 2, 3)`). 실제 장비 모드는 `GRIP_WAIT_S`가 `JEGK_MOVE_S`(1.3 s)보다 짧으면 실패 |
 | M10 | 촬영 대기 자세 (`robot.json`의 `home_joints_deg`, `home_tool_pose`) | 아래 「처음 한 번」 2 |
@@ -136,8 +136,8 @@ python 9_app.py real nooffset   # D6 offset.json을 쓰지 않고 보정 없이 
 
 1. 카메라 보정: `code/D6`에서 `python 0_handeye.py real`(D6 README 「손-눈 보정 다시 하기」).
 2. 촬영 대기 자세: D6 홈 포즈를 그대로 쓴다. 앱에서 따로 저장하지 않는다. 1번을 다시 한 조는 보정에 합격한 뒤에 홈 포즈를 잡고, 6번 축 각도를 보정 때 찍은 범위 안에 둔다(범위 밖이면 3번이 멈춘다). `T_base_cam.json`은 그 홈 포즈로 계산한 값이라, 홈 포즈를 바꾸려면 D6 README의 「홈 포즈를 바꾸거나 카메라를 건드리면 다시 해야 하는 것」 표를 따른다(`python 1_save_home.py real`, D5 바닥 depth부터 다시).
-3. `T_base_cam.json`: `code/D6`에서 `python 1_save_home.py real`. 이 명령은 옛 `base_target.json`과 `offset.json`을 지우므로, 다시 실행한 조는 D7 README 「오늘 먼저」 5번(검산, 5회 측정, `5_make_offset.py`)을 다시 해야 M7이 통과한다.
-4. 준비 점검: M5가 `eye_in_hand`로 통과하고 M7이 통과하는지 본다.
+3. `T_base_cam.json`: `code/D6`에서 `python 1_save_home.py real`. 이 명령은 옛 `base_target.json`과 `offset.json`을 지우므로, 다시 실행한 조는 D7 README 「오늘 먼저」 5번(검산, 5회 측정, `5_make_offset.py`)을 다시 한다. 하지 않으면 M7이 경고로 남고 보정 없이 움직인다.
+4. 준비 점검: M5가 `eye_in_hand`로 통과하고 M7이 경고 없이 통과하는지 본다.
 5. 그리퍼 길이: 펜던트의 TCP는 0(플랜지)으로 둔다. 플랜지 면에서 다 닫은 손가락 끝까지 자로 재어 `D6/robot.json`의 `tool_offset_mm`에 적는다. 아직 재지 못했으면 JEGK-4276 높이 177 mm(JRT 도면)와 치구 최대 길이 60 mm를 더한 237을 쓴다 [확인 필요: 실측, 어댑터 판 두께]. 앱은 경로(손가락 끝)에서 이 길이를 빼 플랜지 자세를 로봇에 보내고, 최저 허용 높이와 작업 범위는 손가락 끝으로 검사한다. 이 값이 0이면 그리퍼 본체가 작업대에 부딪히므로 M12가 실패한다. 집는 깊이는 `D9/pick_settings.json`의 `GRIP_DEPTH_MM`(물체 윗면 아래로 손가락 끝이 내려가는 mm)에 적는다. 있으면 2번(집는 높이)과 5번(놓는 높이)이 「윗면 + `DOWN_MM`」 대신 「윗면 − `GRIP_DEPTH_MM`」이 된다. 물체 높이(`base_target.json`의 `height_mm`) − 5 mm보다 깊으면 경로를 만들지 않는다. 시작값은 D8과 같은 기준으로, 가장 낮은 물체 높이의 절반(예: 높이 31 mm면 15)으로 잡고 D8 `gripper_io.py`의 `JAW_LENGTH_MM`보다 5 mm 이상 작게 둔다(D8 README 「집는 깊이」). 첫 회는 물체를 놓고 「촬영하고 경로 만들기」까지만 한 뒤 「동작」을 누르지 않고 경유점 표의 2번 Z를 본다(물체가 없으면 검출에서 멈춰 경로가 나오지 않는다) [측정 제안]. `robot.json`의 `z_min_mm`과 `workspace_mm.z` 하한도 손가락 끝 기준이다. 그리퍼 없이 정한 값(예: 38 mm)으로는 윗면 아래로 내려가지 못하므로 작업대 Z + 5 mm 이하로 낮춘다. 실제 장비 모드 M12는 둘 중 높은 값이 `base_target.json`의 `table_z_mm` + 5 mm보다 높으면 실패하고 넣을 값을 알려 준다. 그리퍼만큼 플랜지가 높아지므로 경로를 만들 때 경유점마다 D3 HCR-3A 모델 역기구학으로 팔이 닿는지 보고, 하나라도 닿지 않으면 경로를 만들지 않는다(「도달 검사: 경유점 n … 닿지 않습니다」). 그러면 `pick_settings.json`에 `SAFE_Z_MM`(옮길 때 손가락 끝 높이, D7 기본 200)을 낮춰 적거나 놓을 곳을 로봇 가까이 옮긴다. 모델 계산으로 237 mm 그리퍼일 때 연습 놓을 곳 (400, ±200)은 손가락 끝 Z 120까지 닿고, 옛 연습 놓을 곳 (500, ±250)은 Z 25\~30 mm까지만 닿는다 [모델 기준, 실물 확인 필요]. 그리퍼가 도는 각도(첫 턱이 도구 X축에서 돌아간 각도)는 D8 「0. 준비」 6번에서 D7 `2_move_path.py`의 `JAW_OFFSET_FROM_TOOL_X_DEG`에 넣은 값을 그대로 쓴다. `pick_settings.json`에 같은 이름을 적으면 그 값이 앞선다. 「디지털 트윈」 탭에서 화면 속 세 턱의 방향이 실물과 같은지 본다.
 6. 놓을 곳 격자: 「놓을 곳」 탭을 연다. D7 `place.json`의 놓을 곳이 첫 칸이다. 클래스마다 칸 수와 간격을 넣고, 그림에서 모든 칸이 점선 사각형(작업 범위) 안인지 본 뒤 「격자 저장」을 누른다. 범위 밖 칸이 하나라도 있으면 저장하지 않는다. 실제 장비 모드에서 저장해야 M11이 통과한다.
 

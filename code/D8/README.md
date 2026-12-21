@@ -18,7 +18,7 @@ D9 실제 장비 시연은 앱 `python 9_app.py real`로 한다. D9에는 연습
 | 홈 포즈 | 사진을 찍는 자세. 카메라가 작업대를 수직으로 내려다본다 |
 | `python 2_run_all.py real`을 시작할 때 | 로봇이 홈 포즈에 있는지 먼저 본다. 아니면 1단계 사진이 다른 카메라 위치에서 찍혀 물체 좌표가 틀린다 |
 | 「로봇이 홈 포즈가 아니었습니다」로 멈췄을 때 | 그 사진은 다른 카메라 위치에서 찍힌 것이다. `2_run_all.py real`을 처음부터 다시 실행한다 |
-| 홈 포즈를 다시 저장했을 때 | `T_base_cam.json`도 새로 만들어진다. `2_run_all.py real`을 처음부터 다시 실행한다. 옛 `base_target.json`과 `offset.json`은 `1_save_home.py real`이 지운다. `offset.json`이 없으면 실제 장비 실행은 4단계 모션에서 「../D6/offset.json이 없습니다」로 멈추므로, D7 README 「오늘 먼저」 5번(검산, 5회 측정, `5_make_offset.py`)을 먼저 다시 한다. 보정 없이 가려면 `python 2_run_all.py real nooffset`으로 실행한다 |
+| 홈 포즈를 다시 저장했을 때 | `T_base_cam.json`도 새로 만들어진다. `2_run_all.py real`을 처음부터 다시 실행한다. 옛 `base_target.json`과 `offset.json`은 `1_save_home.py real`이 지운다. `offset.json`이 없으면 실제 장비 실행은 4단계 모션에서 「경고: ../D6/offset.json이 없어 보정 없이(dx 0, dy 0) 갑니다」를 내고 보정 없이 간다. D6에서 잰 평균 오차만큼 어긋나므로, D7 README 「오늘 먼저」 5번(검산, 5회 측정, `5_make_offset.py`)을 먼저 다시 한다 |
 
 - 카메라 보정(카메라에서 플랜지로)은 카메라를 다시 단 뒤 조가 `../D6/0_handeye.py`로 하고 그 결과가 `eye_in_hand.json`이다.
 - D9 점검(M5)은 `setup`이 `eye_in_hand`인 `T_base_cam.json`을 통과시킨다. 실제 장비 모드에서는 `eye_in_hand.json`도 `code/D6`에 있어야 한다.
@@ -130,7 +130,7 @@ D9 실제 장비 시연은 앱 `python 9_app.py real`로 한다. D9에는 연습
 
    넣는 곳이 없는 것: 그리퍼가 옆으로 치우친 양과 기울기. 프로그램은 세 턱의 한가운데가 6번 축의 축 위에 있고 그리퍼가 플랜지 면에 곧게 달렸다고 본다. 눈으로 보아 치우쳤으면 강사에게 알린다.
 
-7. D6에서 만든 `../D6/offset.json`(물체 X, Y에 더할 보정 mm)과 D2\~D7의 `captures/mm_error.json`이 있는지 본다. `offset.json`이 없으면 `1_pick_place.py`의 연습 실행은 보정 없이 가고 `real` 실행은 멈춘다(보정 없이 가려면 `real nooffset`). `mm_error.json`이 없는 날이 있으면 강사에게 알린다. `5_error_chain.py`는 `mm_error.json`이 두 날 이상 있어야 표를 만든다. D7 `2_move_path.py`에 `apply_offset`, `choose_place`가 있어야 한다.
+7. D6에서 만든 `../D6/offset.json`(물체 X, Y에 더할 보정 mm)과 D2\~D7의 `captures/mm_error.json`이 있는지 본다. `offset.json`이 없으면 `1_pick_place.py`는 연습이든 `real`이든 경고를 내고 보정 없이 간다(파일이 있어도 보정을 빼려면 `nooffset`). `mm_error.json`이 없는 날이 있으면 강사에게 알린다. `5_error_chain.py`는 `mm_error.json`이 두 날 이상 있어야 표를 만든다. D7 `2_move_path.py`에 `apply_offset`, `choose_place`가 있어야 한다.
 
 ### 그리퍼 JEGK와 DO 신호
 
@@ -439,7 +439,7 @@ D9 실제 장비 시연은 앱 `python 9_app.py real`로 한다. D9에는 연습
 기록: 2번 Z … mm, DO가 켜져 있을 예상 … s
 ```
 
-`오프셋 적용:` 줄은 `../D6/offset.json`이 있을 때만 나온다. 없으면 연습 실행은 「오프셋: ../D6/offset.json이 없어 보정하지 않는다」가 나오고, 실제 장비 실행은 「../D6/offset.json이 없습니다」로 멈춘다. `집는 깊이` 줄은 `GRIP_DEPTH_MM`이 비어 있으면 「집는 깊이 없음: … 물체를 집지 않습니다.」로 바뀐다. 브리지 스크립트가 이미 돌고 있으면 브리지 두 줄이 바로 연달아 나온다.
+`오프셋 적용:` 줄은 `../D6/offset.json`이 있을 때만 나온다. 없으면 「경고: ../D6/offset.json이 없어 보정 없이(dx 0, dy 0) 갑니다.」가 나오고 보정 전 값 그대로 간다. `집는 깊이` 줄은 `GRIP_DEPTH_MM`이 비어 있으면 「집는 깊이 없음: … 물체를 집지 않습니다.」로 바뀐다. 브리지 스크립트가 이미 돌고 있으면 브리지 두 줄이 바로 연달아 나온다.
 
 ### 저장되는 파일
 
@@ -515,7 +515,7 @@ D6에서 만든 `../D6/offset.json`(물체 X, Y에 더할 보정 mm)이 있으�
 
 같은 값이 `captures/pick_place_log.csv`의 `raw_x_mm`(보정 전), `object_x_mm`(보정 후), `offset_dx_mm`에 있다. 보정 후 − 보정 전이 `offset_dx_mm`와 같아야 한다(우리 조 값).
 
-> 참고: `offset.json`이 없으면 연습 실행은 「오프셋: ../D6/offset.json이 없어 보정하지 않는다」가 나오고 보정 전 값 그대로 간다. 실제 장비 실행은 멈춘다. `place.json`에 `by_class`가 있으면 「놓을 곳」 줄이 「상자 자리 (place.json by_class)」처럼 클래스 자리로 나온다. `by_class`가 없으면 「단일 자리 (place.json)」다.
+> 참고: `offset.json`이 없으면 「경고: ../D6/offset.json이 없어 보정 없이(dx 0, dy 0) 갑니다.」가 나오고 보정 전 값 그대로 간다. 실제 장비 실행도 멈추지 않는다. 이 줄이 보이면 D6에서 잰 평균 오차만큼 어긋난 채 간다. `place.json`에 `by_class`가 있으면 「놓을 곳」 줄이 「상자 자리 (place.json by_class)」처럼 클래스 자리로 나온다. `by_class`가 없으면 「단일 자리 (place.json)」다.
 
 > 교훈: 오프셋은 정답 위치를 바꾸지 않고 로봇이 가야 할 값만 바꾼다. 보정 전 값이 로그에 남아 있어야 보정이 맞는지 나중에 다시 계산할 수 있다.
 
@@ -1099,7 +1099,7 @@ python 5b_throughput.py real     # 실제 장비 줄
 | 홈 포즈로 돌아오는 중에 … 멈췄습니다 | DO는 이미 꺼져 있다. 강사가 펜던트로 끝단을 올린 뒤 다시 실행한다(홈 포즈로 돌려놓는 일은 `require_home`이 한다) |
 | 경고: place.json by_class에 '…'이 없어 단일 자리를 쓴다 | 클래스 이름이 `by_class`에 없다. 판처럼 일부러 비운 클래스면 정상이고, 상자나 원통이면 `python 3_sort_spots.py`를 다시 실행하거나 `place.json`의 이름 철자를 본다 |
 | 오프셋: ../D6/offset.json이 없어 보정하지 않는다 | 연습 실행에서 나온다. D6에서 오프셋을 만들지 않았다. 만들기 전이면 정상이고, 만들었다면 `../D6/offset.json`이 있는지 본다 |
-| ../D6/offset.json이 없습니다 | 실제 장비 실행은 보정값 없이 움직이지 않는다. D6 실습 4의 5회 측정과 `python 5_make_offset.py`로 만든다. D6 `1_save_home.py real`을 다시 실행했으면 그때 지운 것이다. D7 README 「오늘 먼저」 5번(검산, 5회 측정, `5_make_offset.py`)을 다시 한다. 보정 없이 가려면 `nooffset`을 붙인다(`python 1_pick_place.py real nooffset`, `python 2_run_all.py real nooffset`). 그러면 「오프셋: nooffset으로 실행해 보정하지 않는다」가 나오고 `base_target.json` 자리 그대로 간다 |
+| 경고: ../D6/offset.json이 없어 보정 없이(dx 0, dy 0) 갑니다 | 멈추지 않고 보정 없이 간다. D6에서 잰 평균 오차만큼 어긋난다. 보정하려면 D6 실습 4의 5회 측정과 `python 5_make_offset.py`로 만든다. D6 `1_save_home.py real`을 다시 실행했으면 그때 지운 것이다. D7 README 「오늘 먼저」 5번(검산, 5회 측정, `5_make_offset.py`)을 다시 한다. 파일이 있어도 보정을 빼려면 `nooffset`을 붙인다(`python 1_pick_place.py real nooffset`, `python 2_run_all.py real nooffset`). 그러면 「오프셋: nooffset으로 실행해 보정하지 않는다」가 나오고 `base_target.json` 자리 그대로 간다 |
 | 실행을 시작한 뒤 ../D6/base_target.json이나 ../D6/offset.json이 바뀌었습니다 / 실행을 시작한 뒤 파일이 없어졌거나 바뀌었습니다 | 실제 장비 실행은 Enter를 받은 뒤 두 파일을 한 번 더 읽는다. 로봇 연결이나 Enter를 기다리는 사이에 다른 터미널에서 D6 `1_save_home.py real`이나 `2_to_base.py`를 실행했으면 여기서 멈춘다. 로봇은 움직이지 않았고 DO도 바뀌지 않았다. D5 촬영부터 다시 실행한다 |
 | ../D6/offset.json이 연습 값입니다 (`real` 실행) | 실제 로봇으로 D6에서 잰 `offset.json`으로 바꾼다. 연습 값으로 실제 로봇을 움직이지 않는다 |
 | 두 자리 사이가 … mm입니다 / 원통 자리 Y가 작업 범위 밖입니다 (`3_sort_spots.py`) | 파일을 바꾸지 않았다. `GAP_MM`을 바꾸지 말고 단일 자리 `place.json`이 맞는지 먼저 본다. 두 번째 자리가 작업대에서 비어 있는지 조가 눈으로 본다 |
