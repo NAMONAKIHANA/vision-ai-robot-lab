@@ -91,6 +91,9 @@
         <p class="lead">로봇 베이스 좌표(mm)로 그린 작업 장면입니다. 「촬영」하면 새 물체와 경로로 다시 그립니다.</p>
         <div class="btn-row">
           <button type="button" id="twin-play" class="btn">경로 재생</button>
+          <button type="button" id="twin-all" class="btn">전체 보기</button>
+          <button type="button" id="twin-pick" class="btn" disabled>집는 자리 보기</button>
+          <button type="button" id="twin-place" class="btn" disabled>놓는 자리 보기</button>
           <button type="button" id="twin-reload" class="btn btn-quiet">다시 그리기</button>
           <button type="button" id="twin-robot" class="btn btn-quiet">로봇 자세 읽기 (움직이지 않음)</button>
         </div>
@@ -99,10 +102,11 @@
           <figure id="twin-photo" class="twin-photo" hidden><img alt="카메라가 찍은 사진. 목표 물체는 주황 테두리입니다."><figcaption>카메라가 찍은 사진</figcaption></figure>
         </div>
         <p class="hint">끌면 돌리고, 오른쪽 버튼으로 옮깁니다. 그림을 한 번 누르면 휠로 확대됩니다. 경로 재생은 화면 속 로봇만 움직입니다.</p>
+        <p class="hint">집는 자리와 놓는 자리: 옅은 판은 벌린 턱이 내려가는 곳, 진한 판은 턱이 닫혀 물체에 닿는 곳입니다. 빨간 턱은 문제가 있는 턱이고 아래 알림에 이유가 나옵니다.</p>
         <div id="twin-notice" class="notice" role="status" hidden></div>
         <details class="twin-more">
           <summary>그림 읽는 법과 좌표 표</summary>
-          <p class="hint">로봇은 D3의 HCR-3A 모델(비공식)이고 그리퍼 몸체는 어림 모양입니다. 경로 재생 때 턱은 2번(집는 높이)에서 화면 속 목표 상자에 닿을 때까지 닫고 5번(놓는 높이)에서 엽니다. 목표 물체는 그때부터 손가락 끝을 따라 놓을 곳까지 옮겨지고, 「다시 그리기」를 누르면 찍힌 자리로 돌아갑니다. 작업대에 펼친 사진 속 목표 물체도 함께 옮겨지고, 들어낸 자리는 둘레의 작업대 색으로 덮습니다(실제 바닥 사진이 아닙니다). 보라색 선은 카메라가 찍은 범위이고, 그 안의 사진은 촬영 대기 자세에서 찍은 것입니다. 물체는 검출 사진의 넓이와 각도로 그린 근사 상자입니다.</p>
+          <p class="hint">로봇은 D3의 HCR-3A 모델(비공식)이고 그리퍼 몸체는 어림 모양입니다. 경로 재생 때 턱은 2번(집는 높이)에서 화면 속 목표 상자에 닿을 때까지 닫고 5번(놓는 높이)에서 엽니다. 목표 물체는 그때부터 손가락 끝을 따라 놓을 곳까지 옮겨지고, 「다시 그리기」를 누르면 찍힌 자리로 돌아갑니다. 작업대에 펼친 사진 속 목표 물체도 함께 옮겨지고, 들어낸 자리는 둘레의 작업대 색으로 덮습니다(실제 바닥 사진이 아닙니다). 보라색 선은 카메라가 찍은 범위이고, 그 안의 사진은 촬영 대기 자세에서 찍은 것입니다. 목표 물체는 마스크를 감싼 사각형(bbox) 크기로, 다른 물체는 넓이로 어림한 상자로 그립니다. 검은 테두리는 D6 보정을 더한 물체 자리입니다. 세 턱이 닿는 곳은 물체가 움직이지 않는다고 보고 턱마다 따로 계산한 값입니다. 실제로는 먼저 닿은 턱이 물체를 밀 수 있습니다.</p>
           <table class="twin-legend"><caption class="hint">그림 속 위치 (베이스 좌표)</caption><tbody id="twin-legend"></tbody></table>
         </details>
       </section>

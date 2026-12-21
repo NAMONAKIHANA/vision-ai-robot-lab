@@ -184,9 +184,8 @@ def gripper_wait_s(root: Path | None = None) -> float:
 
 
 def discard() -> None:
-    """마지막 plan의 확인 번호를 버린다. 다시 plan하기 전에는 execute가 로봇을 움직이지 않는다."""
-    if _latest:
-        _latest["used"] = True
+    """마지막 plan의 경로와 확인 번호를 버린다. 다시 plan하기 전에는 execute가 로봇을 움직이지 않고, 디지털 트윈도 경로를 그리지 않는다."""
+    _latest.clear()
 
 
 def read_settings(root: Path | None = None) -> dict:

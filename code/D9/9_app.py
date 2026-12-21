@@ -31,6 +31,7 @@ from urllib.parse import urlparse
 import cv2
 import numpy as np
 
+import grasp_view
 import pick_engine
 import readiness
 
@@ -220,6 +221,7 @@ class App:
         return ", ".join(r["id"] for r in readiness.run_all(self.root, self.real, self.nooffset) if r["status"] == "fail")
 
     def prepare(self, _body: dict) -> dict:
+        pick_engine.discard()  # 새로 찍다가 멈추면 전에 만든 경로가 남아 있지 않게 먼저 버린다
         failed = self._failed_checks()
         if failed:
             raise Reply(f"준비 점검을 통과하지 못한 항목이 있습니다: {failed}. 왼쪽 점검 목록에서 고칠 날을 확인하세요.")
@@ -362,7 +364,7 @@ class App:
         """작업 범위, 로봇(촬영 대기 자세)과 그리퍼, 카메라와 찍은 사진, 물체, 경로, 놓을 곳 칸을 베이스 좌표(mm)로. 파일만 읽고 로봇에 접속하지 않는다."""
         to_base = _load(self.root / "D6" / "2_to_base.py", "to_base_twin")
         _, limits = self._robot()
-        notes, camera, objects = [], None, []
+        notes, camera, objects, box = [], None, [], None
         d5 = self.root / "D5" if self.real else self.root / "D5" / "captures" / "sample"
         target = _read_json(self.target_path or d5 / "target.json")
         try:
@@ -375,6 +377,7 @@ class App:
                 "on_wrist": (_read_json(self.root / "D6" / "T_base_cam.json") or {}).get("setup") == "eye_in_hand",  # 손목 카메라는 로봇과 함께 움직인다
             }
             objects = twin_objects(d5 / "objects.csv", k, t, (target["u"], target["v"]) if target else None)
+            box = self._target_box(objects, target, k, t)
             names = readiness._class_names(self.root) or {}  # objects.csv의 class는 번호다. torch가 없으면 번호 그대로
             for o in objects:
                 o["class"] = names.get(int(o["class"]), o["class"]) if o["class"].isdigit() else o["class"]
@@ -392,15 +395,44 @@ class App:
             gripper, why = None, f"그리퍼를 그리지 못했습니다: {e}"
         if why:
             notes.append(why)
+        grasp = self._twin_grasp(box, gripper)
+        notes += grasp_view.warnings(grasp) if grasp else []
         photo = next((name for name in ("target", "scene") if self.image_path(name).exists()), None)  # 검출 결과 사진이 없으면 찍은 사진 그대로
         return {
             "ok": True, "real": self.real, "box": [list(axis) for axis in limits.workspace_mm],
             "home": None if h is None else [h.x_mm, h.y_mm, h.z_mm, *h.rotation_deg], "home_joints": home_joints, "path_joints": path_joints,
             "camera": camera, "photo": photo, "gripper": gripper, "objects": objects, "base_target": _read_json(self.root / "D6" / "base_target.json"),
             "photo_fill": photo_fill(self.image_path(photo), self.image_path("mask")) if photo else None,
-            "path": path, "slot": pick_engine._latest.get("slot"), "grid": self.grid_status({}), "notes": notes,
+            "path": path, "grasp": grasp, "slot": pick_engine._latest.get("slot"), "grid": self.grid_status({}), "notes": notes,
             "grip_at": pick_engine.GRIP_AT, "release_at": pick_engine.RELEASE_AT,  # 경로 재생 때 집고 놓는 경유점 번호
         }
+
+    def _target_box(self, objects: list[dict], target: dict | None, k: dict, t: np.ndarray) -> dict | None:
+        """목표 물체의 bbox(베이스 좌표). 목표 상자도 이 크기로 그리게 objects에 넣는다. 마스크가 없으면 넓이로 어림한 상자다."""
+        found = next((o for o in objects if o["target"]), None)
+        if found is None or target is None:
+            return None
+        base = _read_json(self.root / "D6" / "base_target.json") or {}
+        is_round = "yaw_base_deg" in base and base["yaw_base_deg"] is None  # D6가 둥근 물체로 봤다
+        box = grasp_view.target_box(self.image_path("mask"), k, t, target.get("z_top_mm") or target["z_mm"], is_round) or {
+            "x_mm": found["x_mm"], "y_mm": found["y_mm"], "long_mm": found["size_mm"] * 1.4, "short_mm": found["size_mm"] * 0.7, "yaw_deg": found["yaw_deg"], "round": is_round,
+        }
+        found.update({key: box[key] for key in ("x_mm", "y_mm", "yaw_deg", "long_mm", "short_mm", "round")})
+        return box
+
+    def _twin_grasp(self, box: dict | None, gripper: dict | None) -> dict | None:
+        """마지막 경로의 2번과 5번에서 세 턱이 내려갈 곳과 닿을 곳. 경로나 물체, 그리퍼가 없으면 None."""
+        p = pick_engine._latest
+        if not p or box is None or gripper is None:
+            return None
+        slot, grid = p["slot"], self.grid_status({})
+        others = [
+            (c["slots"][i]["x_mm"], c["slots"][i]["y_mm"])
+            for c in grid["classes"] for i in grid["used"].get(c["name"], [])
+            if i < len(c["slots"]) and (c["name"], i) != (slot["key"], slot["index"])
+        ]
+        poses = [pose for _, pose, _ in p["path"]]
+        return grasp_view.grasp(poses[pick_engine.GRIP_AT - 1], poses[pick_engine.RELEASE_AT - 1], p["raw"], p["target"], box, gripper, others)
 
     def _twin_joints(self, limits, poses: list, notes: list[str]) -> tuple[list | None, list]:
         """화면 속 HCR-3A(D3 robot_view.py)의 관절값: 촬영 대기 자세, 경유점마다. 그릴 수 없으면 None·[]와 이유 한 줄."""
