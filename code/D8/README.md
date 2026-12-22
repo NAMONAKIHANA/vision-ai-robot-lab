@@ -235,7 +235,7 @@ JRT GUI는 위치 번호의 값을 그리퍼에 저장할 때만 쓴다. 실행 
 
 `gripper_io.py`의 `GRIP_DEPTH_MM`이 비어 있으면(`None`, 처음 값) 2번과 5번 경유점은 D7과 같이 윗면 + `DOWN_MM`(50 mm)이다. 턱이 물체 위에서 닫히므로 물체를 집지 않는다. 숫자를 넣으면 2번은 물체 가장 높은 곳 − `GRIP_DEPTH_MM`, 5번은 놓을 곳 윗면 − `GRIP_DEPTH_MM`으로 바뀌어 턱이 물체 옆으로 내려가 집는다. 기준은 다 닫은 손가락 끝이다.
 
-깊이는 물체마다 그 물체 높이의 절반으로 넣고, `JAW_LENGTH_MM`보다 5 mm 이상 작게 둔다. 물체 높이는 자로 재거나 `../D6/base_target.json`의 `height_mm`에서 읽는다. `GRIP_DEPTH_MM`에는 가장 낮은 물체의 값을 넣고, 높이가 다른 물체는 `GRIP_DEPTH_BY_CLASS`에 이름과 깊이를 적는다. D9 앱도 이 값을 그대로 쓴다. 이름은 `../D6/base_target.json`의 `name`과 글자까지 같아야 한다.
+깊이는 물체마다 그 물체 높이의 절반으로 넣고, `JAW_LENGTH_MM`보다 5 mm 이상 작게 둔다. 물체 높이는 자로 재거나 `../D6/base_target.json`의 `height_mm`에서 읽는다. `GRIP_DEPTH_MM`에는 가장 낮은 물체의 값을 넣고, 높이가 다른 물체는 `GRIP_DEPTH_BY_CLASS`에 이름과 깊이를 적는다. D9 앱도 이 값을 그대로 쓴다. 이름은 `../D6/base_target.json`의 `name`과 글자까지 같아야 한다. 덱 25쪽 표에 물체마다 높이와 깊이를 적는다.
 
 ```python
 GRIP_DEPTH_BY_CLASS = {"상자": 15.0, "원통": 23.0}   # 물체 높이 30 mm, 60 mm이고 턱 길이 28 mm일 때
