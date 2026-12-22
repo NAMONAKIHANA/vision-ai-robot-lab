@@ -466,7 +466,7 @@ def _stop_message(run: _Run, why: str) -> str:
         return f"안전 검사: {why}\n{run.where}에서 멈췄습니다. 첫 이동 전이라 DO는 바뀌지 않았습니다. {again}."
     state = "DO가 켜진 채" if run.do_on else "DO가 꺼진 채"
     # 켜진 채면 물체를 잡고 있다. 그대로 다시 실행하면 시작할 때 촬영 대기 자세에서 그리퍼를 열어 물체가 떨어진다
-    todo = "끝단을 놓을 곳이나 작업대 위 낮은 곳으로 옮기고, I/O 화면에서 켜진 닫기 DO를 모두 끈 다음 열기 DO를 켜서 그리퍼를 엽니다(닫기 DO만 끄는 것으로는 열리지 않습니다). 물체를 치우고 끝단을 SAFE_Z_MM 높이로 올린 뒤" if run.do_on else "끝단을 SAFE_Z_MM 높이로 올린 뒤"
+    todo = "끝단을 놓을 곳이나 작업대 위 낮은 곳으로 옮기고, I/O 화면에서 그리퍼 DO 네 개를 모두 끈 다음 열기 DO를 켜서 그리퍼를 엽니다(닫기 DO만 끄는 것으로는 열리지 않습니다). 물체를 치우고 끝단을 SAFE_Z_MM 높이로 올린 뒤" if run.do_on else "끝단을 SAFE_Z_MM 높이로 올린 뒤"
     return (
         f"안전 검사: {why}\n강사가 펜던트로 {todo} 처음부터 다시 실행합니다.\n"
         f"{run.where}에 {state} 멈췄습니다. 다음 동작으로 가지 않고 DO도 바꾸지 않습니다."

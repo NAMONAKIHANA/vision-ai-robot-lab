@@ -130,7 +130,8 @@ def lab3(log, real):
     check("pick_place_log.csv에 실제 장비 완주 줄 3개 이상", len(first) >= 3, "" if len(first) >= 3 else f"python 2_run_all.py real로 실제 장비 실행을 한다. 지금 {len(first)}개")
     lab3_do(first)
     for n in (1, 2, 3):
-        check(f"captures/io_screen_{n}.jpg (I/O 화면에서 DO가 켜진 사진, png도 가능)", image_exists(CAP / f"io_screen_{n}"), how="펜던트 I/O 화면에서 DO가 켜졌을 때 사진을 찍어 이 이름으로 저장한다")
+        taken = image_exists(CAP / f"grip_{n}") or image_exists(CAP / f"io_screen_{n}")  # io_screen은 12/22 오전까지 쓰던 이름이다
+        check(f"captures/grip_{n}.jpg (그리퍼가 물체를 잡은 사진, png도 가능)", taken, how="그리퍼가 물체를 잡고 올라올 때 작업 범위 밖에서 사진을 찍어 이 이름으로 저장한다")
     lab3_timing()
 
 
