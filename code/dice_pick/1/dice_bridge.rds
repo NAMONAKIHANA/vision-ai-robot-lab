@@ -1,0 +1,133 @@
+
+/* -----------------------------------------
+
+* Setting Section
+
+----------------------------------------- */
+
+/* initialize */
+var initAlready = false;
+var isAlways = false;
+function beforeStart(){
+  if(initAlready && !isAlways) return;
+  /* $(BEFORE_END) */
+initAlready = true;
+isAlways = false;
+}
+/* io setting */
+/* Coordinate setting */
+var base = {"x":0,"y":0,"z":0,"rx":0,"ry":0,"rz":0};
+var tcp = {"x":0,"y":0,"z":0,"rx":0,"ry":0,"rz":0};
+/* Coordinate variable setting */
+/* Default TCP Setting */
+setToolCenterPoint({"x":0,"y":0,"z":0.01,"rx":0,"ry":0,"rz":0});
+setPayload(1.5, {"x":0,"y":0,"z":0.01});
+
+/* -----------------------------------------
+
+* RodiX Section
+
+----------------------------------------- */
+
+/* Rodi X Variables */
+/* Byeworld-byeworldExtension */
+
+/* PluginGenerator-pluginGenExtension */
+
+
+/* -----------------------------------------
+
+* Thread Section
+
+----------------------------------------- */
+
+
+/* -----------------------------------------
+
+* Sub Program Section
+
+----------------------------------------- */
+
+
+/* -----------------------------------------
+
+* Main Program Section
+
+----------------------------------------- */
+
+var initLoop = true;
+do{
+  /* _CMD[Initialize] */
+  beforeStart();
+  /* _CMD[SCRIPT41078] */
+  $([0,1]);
+  (function SCRIPT41078(){
+    var NAME = "pc";
+    var PC_IP = "192.168.3.100";
+    var PORT = 12345;
+    var READ_MS = 100;
+    var alive = true;
+    
+    function send(data) {
+        socketSendLine(NAME, JSON.stringify(data));
+    }
+    
+    function six(p) {
+        if (p[0] == null) {
+            return [p.x, p.y, p.z, p.rx, p.ry, p.rz];
+        }
+        return [p[0], p[1], p[2], p[3], p[4], p[5]];
+    }
+    
+    function toPose(p) {
+        return {x: p.x, y: p.y, z: p.z, rx: p.rx, ry: p.ry, rz: p.rz};
+    }
+    
+    function reply(req) {
+        if (req.type == "get_state") {
+            var flange = six(getCurrentPose("flange"));
+            send({type: "state", reply_to: req.id, pose: flange, flange_pose: flange, joints: six(getCurrentJoint())});
+        } else if (req.type == "move_linear") {
+            send({type: "progress", text: "move received"});
+            var target = toPose(req.pose);
+            send({type: "progress", text: "target " + JSON.stringify(target)});
+            moveLinear("flange", target, req.speed, req.acceleration);
+            send({type: "progress", text: "moveLinear returned"});
+            send({type: "completed", reply_to: req.id});
+        } else if (req.type == "set_do") {
+            setGeneralDigitalOutput(req.pin, req.value);
+            send({type: "completed", reply_to: req.id});
+        } else if (req.type == "stop") {
+            moveStop(0.3);
+            send({type: "completed", reply_to: req.id});
+        } else {
+            send({type: "error", reply_to: req.id, message: "unknown type " + req.type});
+        }
+    }
+    
+    socketCreate(NAME, PC_IP, PORT);
+    socketAddListener(NAME, "close", function () {
+        alive = false;
+        message("disconnected from PC");
+    });
+    socketOpen(NAME);
+    socketWaitConnection(NAME, 60000);
+    message("connected to PC");
+    
+    while (alive) {
+        var line = socketReadLine(NAME, READ_MS);
+        if (line != null && line != "") {
+            reply(JSON.parse(line));
+        }
+    }
+    
+    socketDisconnect(NAME);
+    message("dice bridge finished");
+    
+  })();
+  /* $(FIN_ROOT) */
+  if(initLoop) initLoop = false;
+  increaseProgramRepeatCount();
+}while(getProgramRepeatFlag());
+sleep(100);
+

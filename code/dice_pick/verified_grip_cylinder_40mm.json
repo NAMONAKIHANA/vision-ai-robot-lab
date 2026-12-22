@@ -1,0 +1,57 @@
+{
+  "saved": "2026-12-22",
+  "object": {
+    "shape": "cylinder",
+    "diameter_mm": 40.0,
+    "height_mm": 40.02
+  },
+  "result": "held after 100 mm lift, confirmed by eye",
+  "robot": {
+    "tool_length_mm": 172.0,
+    "grip_tip_above_table_mm": 23.02,
+    "grip_below_top_mm": 17.0,
+    "lift_mm": 100.0,
+    "speed_mm_s": 20.0,
+    "position_mm": {
+      "x": 273.47,
+      "y": -345.24,
+      "table_z": -1.15
+    },
+    "grip_flange_z_mm": 193.87,
+    "rz_deg": -65.03,
+    "photo_pose": [
+      127.32047487968151,
+      -375.62037289439513,
+      388.5085781495762,
+      -172.80485782543738,
+      -0.3710394941594438,
+      -65.02682562950706
+    ]
+  },
+  "gripper": {
+    "model": "JEGK-4276",
+    "open": {
+      "do": [
+        1
+      ],
+      "jrt_position": "standby 1",
+      "set_mm": 75.85
+    },
+    "close": {
+      "do_order": [
+        2,
+        1
+      ],
+      "jrt_position": "grip 3",
+      "set_mm": 2.55,
+      "speed_percent": 80,
+      "torque_percent": 80
+    },
+    "width_while_holding_mm": 2.56,
+    "di_while_holding": [
+      0,
+      0,
+      1
+    ]
+  }
+}
