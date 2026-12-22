@@ -1,10 +1,10 @@
 """D8 실습 5 더 해 보기 — 단계별 시간으로 10분에 몇 개를 옮기는지 어림하고, 어느 단계를 먼저 줄일지 정한다.
 
 실행: python 5b_throughput.py          연습 줄 (run_log.csv의 연습 완주, 장면마다 마지막 줄)
-      python 5b_throughput.py real     실습실 완주 줄 (실습 4 시간대 줄은 뺀다. 2_run_all.py summary와 같은 규칙)
+      python 5b_throughput.py real     실제 장비 완주 줄 (2_run_all.py summary가 세는 줄과 같다)
 - 한 회 시간 = 단계 시간의 합. 한 단계를 2배 빠르게 하면 그 단계만 절반이 되고 나머지는 그대로다(t08)
 - 연습 로봇은 바로 도착해 모션+DO가 1 s대다. 연습은 그 단계를 경로 예상(1번 구간 + 경로 합계 + DO 대기 1.0 s)으로 바꾼다. 홈 복귀는 연습에서 잴 수 없어 뺀다
-- 실습실 줄의 모션+DO에는 Enter와 브리지 접속을 기다린 시간이 들어 있다. 그 시간은 사람이 줄일 수 있다
+- 실제 장비 줄의 모션+DO에는 Enter와 브리지 접속을 기다린 시간이 들어 있다. 그 시간은 사람이 줄일 수 있다
 - captures/throughput.csv에 표를 저장한다
 """
 
@@ -23,7 +23,7 @@ def pick_rows(real: bool) -> list[dict[str, str]]:
     """한 회 시간을 구할 run_log.csv 완주 줄."""
     log = run_all.read_csv(run_all.LOG_PATH)
     if real:
-        return [r for r in log if r["모드"] == "실습실" and r["결과"] == "완주" and not run_all.PRACTICE4_START <= r["시각"][11:16] < run_all.PRACTICE5_START]
+        return [r for r in log if r["모드"] == "실제 장비" and r["결과"] == "완주"]
     return list({r["장면"]: r for r in log if r["모드"] == "연습" and r["결과"] == "완주"}.values())  # 장면마다 마지막 완주 줄
 
 
@@ -46,11 +46,11 @@ def main() -> None:
     real = sys.argv[1:] == ["real"]
     rows = pick_rows(real)
     if not rows:
-        raise SystemExit(f"run_log.csv에 {'실습실' if real else '연습'} 완주 줄이 없습니다. python 2_run_all.py{' real' if real else ''}를 먼저 실행하세요.")
+        raise SystemExit(f"run_log.csv에 {'실제 장비' if real else '연습'} 완주 줄이 없습니다. python 2_run_all.py{' real' if real else ''}를 먼저 실행하세요.")
     times = stage_times(real, rows)
     total = sum(times)
-    print(f"기준: {'실습실' if real else '연습'} 완주 {len(rows)}줄의 단계별 평균")
-    print(f"지금 한 회 {total:.1f} s → 10분에 {WINDOW_S / total:.1f}개 (사람이 Enter를 누르는 시간 제외)\n")
+    print(f"기준: {'실제 장비' if real else '연습'} 완주 {len(rows)}줄의 단계별 평균")
+    print(f"지금 한 회 {total:.1f} s → 10분에 {WINDOW_S / total:.1f}개 ({'Enter를 기다린 시간 포함' if real else '연습은 Enter를 기다리지 않음'})\n")
     print(f"단계  시간 s  몫  | {SPEEDUP:g}배 빠르게: 한 회 s  10분 개수 | 0 s로 줄이면: 10분 개수")
     table = []
     for name, t in zip(STAGES, times):

@@ -1,7 +1,7 @@
 """D7 실습 4 — 자로 잰 도착 어긋남으로 오차 파일 captures/mm_error.json을 만든다. D9가 이 파일을 읽는다.
 
-실행: python 3_arrival_error.py          submit.py의 ARRIVE_DX_MM, ARRIVE_DY_MM와 captures/path_log.csv의 D6 보정 켠 실습실 5회로 만든다
-      python 3_arrival_error.py sample   연습 값으로 만든다. 결과에 practice true가 붙는다
+실행: python 3_arrival_error.py          submit.py의 ARRIVE_DX_MM, ARRIVE_DY_MM와 captures/path_log.csv의 D6 보정 켠 실제 장비 measure 5회로 만든다
+      python 3_arrival_error.py sample   코드 확인용 가상 값으로 만든다. 결과에 practice true가 붙는다. 수업에서는 쓰지 않는다
 어긋남 = 2번(집는 높이)에서 끝단 바로 아래 − 물체 중심 표시. 베이스 +X, +Y 방향이 +다.
 결과: captures/mm_error.json (5회 각각의 거리, 평균, 최대). D6의 보정 전 오차(../D6/captures/mm_error.json)와 나란히 보여 준다.
 """
@@ -21,6 +21,7 @@ from submit import (
     L3_DY_MM,
     NOOFFSET_DX_MM,
     NOOFFSET_DY_MM,
+    measured_spots,
 )
 
 PATH_LOG = Path("captures") / "path_log.csv"
@@ -48,11 +49,14 @@ def with_offset(runs: list[dict], used: bool) -> list[dict]:
 
 
 def real_trials() -> tuple[list[str], list[float], list[float], list[dict]]:
-    """보정 켠 실습실 완주 5회(실습 3의 1회 다음)의 이름, submit.py 어긋남, path_log.csv 줄."""
-    runs = with_offset(complete_runs("real"), True)[1:6]
+    """보정 켠 실제 장비 measure 완주 5회(실습 3의 1회 뒤)의 이름, submit.py 어긋남, path_log.csv 줄.
+
+    같은 자리에서 다시 돈 줄은 뒤 줄 하나로 세고, measure 없이 돈 줄은 세지 않는다(submit.py measured_spots).
+    """
+    runs = [row for _, row in measured_spots(with_offset(complete_runs("real"), True))[1:6]]
     values = ARRIVE_DX_MM + ARRIVE_DY_MM
     if len(runs) < 5 or any(v is None for v in values):
-        raise SystemExit(f"실습 4의 보정 켠 5회 완주(path_log.csv, 지금 {len(runs)}회)와 submit.py의 ARRIVE_DX_MM, ARRIVE_DY_MM 5개씩이 먼저 필요합니다. 연습은 python 3_arrival_error.py sample")
+        raise SystemExit(f"실습 4의 보정 켠 measure 5회 완주(path_log.csv에서 실습 3의 1회 뒤, 자리가 앞 회와 10 mm 이상 다른 회만 센다. 지금 {len(runs)}회)와 submit.py의 ARRIVE_DX_MM, ARRIVE_DY_MM 5개씩이 먼저 필요합니다.")
     names = [f"회{i + 1} {r['place']} (X {float(r['object_x_mm']):.0f}, Y {float(r['object_y_mm']):.0f})" for i, r in enumerate(runs)]
     return names, ARRIVE_DX_MM, ARRIVE_DY_MM, runs
 
@@ -97,7 +101,7 @@ def show_compare(summary: dict, dx: list[float], dy: list[float]) -> None:
         print("D6 오차 파일(../D6/captures/mm_error.json)이 없어 비교하지 않는다.")
         return
     d6 = json.loads(D6_ERROR_PATH.read_text(encoding="utf-8"))
-    print(f"D6 보정 전 오차: 평균 {d6.get('mean_abs_mm')} mm, 최대 {d6.get('max_abs_mm')} mm ({'연습 값' if d6.get('practice') else '실습실 값'})")
+    print(f"D6 보정 전 오차: 평균 {d6.get('mean_abs_mm')} mm, 최대 {d6.get('max_abs_mm')} mm ({'연습 값' if d6.get('practice') else '실제 장비 값'})")
     print(f"D7 보정 후 오차: 평균 {summary['mean_abs_mm']} mm, 최대 {summary['max_abs_mm']} mm")
     if d6.get("practice") is not summary["practice"]:
         print("참고: 한쪽만 연습 값이라 두 값을 견주지 못한다.")
@@ -128,7 +132,7 @@ def main() -> None:
     if sample:
         old = json.loads(MM_ERROR_PATH.read_text(encoding="utf-8")) if MM_ERROR_PATH.exists() else {}
         if old.get("practice") is False:
-            print("주의: captures/mm_error.json의 실습실 값을 연습 값으로 덮어쓴다. 실습실 결과는 sample 없이 python 3_arrival_error.py를 다시 실행해 만든다.")
+            print("주의: captures/mm_error.json의 실제 장비 값을 연습 값으로 덮어쓴다. 실제 장비 결과는 sample 없이 python 3_arrival_error.py를 다시 실행해 만든다.")
         runs = []
         names, dx, dy = [f"연습 {i}번 (X {x:.0f}, Y {y:.0f})" for i, (x, y) in enumerate(SAMPLE_XY)], SAMPLE_DX, SAMPLE_DY
     else:

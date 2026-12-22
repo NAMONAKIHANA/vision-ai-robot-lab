@@ -7,7 +7,7 @@
 
 TIMEOUT_S = 60.0  # 연습 robot.json의 timeout_s
 SPEED = 20.0  # mm/s
-legs_mm = [155.9, 155.9, 236.5, 140.0, 140.0]  # 경로 표 2~6번 구간 거리 (mm)
+legs_mm = [125.9, 125.9, 236.5, 110.0, 110.0]  # 경로 표 2~6번 구간 거리 (mm)
 legs_s = [mm / SPEED for mm in legs_mm]
 longest = max(legs_s)
 print(f"가장 긴 구간 {longest:.1f} s (4번), 제한 시간 {TIMEOUT_S:.0f} s")

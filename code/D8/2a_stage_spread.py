@@ -1,7 +1,7 @@
 """D8 실습 2 더 해 보기 — run_log.csv의 장면별 단계 시간에서 평균, 최소, 최대, 폭(최대 − 최소)을 구해 어느 단계가 가장 흔들리는지 본다.
 
 실행: python 2a_stage_spread.py          연습 완주 줄 (장면마다 마지막 줄 하나, summary와 같다)
-      python 2a_stage_spread.py real     실습실 완주 줄 (실습 4·5 시간대 줄을 빼지 않고 모두 쓴다)
+      python 2a_stage_spread.py real     실제 장비 완주 줄 모두
 - run_log.csv만 읽는다. 아무것도 실행하지 않는다
 - 시간은 0.1 s 단위로 적혀 있어 폭이 0.1~0.2 s인 값은 잰 단위와 같다. 폭을 평균으로 나눈 비율도 함께 본다
 - 5회(D9 시연)를 어림할 때 평균 × 5와 최대 × 5를 나란히 놓는다
@@ -22,7 +22,7 @@ RESOLUTION_S = 0.1  # run_log.csv가 시간을 적는 단위 (s)
 def main() -> None:
     if sys.argv[1:] not in ([], ["real"]):
         raise SystemExit("인자는 real만 쓴다. 연습은 인자 없이: python 2a_stage_spread.py")
-    mode = "실습실" if sys.argv[1:] == ["real"] else "연습"
+    mode = "실제 장비" if sys.argv[1:] == ["real"] else "연습"
     if not LOG_PATH.exists():
         raise SystemExit("run_log.csv가 없습니다. python 2_run_all.py 0 ~ 4를 먼저 실행하세요.")
     with LOG_PATH.open(encoding="utf-8-sig", newline="") as f:

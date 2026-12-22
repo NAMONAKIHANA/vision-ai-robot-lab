@@ -4,8 +4,8 @@
 """
 
 Z_TOP_MM = 400.0  # robot.json workspace_mm.z 위쪽 끝 (연습 값, mm)
-TALLEST_TOP_Z_MM = 150.0  # 작업대 위 가장 높은 물건 윗면의 Z. 연습용 예시 값이다. 우리 조는 직접 잰다
-DOWN_MM = 20.0
+TALLEST_TOP_Z_MM = 120.0  # 작업대 위 가장 높은 물건 윗면의 Z. 연습용 예시 값이다. 우리 조는 직접 잰다
+DOWN_MM = 50.0
 
 # 가장 높은 물건 윗면 Z는 조마다 다르다. 이 값은 연습용이다.
 print(f"가장 높은 물건 윗면 Z {TALLEST_TOP_Z_MM:.0f} mm, DOWN_MM {DOWN_MM:.0f} mm, Z 위쪽 끝 {Z_TOP_MM:.0f} mm")

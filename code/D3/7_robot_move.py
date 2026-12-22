@@ -2,14 +2,14 @@
 
 연습: python 7_robot_move.py sample   연습 사진(captures/sample)과 연습 로봇. 이동 명령을 화면에 출력만 한다
       python 7_robot_move.py          우리 조 사진(captures)과 연습 로봇
-확인: python 7_robot_move.py check    실습실 로봇의 상태만 읽는다. 로봇은 움직이지 않는다. 상태 포트가 닫힌 로봇은 펜던트에서 브리지 스크립트를 실행해야 읽는다
-실행: python 7_robot_move.py real     우리 조 사진과 실습실 로봇. 펜던트에서 브리지 스크립트를 실행해야 한다. 지금은 막혀 있다(아래 main의 안내)
+확인: python 7_robot_move.py check    실제 로봇의 상태만 읽는다. 로봇은 움직이지 않는다. 상태 포트가 닫힌 로봇은 펜던트에서 브리지 스크립트를 실행해야 읽는다
+실행: python 7_robot_move.py real     우리 조 사진과 실제 로봇. 펜던트에서 브리지 스크립트를 실행해야 한다. 지금은 막혀 있다(아래 main의 안내)
 - 입력은 「0 0 -50」처럼 dx dy dz를 띄어 적고 Enter다. 좌표(X, Y, Z)는 프로그램이 로봇에서 읽고 계산해 화면에 보여 준다.
 - 로봇은 간 자리에 머문다. 다음 입력은 그 자리에서 다시 잰다. home을 입력하면 처음 자리로 돌아가고, q를 입력하면 끝낸다.
 - 한 번에 가는 거리는 STEP_MAX_MM(50 mm)까지, 처음 자리에서는 RANGE_MAX_MM(100 mm)까지다. 넘는 입력은 움직이지 않고 다시 묻는다.
 - plan을 입력하면 경유점 여러 개를 먼저 받고, 검사와 시뮬레이션을 거친 뒤 y 한 번에 차례로 간다. sim dx dy dz는 화면 속 로봇만 보낸다. fk q1 … q6은 관절값(°)으로 끝단 자리를 계산만 한다.
-- 실습실 로봇(real)은 움직이기 전에 목표 자리를 보여 주고 한 번 더 묻는다. y를 입력해야 움직인다.
-- 처음 자리는 사진을 찍은 자리다. 실습실 로봇은 captures/robot_start.json에 적어 두고 다음 실행에도 쓴다. 빈 작업대를 다시 찍으면 새로 잡는다.
+- 실제 로봇(real)은 움직이기 전에 목표 자리를 보여 주고 한 번 더 묻는다. y를 입력해야 움직인다.
+- 처음 자리는 사진을 찍은 자리다. 실제 로봇은 captures/robot_start.json에 적어 두고 다음 실행에도 쓴다. 빈 작업대를 다시 찍으면 새로 잡는다.
 - 가장 최근 사진에서 가장 높은 물체를 찾아, 목표 자리에서 카메라와 물체 사이가 CLEAR_MM보다 가까우면 움직이지 않는다.
 - 이동은 ../D6/robot_io.py의 move_to()를 거친다. 비상정지, 범위, 속도, 제한 시간 검사에 걸리면 움직이지 않고 멈춘다.
 - 이동 중에 세우려면 펜던트의 비상정지를 누른다. 키보드로는 세울 수 없다.
@@ -48,22 +48,22 @@ JOINT_SPEED_DEG_S = 5.0  # 관절 이동 속도 (°/s)
 JOINT_MAX_DEG = 45.0  # 관절 이동으로 한 번에 돌릴 수 있는 관절 각도 상한
 JOG_STEP_MAX_DEG = 10.0  # jog로 관절 하나를 한 번에 돌리는 각도 상한
 DEMO_OFFSET_MM = (-390.0, 390.0, 0.0)  # demo에서 화면 속 로봇이 가는 거리. 이 거리는 화면 속 로봇만 간다
-DEMO_REAL_OFFSET_MM = (0.0, 50.0, 0.0)  # 실습실 로봇의 demo에서 처음 자리부터 가는 거리. 숫자를 입력할 때와 같은 검사를 거친다
+DEMO_REAL_OFFSET_MM = (0.0, 50.0, 0.0)  # 실제 로봇의 demo에서 처음 자리부터 가는 거리. 숫자를 입력할 때와 같은 검사를 거친다
 PLAN_MAX = 8  # plan에 넣을 수 있는 경유점 수
 SINGULAR_DEG = 15.0  # 관절 3이나 관절 5가 특이점 자세(0°, 180°)에서 이 각도 안에 들면 그 경로로 가지 않는다
 SLIP_MM = 0.1  # 로봇이 멈춘 자리가 목표 자리와 이만큼 달라도 거리 상한에 걸리지 않게 두는 여유
 JOINT_FAST_DEG_S = 20.0  # 직선 이동 중에 관절이 이보다 빨리 돌 것 같으면 이동 속도를 낮춘다. 로봇의 관절 속도 제한에 걸려 서는 것을 막는다
 SLOW_MAX_S = 12.0  # 속도를 낮춰도 한 번 이동이 이 시간을 넘으면 가지 않는다 (TIMEOUT_S보다 짧게 둔다)
-REAL_EXTRA = True  # 실습실 로봇에서도 자세 돌리기, 관절 이동(homej, demo), 방향키 이동을 쓴다. 직선 이동만 쓰려면 False로 바꾼다
+REAL_EXTRA = True  # 실제 로봇에서도 자세 돌리기, 관절 이동(homej, demo), 방향키 이동을 쓴다. 직선 이동만 쓰려면 False로 바꾼다
 SIM_WINDOW = True  # 시뮬레이션 창이 멈추거나 「응답 없음」이 되는 노트북은 False로 바꾼다. 창만 안 뜨고 검사와 출력은 그대로다. keys는 못 쓴다
 VIEW = None  # 시뮬레이션 창(robot_view.Preview). main()에서 만든다. open3d가 없으면 None인 채로 둔다
 
 ARGS = sys.argv[1:]
 PRACTICE = "sample" in ARGS  # 연습 사진
-REAL = "real" in ARGS  # 실습실 로봇을 움직인다
-CHECK = "check" in ARGS  # 실습실 로봇의 상태만 읽는다
+REAL = "real" in ARGS  # 실제 로봇을 움직인다
+CHECK = "check" in ARGS  # 실제 로봇의 상태만 읽는다
 CAP = Path("captures/sample") if PRACTICE else Path("captures")
-START_PATH = CAP / "robot_start.json"  # 실습실 로봇의 처음 자리
+START_PATH = CAP / "robot_start.json"  # 실제 로봇의 처음 자리
 
 
 def load_robot_io():
@@ -101,7 +101,7 @@ def room_mm() -> float:
 
 
 def open_real(bridge: bool):
-    """실습실 로봇에 연결한다. bridge가 False면 상태만 읽는다."""
+    """실제 로봇에 연결한다. bridge가 False면 상태만 읽는다."""
     if not ROBOT_IP:
         raise SystemExit("맨 위 ROBOT_IP에 칠판의 우리 조 로봇 IP를 넣으세요.")
     try:
@@ -145,11 +145,11 @@ def show_model(robot) -> None:
     if not rv.gap_ok(gap):
         print("모델이 이 로봇과 맞지 않습니다. 위 세 줄(관절값, 플랜지, 차이)을 강사에게 알리세요.")
         return
-    view.show_now(robot, "지금 자세: 실습실 로봇에서 읽은 관절값으로 그린 화면 속 로봇")
+    view.show_now(robot, "지금 자세: 실제 로봇에서 읽은 관절값으로 그린 화면 속 로봇")
 
 
 def show_state() -> None:
-    """실습실 로봇의 상태를 읽어 보여 준다. 로봇은 움직이지 않는다."""
+    """실제 로봇의 상태를 읽어 보여 준다. 로봇은 움직이지 않는다."""
     robot = open_real(False)
     try:
         pose = robot.tool_pose()
@@ -164,7 +164,7 @@ def show_state() -> None:
 
 
 def first_pose(robot):
-    """처음 자리(사진을 찍은 자리). 실습실 로봇은 robot_start.json에 적어 두고, 빈 작업대 사진이 그보다 새것이면 지금 자리로 새로 잡는다."""
+    """처음 자리(사진을 찍은 자리). 실제 로봇은 robot_start.json에 적어 두고, 빈 작업대 사진이 그보다 새것이면 지금 자리로 새로 잡는다."""
     now = robot.tool_pose()
     if not REAL:
         return now
@@ -209,7 +209,7 @@ def why_not_turn(first, now, target) -> str | None:
     if step == 0:
         return None
     if REAL and not REAL_EXTRA:
-        return "실습실 로봇에서는 자세를 돌리지 않습니다. 숫자 셋(dx dy dz)만 입력하세요."
+        return "실제 로봇에서는 자세를 돌리지 않습니다. 숫자 셋(dx dy dz)만 입력하세요."
     if step > TURN_STEP_MAX_DEG + TURN_MIN_DEG:
         return f"한 번에 돌리는 각도가 {step:.1f}°입니다. {TURN_STEP_MAX_DEG:g}° 이하로 줄이세요."
     away = turned(first, target)
@@ -249,7 +249,7 @@ def limits_between(now, target):
 
 
 def move(robot, target, show: bool = True) -> bool:
-    """지금 자리에서 target으로 한 번 간다. 먼저 화면 속 로봇으로 보여 주고(show), 실습실 로봇은 확인을 받는다. 취소하면 False."""
+    """지금 자리에서 target으로 한 번 간다. 먼저 화면 속 로봇으로 보여 주고(show), 실제 로봇은 확인을 받는다. 취소하면 False."""
     now = robot.tool_pose()
     if turned(now, target) > TURN_MIN_DEG and (REAL or VIEW):
         return turn_move(robot, now, target, show)
@@ -285,7 +285,7 @@ def turn_plan(robot, now, target):
 
 
 def turn_run(robot, now, target, plan) -> bool:
-    """turn_move의 이동. 실습실 로봇은 자리를 직선 이동으로 옮긴 뒤 자세를 관절 이동으로 돌린다. 자세를 돌리지 못하면 False."""
+    """turn_move의 이동. 실제 로봇은 자리를 직선 이동으로 옮긴 뒤 자세를 관절 이동으로 돌린다. 자세를 돌리지 못하면 False."""
     moved, speed, goal, _, _ = plan
     if not REAL:  # 연습 로봇은 관절 이동으로 자세를 바꾸지 못한다. 한 번에 옮긴다
         rio.move_to(robot, limits_between(now, target), target, speed)
@@ -361,7 +361,7 @@ def go_home(robot, first) -> None:
 def why_not_joint(robot, first, first_joints) -> str | None:
     """관절 이동으로 처음 자리에 돌아가면 안 되는 이유. 가도 되면 None."""
     if REAL and not REAL_EXTRA:
-        return "실습실 로봇에서는 관절 이동을 쓰지 않습니다. home을 입력하세요."
+        return "실제 로봇에서는 관절 이동을 쓰지 않습니다. home을 입력하세요."
     if first_joints is None:
         return "처음 자리의 관절값을 모릅니다. home으로 돌아간 뒤 프로그램을 다시 실행하면 그때의 관절값을 처음 자리로 적어 둡니다."
     reason = away_from(first, robot.tool_pose())
@@ -380,7 +380,7 @@ def why_not_joint(robot, first, first_joints) -> str | None:
 
 
 def joint_move(robot, goal, goal_joints, name: str) -> bool:
-    """지금 자리에서 goal_joints(°)로 관절 이동한다. 먼저 화면 속 로봇으로 보여 주고, 실습실 로봇은 확인을 받는다. 취소하면 False."""
+    """지금 자리에서 goal_joints(°)로 관절 이동한다. 먼저 화면 속 로봇으로 보여 주고, 실제 로봇은 확인을 받는다. 취소하면 False."""
     now = robot.tool_pose()
     print(f"{name}의 관절값 ({', '.join(f'{a:.1f}' for a in goal_joints)})°로 관절 이동합니다. 속도 {JOINT_SPEED_DEG_S:g} °/s")
     if VIEW:
@@ -411,7 +411,7 @@ def key_drive(robot, first, room: float) -> None:
         print("시뮬레이션 창을 쓸 수 없어 방향키 이동을 하지 않습니다.")
         return
     if REAL and not REAL_EXTRA:
-        print("실습실 로봇에서는 방향키 이동을 쓰지 않습니다. sample로 실행하면 화면 속 로봇으로 해 볼 수 있습니다.")
+        print("실제 로봇에서는 방향키 이동을 쓰지 않습니다. sample로 실행하면 화면 속 로봇으로 해 볼 수 있습니다.")
         return
     if REAL:
         print(f"방향키를 누를 때마다 다시 묻지 않고 로봇이 {KEY_STEP_MM:g} mm 갑니다. 한 명이 펜던트 비상정지에 손을 올리세요.")
@@ -448,9 +448,9 @@ def demo(robot) -> None:
 
 
 def why_not_demo(robot, first, first_joints, target, room: float) -> str | None:
-    """실습실 로봇으로 demo를 하면 안 되는 이유. 해도 되면 None."""
+    """실제 로봇으로 demo를 하면 안 되는 이유. 해도 되면 None."""
     if not REAL_EXTRA:
-        return "실습실 로봇에서는 demo로 움직이지 않습니다. sample로 실행하면 화면 속 로봇으로 볼 수 있습니다."
+        return "실제 로봇에서는 demo로 움직이지 않습니다. sample로 실행하면 화면 속 로봇으로 볼 수 있습니다."
     if first_joints is None:
         return "처음 자리의 관절값을 모릅니다. home으로 돌아간 뒤 프로그램을 다시 실행하고 demo를 입력하세요."
     now = robot.tool_pose()
@@ -460,7 +460,7 @@ def why_not_demo(robot, first, first_joints, target, room: float) -> str | None:
 
 
 def demo_real(robot, first, first_joints, room: float) -> None:
-    """실습실 로봇이 처음 자리와 목표 자리 사이를 직선 이동으로 한 번, 관절 이동으로 한 번 오간다.
+    """실제 로봇이 처음 자리와 목표 자리 사이를 직선 이동으로 한 번, 관절 이동으로 한 번 오간다.
 
     관절 이동의 목표 관절값은 직선 이동으로 목표 자리에 갔을 때 로봇에서 읽은 값이다. 계산한 값을 쓰지 않는다."""
     target = pose_at(first, *DEMO_REAL_OFFSET_MM)
@@ -470,7 +470,7 @@ def demo_real(robot, first, first_joints, room: float) -> None:
         return
     if VIEW:
         demo(robot)  # 먼저 화면 속 로봇으로 먼 목표의 두 길을 본다. 로봇은 움직이지 않는다
-    print(f"이제 실습실 로봇이 처음 자리에서 ({', '.join(f'{v:g}' for v in DEMO_REAL_OFFSET_MM)}) mm 떨어진 자리까지 네 번 움직입니다.")
+    print(f"이제 실제 로봇이 처음 자리에서 ({', '.join(f'{v:g}' for v in DEMO_REAL_OFFSET_MM)}) mm 떨어진 자리까지 네 번 움직입니다.")
     print("① 직선 이동으로 목표 자리 ② 직선 이동으로 처음 자리 ③ 관절 이동으로 목표 자리 ④ 관절 이동으로 처음 자리. 움직일 때마다 y를 묻습니다.")
     if not demo_steps(robot, first, first_joints, target):
         print("demo를 멈췄습니다. home을 입력하면 처음 자리로 돌아갑니다.")
@@ -495,7 +495,7 @@ def demo_steps(robot, first, first_joints, target) -> bool:
 
 
 def confirmed() -> bool:
-    """실습실 로봇을 움직이기 전에 한 번 더 묻는다. y만 「예」다."""
+    """실제 로봇을 움직이기 전에 한 번 더 묻는다. y만 「예」다."""
     try:
         return input("이 자리로 움직이려면 y를 입력하고 Enter. 그 밖의 입력은 취소 > ").strip().lower() == "y"
     except EOFError:
@@ -615,7 +615,7 @@ def joint_jog(robot, first, room: float, text: str) -> None:
         print(f"jog 뒤에 관절 번호(1~6)와 돌릴 각도(°)를 띄어 적으세요. 예: jog 1 5. 한 번에 {JOG_STEP_MAX_DEG:g}°까지 됩니다.")
         return
     if REAL and not REAL_EXTRA:
-        print("실습실 로봇에서는 관절 이동을 쓰지 않습니다.")
+        print("실제 로봇에서는 관절 이동을 쓰지 않습니다.")
         return
     state = VIEW.read(robot) if VIEW else None
     if state is None:
@@ -802,7 +802,7 @@ def sim_only(robot, text: str) -> None:
 
 
 def fk_start(robot, dh):
-    """fk가 쓸 (지금 관절값 또는 None, 플랜지에서 본 끝단, 창을 띄워도 되는지). 실습실 로봇은 로봇이 준 값을 읽는다."""
+    """fk가 쓸 (지금 관절값 또는 None, 플랜지에서 본 끝단, 창을 띄워도 되는지). 실제 로봇은 로봇이 준 값을 읽는다."""
     if not REAL:
         now = rv.practice_joints(dh, robot.tool_pose(), VIEW.joints if VIEW else None)
         return now, np.eye(4), now is not None
@@ -876,12 +876,12 @@ def main() -> None:
         raise SystemExit("real은 우리 조 사진으로만 실행합니다. sample을 빼고 python 7_robot_move.py real로 실행하세요.")
     if REAL:
         # room_mm()과 CLEAR_MM은 카메라가 손목에 달려 있을 때만 끝단과 물체 사이를 잰다. 고정 카메라에서는 틀린 값으로 통과하므로 막는다
-        raise SystemExit("실습실 로봇 이동을 막아 두었습니다. 카메라를 작업대 위에 고정한 뒤로는 사진으로 끝단과 물체 사이 거리를 잴 수 없습니다. 강사에게 알리세요. 연습은 python 7_robot_move.py로 합니다.")
+        raise SystemExit("실제 로봇 이동을 막아 두었습니다. 카메라를 작업대 위에 고정한 뒤로는 사진으로 끝단과 물체 사이 거리를 잴 수 없습니다. 강사에게 알리세요. 연습은 python 7_robot_move.py로 합니다.")
     room = room_mm()
     if REAL:
         robot = open_real(True)
     else:
-        print("연습 로봇으로 실행합니다. 실습실 로봇은 움직이지 않습니다.")
+        print("연습 로봇으로 실행합니다. 실제 로봇은 움직이지 않습니다.")
         robot = practice_robot()
     VIEW = open_view()
     try:

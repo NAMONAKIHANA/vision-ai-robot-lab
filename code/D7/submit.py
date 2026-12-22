@@ -6,7 +6,6 @@
 """
 
 import csv
-import itertools
 import json
 import math
 import re
@@ -25,10 +24,8 @@ ARRIVE_DY_MM = [None, None, None, None, None]
 # 2번(집는 높이)에서 끝단이 물체 바로 위였나, 5번(놓는 높이)에서 놓을 곳 바로 위였나. 예: [True, True, False, True, True]
 AT_PICK_OK = [None, None, None, None, None]
 AT_PLACE_OK = [None, None, None, None, None]
-# 실습 4 분류 2회(클래스마다 1회): 5번(놓는 높이)에서 끝단이 그 클래스 놓을 곳 바로 위였나. 회 순서대로 2개. 예: [True, False]
+# 실습 5 분류 2회(클래스마다 1회): 5번(놓는 높이)에서 끝단이 그 클래스 놓을 곳 바로 위였나. 회 순서대로 2개. 예: [True, False]
 SORT_AT_PLACE_OK = [None, None]
-# 실습 5: 연습 로봇으로 설정 3가지(기본값, SAFE_Z_MM을 낮춘 값, 거기에 DOWN_MM을 40으로 키운 값)를 돌려 본 2~6번 예상 합계(s). 2_move_path.py 출력의 「예상 합계 2~6번」 값. 예: [44.9, 34.9, 30.9]
-SPEED_PLAN_S = [None, None, None]
 # 실습 5: 줄자로 잰 물체 높이(mm). base_target.json의 z_mm(물체 윗면 Z)에서 빼서 작업대 면 Z를 구한다. 예: 45
 OBJECT_HEIGHT_MM = None
 # 실습 5: 줄자로 잰 작업대 위 가장 높은 물건의 높이(mm). 예: 120
@@ -37,7 +34,7 @@ HIGHEST_ITEM_MM = None
 D6 = Path("../D6")
 PATH_LOG = Path("captures") / "path_log.csv"
 SETTING_NAMES = ["SAFE_Z_MM", "DOWN_MM", "TRAVEL_MM_S", "NEAR_MM_S"]
-PRACTICE_SETTINGS = {"SAFE_Z_MM": 200.0, "DOWN_MM": 20.0, "TRAVEL_MM_S": 20.0, "NEAR_MM_S": 20.0}
+PRACTICE_SETTINGS = {"SAFE_Z_MM": 200.0, "DOWN_MM": 50.0, "TRAVEL_MM_S": 20.0, "NEAR_MM_S": 20.0}
 MAX_ABS_MM = 3000.0  # 로봇 팔이 닿을 수 있는 거리보다 충분히 큰 값. 이보다 크면 잘못 넣은 것으로 본다
 MOVED_MM = 10.0  # 물체 자리를 바꾼 회는 앞 회와 이만큼 떨어져 있어야 한다(t08_moved.py와 같은 값)
 missing = []
@@ -149,15 +146,15 @@ def lab1():
     print("실습 1. 놓을 곳 저장하고 경로 표 채우기")
     place = read_json(Path("place.json"))
     if place is None:
-        check("place.json (실습실 값)", False, "파일이 없거나 깨져 있다. 물체를 놓을 곳에 두고 D5, D6을 한 뒤 python 1_save_place.py를 실행한다")
+        check("place.json (실제 장비 값)", False, "파일이 없거나 깨져 있다. 물체를 놓을 곳에 두고 D5, D6을 한 뒤 python 1_save_place.py를 실행한다")
         check("place.json의 by_class에 클래스 2개", False, "먼저 place.json이 필요하다")
         return
     if not place_ok(place):
-        check("place.json (실습실 값)", False, "x_mm, y_mm, z_mm가 숫자가 아니거나 너무 크다. python 1_save_place.py를 다시 실행한다", "범위 밖")
+        check("place.json (실제 장비 값)", False, "x_mm, y_mm, z_mm가 숫자가 아니거나 너무 크다. python 1_save_place.py를 다시 실행한다", "범위 밖")
     elif place.get("practice") is not False:
-        check("place.json (실습실 값)", False, "연습 파일이라 세지 않는다(practice가 true). 실습실 장비로 D5, D6을 한 뒤 python 1_save_place.py를 실행한다")
+        check("place.json (실제 장비 값)", False, "연습 파일이라 세지 않는다(practice가 true). 실제 장비로 D5, D6을 한 뒤 python 1_save_place.py를 실행한다")
     else:
-        check("place.json (실습실 값)", True, f"공통 X {place['x_mm']:.1f}, Y {place['y_mm']:.1f}, Z {place['z_mm']:.1f} mm")
+        check("place.json (실제 장비 값)", True, f"공통 X {place['x_mm']:.1f}, Y {place['y_mm']:.1f}, Z {place['z_mm']:.1f} mm")
     by_class = place.get("by_class") if isinstance(place.get("by_class"), dict) else {}
     good = [k for k, v in by_class.items() if place_ok(v)]
     real = place.get("practice") is False
@@ -166,34 +163,28 @@ def lab1():
 
 
 def lab2():
-    print("실습 2. 빈칸 4개 채우고 연습 로봇으로 경로 확인")
+    print("실습 2. 빈칸 4개 채우고 실제 로봇으로 첫 완주")
     path = Path("2_move_path.py")
     text = path.read_text(encoding="utf-8") if path.exists() else ""
     blanks = [str(n) for n, line in enumerate(text.splitlines(), 1) if "_" * 4 in line and not line.lstrip().startswith("#")]
     detail = "" if text and not blanks else ("2_move_path.py가 없다. code/D7 폴더에서 git pull로 받는다" if not text else f"{', '.join(blanks)}번째 줄에 빈칸(____)이 남아 있다. make_path, apply_offset, choose_place 빈칸 4곳을 t03, t10, t11 줄로 채운다")
     check("2_move_path.py 빈칸 4곳을 채웠다", bool(text) and not blanks, detail)
-    practice = complete_runs("practice")
-    check_runs("path_log.csv에 연습 로봇 완주 3회 (기본 1회 + as 2회)", practice, 3, "python 2_move_path.py와 python 2_move_path.py as 상자, as 원통을 실행한다. 「완주: …」 줄이 나와야 센다")
-    faults = read_csv(Path("captures") / "fault_log.csv")
-    codes = {r.get("fault") for r in faults}
-    want = {f"F{i}" for i in range(7)}
-    passed = ", ".join(r["fault"] for r in faults if r.get("stopped") == "0" and r.get("fault") != "F0")
-    detail = f"이동 전 검사를 통과한 고장: {passed or '없음'}" if want <= codes else "python 3_fault_inject.py를 실행한다(먼저 python 3_fault_inject.py list로 통과할 번호를 먼저 정해 둔다)"
-    check("captures/fault_log.csv (F0~F6)", want <= codes, detail)
+    on = with_offset(complete_runs("real"), True)
+    check_runs("path_log.csv에 실제 장비 완주 1회 (D6 보정 켠)", on, 1, "연습 로봇(practice) 줄은 세지 않는다. python 2_move_path.py real을 실행한다. 「완주: …」 줄이 나와야 센다")
 
 
 def lab3():
-    print("실습 3. 강사와 함께 실습실 로봇으로 완주")
+    print("실습 3. 실제 로봇으로 완주")
     photos = [p for p in Path("captures").glob("place_photo.*") if p.suffix.lower() in (".jpg", ".jpeg", ".png")]
     check("captures/place_photo.jpg", bool(photos), "" if photos else "끝단이 놓을 곳 위에 멈춘 사진을 이 이름으로 captures 폴더에 둔다")
     real = complete_runs("real")
     on, off = with_offset(real, True), with_offset(real, False)
-    note = "연습 로봇(practice) 줄은 세지 않는다. 강사와 함께"
-    check_runs("path_log.csv에 실습실 완주, D6 보정 켠 1회", on, 1, f"{note} python 2_move_path.py real measure를 실행한다")
-    check_runs("path_log.csv에 실습실 완주, 보정 끈 1회 (nooffset)", off, 1, f"{note} 같은 자리에서 python 2_move_path.py real nooffset measure를 실행한다")
-    times = [number(on[0].get(f"t{i}_s")) for i in range(1, 7)] if on else []
+    note = "연습 로봇(practice) 줄은 세지 않는다."
+    check_runs("path_log.csv에 실제 장비 완주, D6 보정 켠 2회 (실습 2의 1회 + 실습 3의 1회)", on, 2, f"{note} python 2_move_path.py real measure를 실행한다")
+    check_runs("path_log.csv에 실제 장비 완주, 보정 끈 1회 (nooffset)", off, 1, f"{note} 같은 자리에서 python 2_move_path.py real nooffset measure를 실행한다")
+    times = [number(on[1].get(f"t{i}_s")) for i in range(1, 7)] if len(on) > 1 else []
     ok = len(times) == 6 and all(t is not None for t in times)
-    detail = "구간별 실제 시간(s) " + " ".join(f"{i}번 {t:.1f}" for i, t in enumerate(times, 1)) if ok else "실습실 완주 1회가 먼저 필요하다. 그 줄의 t1_s~t6_s가 구간별 시간이다"
+    detail = "구간별 실제 시간(s) " + " ".join(f"{i}번 {t:.1f}" for i, t in enumerate(times, 1)) if ok else "보정 켠 완주 2회가 먼저 필요하다. 두 번째 줄(실습 3)의 t1_s~t6_s가 구간별 시간이다"
     check("구간별 도착 시간 t1_s~t6_s (path_log.csv)", ok, detail)
     check_ruler("L3_DX_MM", L3_DX_MM, -50, 50, "보정 켠 1회에서 2번에 멈췄을 때 끝단 − 물체 중심의 X 어긋남을 자로 재어 맨 위에 넣는다")
     check_ruler("L3_DY_MM", L3_DY_MM, -50, 50, "같은 회의 Y 어긋남을 자로 재어 맨 위에 넣는다")
@@ -201,24 +192,48 @@ def lab3():
     check_ruler("NOOFFSET_DY_MM", NOOFFSET_DY_MM, -50, 50, "nooffset 1회의 Y 어긋남을 재어 맨 위에 넣는다")
 
 
-def check_spacing(runs):
-    """5회 각각이 앞 회와 MOVED_MM 이상 떨어져 있는지 본다. runs는 실습 3의 1회부터 6줄."""
-    if len(runs) < 6:
-        return False, "먼저 보정 켠 완주 6회가 필요하다"
-    spots = [(number(r.get("object_x_mm")), number(r.get("object_y_mm"))) for r in runs]
-    gaps = [math.dist(a, b) if None not in a + b else 0.0 for a, b in itertools.pairwise(spots)]
-    near = [str(i + 1) for i, g in enumerate(gaps) if g < MOVED_MM]  # gaps[0]은 실습 3의 1회와 5회 중 1회의 거리다
-    if near:
-        return False, f"{', '.join(near)}회가 앞 회와 {MOVED_MM:.0f} mm 안이다. 물체를 옮기고 D5, D6을 다시 한 뒤 돌린다"
-    return True, f"앞 회와 가장 가까운 거리 {min(gaps):.1f} mm"
+def xy(row):
+    return number(row.get("object_x_mm")), number(row.get("object_y_mm"))
+
+
+def measured_spots(runs):
+    """runs(보정 켠 실제 장비 완주 줄, 순서대로)에서 measure를 붙여 돈 줄만 골라 물체 자리마다 (그 줄의 순번, 줄) 하나씩 돌려준다.
+
+    앞 자리와 MOVED_MM 안이면 같은 회를 다시 돈 것으로 보고 뒤 줄로 바꾼다. 0번이 실습 3의 1회, 1~5번이 실습 4의 5회다.
+    measure 없이 돈 줄(실습 2, 분류, 실습 5)은 넣지 않으므로 그런 줄이 사이에 있어도 5회가 밀리지 않는다. 3_arrival_error.py도 이 함수를 쓴다.
+    """
+    spots = []
+    for index, row in enumerate(runs):
+        if row.get("measure") != "1":
+            continue
+        again = bool(spots) and None not in xy(row) + xy(spots[-1][1]) and math.dist(xy(row), xy(spots[-1][1])) < MOVED_MM
+        if again:
+            spots[-1] = (index, row)
+        else:
+            spots.append((index, row))
+    return spots
+
+
+def check_sort(rows):
+    """분류 2회를 했는지 본다. rows는 5회째 뒤의 완주 줄이다(5회가 모자라면 빈 목록).
+
+    클래스 놓을 곳으로 간 줄 중 놓을 곳 이름이 서로 다른 것이 2개 있으면 통과다. 같은 클래스로 두 번 돈 뒤 다른 클래스로 다시 돌아도 센다.
+    """
+    places = [r.get("place") for r in rows if r.get("place") != "공통"]
+    kinds = list(dict.fromkeys(places))  # 처음 나온 순서로 겹치지 않게
+    if len(places) < 2:
+        return False, f"지금 분류 {len(places)}회, 필요 2회. 5회를 끝낸 뒤 물체 종류가 다른 2회를 measure 없이 python 2_move_path.py real로 실행한다"
+    if len(kinds) < 2:
+        return False, f"분류 {len(places)}회의 path_log.csv place 칸이 모두 {kinds[0]}이다. 클래스 이름 두 개가 서로 달라야 한다. D5 TARGET을 다른 물체로 바꿔 한 번 더 돈다. 이름이 by_class에 없으면 python 1_save_place.py class로 저장하고 다시 돈다"
+    return True, f"놓을 곳 {kinds[0]}, {kinds[1]}"
 
 
 def lab4():
     print("실습 4. 물체 자리를 바꿔 5회 완주")
     on = with_offset(complete_runs("real"), True)
-    check_runs("path_log.csv에 실습실 완주, 보정 켠 5회 (실습 3의 1회 + 5회)", on, 6, "물체 자리를 바꾸고 D5, D6을 다시 한 뒤 python 2_move_path.py real measure를 실행한다")
-    ok, detail = check_spacing(on[:6])
-    check("5회 물체 자리가 앞 회와 10 mm 이상 다르다", ok, detail)
+    five = measured_spots(on)[1:6]
+    action = "물체 자리를 바꾸고 D5, D6을 다시 한 뒤 python 2_move_path.py real measure를 실행한다. 실습 3의 1회 뒤부터 세고, measure 없이 돈 줄은 세지 않는다. 앞 회에서 10 mm 안으로 다시 돈 줄은 새 회가 아니라 그 회를 다시 돈 것으로 센다"
+    check_runs("path_log.csv에 실제 장비 measure 완주 5회 (보정 켠, 자리가 앞 회와 10 mm 이상 다른 회)", five, 5, action)
     check_bools("AT_PICK_OK (5개)", AT_PICK_OK, 5, "회마다 2번(집는 높이)에서 끝단이 물체 바로 위였는지 True 또는 False를 넣는다")
     check_bools("AT_PLACE_OK (5개)", AT_PLACE_OK, 5, "회마다 5번(놓는 높이)에서 끝단이 놓을 곳 바로 위였는지 True 또는 False를 넣는다")
     check_numbers("ARRIVE_DX_MM (5개)", ARRIVE_DX_MM, 5, -50, 50, "회마다 2번에서 멈췄을 때 X 어긋남(끝단 − 물체 중심)을 자로 재어 넣는다")
@@ -227,21 +242,10 @@ def lab4():
     if error is None:
         detail = "captures/mm_error.json이 없다. 위 값 변수를 채우고 python 3_arrival_error.py를 실행한다"
     elif error.get("practice") is not False or error.get("n") != 5:
-        detail = "연습 값(sample)으로 만든 파일이라 세지 않는다. python 3_arrival_error.py를 sample 없이 다시 실행한다"
+        detail = "연습 값으로 만든 파일이라 세지 않는다. python 3_arrival_error.py를 다시 실행한다"
     else:
         detail = f"평균 {error.get('mean_abs_mm')} mm, 최대 {error.get('max_abs_mm')} mm"
-    check("captures/mm_error.json (실습실 5회)", error is not None and error.get("practice") is False and error.get("n") == 5, detail)
-    sort = [r for r in on[6:] if r.get("place") != "공통"][:2]  # 앞 6회 뒤의 완주 중 클래스 놓을 곳으로 간 줄. 재시도로 줄 수가 달라져도 센다
-    places = [r.get("place") for r in sort]
-    ok = len(sort) == 2 and places[0] != places[1]
-    if len(sort) < 2:
-        detail = f"지금 분류 {len(sort)}회, 필요 2회. 물체 종류가 다른 2회를 python 2_move_path.py real로 실행한다"
-    elif ok:
-        detail = f"놓을 곳 {places[0]}, {places[1]}"
-    else:
-        detail = f"path_log.csv place 칸이 {places[0]}, {places[1]}이다. 클래스 이름 두 개가 서로 달라야 한다. 이름이 by_class에 없으면 python 1_save_place.py class로 저장하고 다시 돈다"
-    check("path_log.csv에 클래스별 놓을 곳으로 분류 2회", ok, detail)
-    check_bools("SORT_AT_PLACE_OK (2개)", SORT_AT_PLACE_OK, 2, "분류 회마다 5번에서 끝단이 그 클래스 놓을 곳 바로 위였는지 True 또는 False를 넣는다")
+    check("captures/mm_error.json (실제 장비 5회)", error is not None and error.get("practice") is False and error.get("n") == 5, detail)
 
 
 def check_settings(settings, base):
@@ -274,19 +278,16 @@ def check_settings(settings, base):
 
 def lab5():
     print("실습 5. 조 설정 정리하고 결과 보고")
+    on = with_offset(complete_runs("real"), True)
+    five = measured_spots(on)[1:6]
+    ok, detail = check_sort(on[five[-1][0] + 1 :] if len(five) == 5 else [])
+    check("path_log.csv에 클래스별 놓을 곳으로 분류 2회", ok, detail)
+    check_bools("SORT_AT_PLACE_OK (2개)", SORT_AT_PLACE_OK, 2, "분류 회마다 5번에서 끝단이 그 클래스 놓을 곳 바로 위였는지 True 또는 False를 넣는다")
     check_ruler("OBJECT_HEIGHT_MM", OBJECT_HEIGHT_MM, 1, 300, "물체 높이를 줄자로 재어 맨 위에 넣는다")
     check_ruler("HIGHEST_ITEM_MM", HIGHEST_ITEM_MM, 1, 1000, "작업대 위 가장 높은 물건의 높이를 줄자로 재어 맨 위에 넣는다")
     check_settings(read_settings(), read_json(D6 / "base_target.json"))
-    plan = SPEED_PLAN_S
-    plan_ok = isinstance(plan, list) and len(plan) == 3 and all(in_range(v, 0.1, 1e5) for v in plan)
-    if plan_ok:
-        shorter = min(plan) < plan[0]
-        check("SPEED_PLAN_S 3개 (가장 짧은 설정이 기본보다 짧다)", shorter, str(plan) if shorter else f"{plan}. 설정 ②, ③이 기본 ①보다 짧아야 한다. SAFE_Z_MM을 낮추거나 DOWN_MM을 키워 다시 출력한다", "범위 밖")
-    else:
-        check_list("SPEED_PLAN_S 3개 (가장 짧은 설정이 기본보다 짧다)", plan, 3, lambda v: in_range(v, 0.1, 1e5), "연습 로봇으로 설정 3가지의 「예상 합계 2~6번」 값(s)을 순서대로 넣는다")
-    on = with_offset(complete_runs("real"), True)
-    check_runs("path_log.csv에 조 설정으로 실습실 완주 1회 (위 8회 + 1회)", on, 9, "2_move_path.py 맨 위 조 설정을 정한 뒤 강사와 함께 python 2_move_path.py real을 실행한다")
-    if len(on) >= 9:
+    check_runs("path_log.csv에 조 설정으로 실제 장비 완주 1회 (위 9회 + 1회)", on, 10, "2_move_path.py 맨 위 조 설정을 정한 뒤 python 2_move_path.py real을 실행한다")
+    if len(on) >= 10:
         print(f"        조 설정으로 돈 1회(가장 나중 완주): 예상 {on[-1].get('expected_total_s')} s, 실제 {on[-1].get('actual_total_s')} s")
 
 

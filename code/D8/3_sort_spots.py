@@ -5,8 +5,8 @@
   그 밖의 클래스(판 등)는 by_class에 없다. 1_pick_place.py는 이때 단일 자리를 쓴다
 실행: python 3_sort_spots.py         by_class를 만든다. 처음 실행하면 지금 place.json을 ../D7/place_single.json에 사본으로 둔다
       python 3_sort_spots.py undo    사본으로 되돌린다 (by_class가 없던 place.json)
-- 실습실 place.json(practice false)에도 쓴다. 두 번째 자리가 실제 작업대에서 비어 있는지는 강사가 확인한다
-- 두 자리 사이가 MIN_GAP_MM보다 가깝거나 두 번째 자리가 ../D6/robot.json의 작업 범위 밖이면 파일을 바꾸지 않고 멈춘다
+- 실제 장비 place.json(practice false)에도 쓴다. 두 번째 자리가 실제 작업대에서 비어 있는지는 조가 눈으로 확인한다
+- 두 자리 사이가 MIN_GAP_MM보다 가까우면 파일을 바꾸지 않고 멈춘다. 두 번째 자리가 ../D6/robot.json의 작업 범위 Y 밖이면 경고를 내고 저장한다(놓을 곳은 범위 X, Y 밖이어도 로봇이 간다)
 """
 
 import json
@@ -37,7 +37,7 @@ def main() -> None:
     if sys.argv[1:] not in ([], ["undo"]):
         raise SystemExit("python 3_sort_spots.py 또는 python 3_sort_spots.py undo 로 실행하세요.")
     if not PLACE_PATH.exists():
-        raise SystemExit("../D7/place.json이 없습니다. D7 폴더에서 0_make_sample.py(연습)나 1_save_place.py(실습실)를 먼저 실행하세요.")
+        raise SystemExit("../D7/place.json이 없습니다. D7 폴더에서 0_make_sample.py(연습)나 1_save_place.py(실제 장비)를 먼저 실행하세요.")
     if sys.argv[1:] == ["undo"]:
         if not SINGLE_PATH.exists():
             raise SystemExit("../D7/place_single.json이 없습니다. 되돌릴 사본이 없습니다.")
@@ -62,7 +62,7 @@ def main() -> None:
     if ROBOT_PATH.exists():
         y_low, y_high = json.loads(ROBOT_PATH.read_text(encoding="utf-8"))["workspace_mm"]["y"]
         if not y_low <= second["y_mm"] <= y_high:
-            raise SystemExit(f"원통 자리 Y {second['y_mm']:.1f} mm가 작업 범위 {y_low:.0f}~{y_high:.0f} mm 밖입니다. 파일을 바꾸지 않았습니다.")
+            print(f"경고: 원통 자리 Y {second['y_mm']:.1f} mm가 작업 범위 {y_low:.0f}~{y_high:.0f} mm 밖입니다. 놓을 곳은 밖이어도 저장합니다. 그 자리의 높이와 주변이 비었는지 눈으로 확인하세요.")
     place["by_class"] = {CLASS_A: first, CLASS_B: second}
     PLACE_PATH.write_text(json.dumps(place, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"place.json by_class 저장: {CLASS_A} X {first['x_mm']} Y {first['y_mm']} / {CLASS_B} X {second['x_mm']} Y {second['y_mm']}  (두 자리 사이 {gap:.1f} mm)")

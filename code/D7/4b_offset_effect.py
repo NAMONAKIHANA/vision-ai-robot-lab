@@ -37,7 +37,7 @@ def main() -> None:
     values = arrival.ARRIVE_DX_MM + arrival.ARRIVE_DY_MM
     sample = sys.argv[1:] == ["sample"] or any(v is None for v in values)
     dx, dy = (arrival.SAMPLE_DX, arrival.SAMPLE_DY) if sample else (arrival.ARRIVE_DX_MM, arrival.ARRIVE_DY_MM)
-    print("어긋남 5회: " + ("연습 값(가상). 보정 " if sample else "실습실 값(submit.py). 보정 ") + f"dx {ox:+.2f}, dy {oy:+.2f} mm" + (" (연습 파일)" if offset.get("practice") else ""))
+    print("어긋남 5회: " + ("연습 값(가상). 보정 " if sample else "실제 장비 값(submit.py). 보정 ") + f"dx {ox:+.2f}, dy {oy:+.2f} mm" + (" (연습 파일)" if offset.get("practice") else ""))
 
     cases = [
         ("보정 끈(추정)", [a - ox for a in dx], [b - oy for b in dy]),

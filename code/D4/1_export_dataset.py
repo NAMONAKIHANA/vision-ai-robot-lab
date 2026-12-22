@@ -10,7 +10,7 @@
 다시 찾은 마스크를 contour 파일의 마스크와 비교해서, 다르면 그 사진을 뺀다.
 
 나누기: 남은 사진을 번호 순서대로 GROUP(4)장씩 촬영 묶음으로 묶고, 묶음 4개마다 1개를 통째로 검증용으로 둔다(묶음이 4개 미만이면 마지막 묶음).
-검증용 묶음 앞뒤 1장은 학습에도 검증에도 쓰지 않는다(완충). 한 자리에서 연달아 찍은 닮은 사진이 두 쪽에 갈라 들어가면 검증 점수가 실제보다 좋게 나온다.
+검증용 묶음 앞뒤 1장은 학습에도 검증에도 쓰지 않는다(완충). 한 자리에서 연달아 찍은 닮은 사진이 두 쪽에 나뉘어 들어가면 검증 점수가 실제보다 좋게 나온다.
 옛 방식(5장마다 1장)은 photo_dataset.py의 split_leak이고, 4_experiment.py split=leak 실험에서만 쓴다.
 
 이런 사진은 학습에서 통째로 뺀다:
@@ -123,7 +123,7 @@ def main() -> None:
         kept.append((shot, shot_labels))
 
     kept_names = [shot for shot, _ in kept]
-    split = split_group(kept_names)  # 촬영 묶음 단위로 나눈다. 연달아 찍은 사진이 학습용과 검증용에 갈라 들어가지 않게
+    split = split_group(kept_names)  # 촬영 묶음 단위로 나눈다. 연달아 찍은 사진이 학습용과 검증용에 나뉘어 들어가지 않게
     counts = {"train": Counter(), "val": Counter()}
     for shot, shot_labels in kept:
         for part, counter in counts.items():

@@ -79,7 +79,7 @@ def cell(row, key):
 
 
 def moves(kind):
-    """move_log.csv의 실습실 이동 중 종류가 kind인 줄. trial은 종류 칸이 비어 있는 줄도 센다. 연습 로봇 줄은 뺀다."""
+    """move_log.csv의 실제 장비 이동 중 종류가 kind인 줄. trial은 종류 칸이 비어 있는 줄도 센다. 연습 로봇 줄은 뺀다."""
     return [r for r in read_csv(CAP / "move_log.csv") if r.get("mode") == "real" and (r.get("kind") or "trial") == kind]
 
 
@@ -132,7 +132,7 @@ def check_group_file(name, hint, keys=(), matrix=None, setup=None):
     bad = [k for k in keys if not is_num(data.get(k), 1e-6, 1e5)]
     if bad:
         return check(name, False, f"{', '.join(bad)}가 숫자가 아니거나 0 이하다. {hint}", fail="범위 밖")
-    check(name, True, "실습실 값(practice false)")
+    check(name, True, "실제 장비 값(practice false)")
 
 
 def robot_gap(data):
@@ -164,7 +164,7 @@ def check_robot_json():
     gap = robot_gap(data)
     if gap:
         return check("robot.json", False, f"{gap}가 비어 있거나 숫자가 아니다. 값을 추측해 넣지 말고 {hint}")
-    check("robot.json", True, "실습실 값(practice false)")
+    check("robot.json", True, "실제 장비 값(practice false)")
     joints, pose = data.get("home_joints_deg"), data.get("home_tool_pose")
     ok = all(isinstance(v, list) and len(v) == 6 and all(is_num(a, -1000, 1000) for a in v) for v in (joints, pose))
     check("robot.json의 홈 포즈 (home_joints_deg, home_tool_pose 6개씩)", ok, "" if ok else "로봇이 홈 포즈에 서 있을 때 python 1_save_home.py real로 저장한다. robot.json을 다시 받았으면 홈 포즈가 지워졌으니 다시 저장한다")
@@ -174,12 +174,12 @@ def lab1():
     print("실습 1. 내부 파라미터 저장하고 빈칸 1 채우기")
     check_group_file("intrinsics.json", "카메라 노트북 한 대가 python 1_save_intrinsics.py로 만들어 조원에게 나눈다", keys=("fx", "fy", "cx", "cy"))
     check_robot_json()
-    check_group_file("T_base_cam.json", "eye_in_hand.json을 code/D6에 두고 python 1_save_home.py real로 만든다(실습 1 순서 4). 고정 카메라면 D9 앱 「카메라 보정」 탭으로 만든다", matrix="T_base_cam", setup="eye_to_hand")
+    check_group_file("T_base_cam.json", "python 0_handeye.py real로 eye_in_hand.json을 만든 뒤 python 1_save_home.py real로 만든다(실습 1 순서 4)", matrix="T_base_cam", setup="eye_to_hand")
 
 
 def check_base_target():
     data = read_json("base_target.json")
-    hint = "실습실 값으로 python 2_to_base.py를 실행한다. 연습(sample)으로 만든 파일은 세지 않는다"
+    hint = "실제 장비 값으로 python 2_to_base.py를 실행한다. 연습(sample)으로 만든 파일은 세지 않는다"
     if data is None:
         return check("base_target.json", False, f"없다. {hint}. D5 2_pick_target.py가 만든 ../D5/target.json이 먼저 있어야 한다")
     if data.get("practice") is not False:
@@ -187,7 +187,7 @@ def check_base_target():
     xyz = [data.get(k) for k in ("x_mm", "y_mm", "z_mm")]
     if not all(is_num(v, -MAX_ABS_MM, MAX_ABS_MM) for v in xyz):
         return check("base_target.json", False, "x_mm, y_mm, z_mm가 숫자가 아니거나 너무 크다. python 2_to_base.py를 다시 실행한다", fail="범위 밖")
-    check("base_target.json (실습실 값)", True, f"베이스 X {xyz[0]:.1f}  Y {xyz[1]:.1f}  Z {xyz[2]:.1f} mm")
+    check("base_target.json (실제 장비 값)", True, f"베이스 X {xyz[0]:.1f}  Y {xyz[1]:.1f}  Z {xyz[2]:.1f} mm")
 
 
 def find_check_moves(rows):
@@ -208,12 +208,12 @@ def lab2():
     rows = [r for r in read_csv(CAP / "base_log.csv") if r.get("practice") == "False"]
     detail = f"지금 {len(rows)}줄. 물체를 옮기기 전, +X 50 mm, +Y 50 mm에서 각각 D5 → python 2_to_base.py를 실행해 세 줄을 만든다. 연습(sample) 줄은 세지 않는다"
     if len(rows) < 3:
-        return check("captures/base_log.csv에 실습실 값 세 줄 이상", False, detail)
+        return check("captures/base_log.csv에 실제 장비 값 세 줄 이상", False, detail)
     found = find_check_moves(rows)
     if found:
         (ax, ay), (bx, by) = found
-        return check("captures/base_log.csv에 실습실 값 세 줄 이상", True, f"+X로 옮김 ΔX {ax:+.1f} ΔY {ay:+.1f}, +Y로 옮김 ΔX {bx:+.1f} ΔY {by:+.1f} mm")
-    check("captures/base_log.csv에 실습실 값 세 줄 이상", True, "+X 50 mm, +Y 50 mm로 이어진 세 줄을 찾지 못했다. 마지막 세 줄의 ΔX, ΔY가 (+50, 0), (0, +50) 모양인지 본다", passed="통과(방향 확인)")
+        return check("captures/base_log.csv에 실제 장비 값 세 줄 이상", True, f"+X로 옮김 ΔX {ax:+.1f} ΔY {ay:+.1f}, +Y로 옮김 ΔX {bx:+.1f} ΔY {by:+.1f} mm")
+    check("captures/base_log.csv에 실제 장비 값 세 줄 이상", True, "+X 50 mm, +Y 50 mm로 이어진 세 줄을 찾지 못했다. 마지막 세 줄의 ΔX, ΔY가 (+50, 0), (0, +50) 모양인지 본다", passed="통과(방향 확인)")
 
 
 def lab3():
@@ -221,8 +221,8 @@ def lab3():
     photos = [p for p in CAP.glob("first_move.*") if p.suffix.lower() in (".jpg", ".jpeg", ".png")]
     check("captures/first_move.jpg (끝단이 물체 위에 선 사진)", bool(photos), "" if photos else "첫 이동에서 끝단이 물체 위에 서면 휴대폰으로 사진을 찍어 captures/first_move.jpg로 넣는다")
     real = [r for r in read_csv(CAP / "move_log.csv") if r.get("mode") == "real"]
-    detail = f"실습실 이동 {len(real)}회" if real else "python 3_move_above.py real로 실습실 로봇을 한 번 움직이면 생긴다. 연습 로봇(real 없이) 이동은 세지 않는다"
-    check("captures/move_log.csv에 실습실 이동 1회 이상", bool(real), detail)
+    detail = f"실제 장비 이동 {len(real)}회" if real else "python 3_move_above.py real로 실제 로봇을 한 번 움직이면 생긴다. 연습 로봇(real 없이) 이동은 세지 않는다"
+    check("captures/move_log.csv에 실제 장비 이동 1회 이상", bool(real), detail)
 
 
 def height_detail(heights, trials):
@@ -265,7 +265,7 @@ def lab4():
     print("실습 4. 물체 자리를 바꿔 5회 오차 측정")
     trials = moves("trial")
     detail = f"측정 이동 {len(trials)}회" if len(trials) >= 5 else f"지금 {len(trials)}회. 물체 자리를 바꿔 D5 → python 2_to_base.py → python 3_move_above.py real을 5번 한다. 연습 로봇 이동은 세지 않는다"
-    check("captures/move_log.csv에 실습실 측정 이동 5회", len(trials) >= 5, detail)
+    check("captures/move_log.csv에 실제 장비 측정 이동 5회", len(trials) >= 5, detail)
     dist = check_hand_pairs("ERROR_DX_MM, ERROR_DY_MM 5개씩", ERROR_DX_MM, ERROR_DY_MM, 5, "끝단 바로 아래 − 물체 중심 + 표시를 자로 재서 넣는다")
     state, why = list_detail(HEIGHT_RULER_MM, 5, 10, 400, "HEIGHT_RULER_MM", "줄자를 끝단 옆에 세워 끝단 아래에서 물체 윗면까지 재서 넣는다")
     heights_ok = state is None

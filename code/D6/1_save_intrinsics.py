@@ -1,4 +1,4 @@
-"""D6 실습 1 — 실습실 Mech-Eye에서 내부 파라미터(fx, fy, cx, cy)를 읽어 intrinsics.json에 저장한다.
+"""D6 실습 1 — 실제 Mech-Eye에서 내부 파라미터(fx, fy, cx, cy)를 읽어 intrinsics.json에 저장한다.
 
 실행: python 1_save_intrinsics.py   (조에서 1명. 만든 파일을 조원에게 나눈다)
 depth map의 내부 파라미터(depth camera matrix)를 쓴다. Z와 (u, v)가 depth map 기준이기 때문이다.

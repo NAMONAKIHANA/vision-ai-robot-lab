@@ -1,10 +1,10 @@
 """D7 실습 2 더 해 보기 — 속도를 바꿔 가며 경로 예상 시간과 제한 시간 검사를 본다. 구간마다 걸리는 속도의 하한(거리 ÷ timeout_s)과, 가속·감속 시간을 넣으면 검사가 놓치는 구간이 있는지 확인한다.
 
 로봇을 움직이지 않는다. 2_move_path.py의 make_path(), segment_seconds(), check_path()를 그대로 불러 TRAVEL_MM_S와 NEAR_MM_S를 같은 값으로 바꿔 가며 돌린다. 값 파일과 2_move_path.py는 고치지 않는다.
-실행: python 2b_speed_sweep.py       (빈칸 4곳을 채운 2_move_path.py가 있어야 한다. 연습이면 연습 파일, 실습실이면 우리 조 파일)
+실행: python 2b_speed_sweep.py       (빈칸 4곳을 채운 2_move_path.py가 있어야 한다. 연습이면 연습 파일, 실제 장비면 우리 조 파일)
 필요: ../D6/robot.json, ../D6/base_target.json, place.json (../D6/offset.json이 있으면 보정을 더한다)
 결과: 화면에 구간별 한계 속도 표와 속도별 표, captures/speed_sweep.png (속도별 구간 시간 곡선과 제한 시간 선)
-가속·감속: 가속도 ACCEL_MM_S2는 연습용 가정값이다. 실습실 로봇의 값이 아니다. t13_ramp_seconds.py와 같은 식이다
+가속·감속: 가속도 ACCEL_MM_S2는 연습용 가정값이다. 실제 로봇의 값이 아니다. t13_ramp_seconds.py와 같은 식이다
 """
 
 import importlib
@@ -76,7 +76,7 @@ def plot(spec: dict[str, tuple[float, tuple]], timeout: float, a: float) -> None
 
 def main() -> None:
     raw = move_path.read_json(move_path.BASE_PATH, "D6 2_to_base.py를 먼저 실행하세요.")
-    place_all = move_path.read_json(move_path.PLACE_PATH, "연습이면 0_make_sample.py, 실습실이면 1_save_place.py를 먼저 실행하세요.")
+    place_all = move_path.read_json(move_path.PLACE_PATH, "연습이면 0_make_sample.py, 실제 장비면 1_save_place.py를 먼저 실행하세요.")
     limits = robot_io.load_limits(move_path.ROBOT_PATH)
     target = move_path.apply_offset(raw, move_path.load_offset(False, False))
     place = move_path.choose_place(place_all, raw["name"])

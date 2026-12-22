@@ -1,8 +1,8 @@
 """D7 실습 2~4 — 경유점 6개를 차례로 지나 물체 위에서 놓을 곳까지 간다. 그리퍼는 쓰지 않는다.
 
   홈 포즈 → 1 물체 위 → 2 집는 높이 → 3 다시 물체 위 → 4 놓을 곳 위 → 5 놓는 높이 → 6 다시 놓을 곳 위 → 홈 포즈
-실행: python 2_move_path.py         연습 로봇 (화면 출력만. 아무것도 움직이지 않는다)
-      python 2_move_path.py real    실습실 로봇 HCR-3A (강사와 함께, 비상정지 버튼 옆에 한 사람)
+실행: python 2_move_path.py         연습 로봇 (화면 출력만. 아무것도 움직이지 않는다). sim을 붙이면 움직이기 전 시뮬레이션 창(path_sim.py)을 본다
+      python 2_move_path.py real    실제 로봇 HCR-3A (조가 스스로 실행, 비상정지 버튼 옆에 한 사람). Enter 전에 시뮬레이션 창이 경로를 구간마다 보여 준다(Space나 →로 다음 구간, 창을 닫으면 Enter를 묻는다)
       python 2_move_path.py nooffset      D6 보정(offset.json)을 빼고 간다. 보정 전후 비교용. real과 함께 쓸 수 있다
       python 2_move_path.py real measure  2번(집는 높이)에 도착하면 멈추고 Enter를 기다린다. 그 사이 끝단 바로 아래와 물체 중심 표시의 어긋남을 자로 잰다
       python 2_move_path.py as 원통       연습 전용. 물체 이름을 원통으로 보고 놓을 곳을 고른다(분류 연습). real에는 쓰지 못한다
@@ -13,7 +13,7 @@
 - 이동은 D6 robot_io.move_to 한 곳을 거친다. 한 구간에서 멈추면 다음 경유점으로 가지 않는다. 홈에서 1번까지는 직선 이동이다
 - 6번 뒤에는 관절 이동으로 홈 포즈에 돌아온다(robot_io.move_home). 홈 복귀 시간은 path_log.csv에 넣지 않고, 복귀했는지만 home_ok(1/0)로 남긴다
 - 경로 표 끝 열 「그리퍼가 있으면 TCP rz」는 평행 그리퍼가 물체의 짧은 변을 물도록 끝단을 돌릴 때의 rz다. 계산해서 출력만 한다.
-  실제 이동은 홈 포즈 자세 그대로다(이번 과정에는 그리퍼가 없다). 식은 gripper_rz_deg() 설명을 본다
+  실제 이동은 홈 포즈 자세 그대로다(그리퍼는 달려 있지만 D7은 여닫지 않고 손목도 돌리지 않는다. D8 1_pick_place.py가 이 rz로 돌린다). 식은 gripper_rz_deg() 설명을 본다
 필요: ../D6/robot_io.py, ../D6/robot.json, ../D6/base_target.json, ../D6/offset.json(없으면 연습만 보정 없이), place.json (0_make_sample.py 또는 1_save_place.py)
 결과: 검사를 통과해 이동을 시작한 실행마다 captures/path_log.csv에 한 줄 덧붙는다(놓을 곳 이름, 보정 사용 여부와 값 포함). 제출 파일이다
 """
@@ -24,6 +24,7 @@ import json
 import math
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 D6_DIR = Path("../D6")
@@ -37,15 +38,16 @@ ROBOT_PATH = D6_DIR / "robot.json"
 OFFSET_PATH = D6_DIR / "offset.json"
 PLACE_PATH = Path("place.json")
 SAFE_Z_MM = 200.0  # 옮길 때 높이(끝단 Z, 베이스 기준). 작업대 위 가장 높은 물건 윗면 Z + DOWN_MM보다 높게.
-DOWN_MM = 20.0  # 내려갔을 때 물체 윗면에서 끝단까지. 오늘은 그리퍼가 없어 물체에 닿지 않게 둔다
-TRAVEL_MM_S = 20.0  # 옮길 때 높이에서 움직이는 속도. 조 설정 속도는 robot.json의 speed_max_mm_s 이하로 (실습실 상한 20 mm/s)
+DOWN_MM = 50.0  # 내려갔을 때 물체 윗면에서 끝단까지. 오늘은 집지 않으므로 물체에 닿지 않게 둔다
+TRAVEL_MM_S = 20.0  # 옮길 때 높이에서 움직이는 속도. 조 설정 속도는 robot.json의 speed_max_mm_s 이하로 (실제 장비 상한 20 mm/s)
 NEAR_MM_S = 20.0  # 물체 가까이에서 내려가고 올라오는 속도
 SAME_SPOT_MM = 50.0  # 물체와 놓을 곳이 이보다 가까우면 같은 자리로 본다
+PLACE_FROM = 4  # 4~6번 경유점은 놓을 곳 쪽이다. 놓을 곳은 작업 범위 X, Y 밖이어도 된다(최저 허용 높이와 Z 범위는 그대로 검사한다)
 OFFSET_LIMIT_MM = 20.0  # D6 보정의 크기(√(dx²+dy²))가 이보다 크면 단위나 부호를 잘못 넣은 것으로 보고 멈춘다
 LOG_PATH = Path("captures") / "path_log.csv"
-LOG_HEADER = "mode,object_x_mm,object_y_mm,reached,home_ok,expected_total_s,actual_total_s,t1_s,t2_s,t3_s,t4_s,t5_s,t6_s,place,offset_used,offset_dx_mm,offset_dy_mm"
-JAW_OFFSET_FROM_TOOL_X_DEG = 0.0  # 가정: 그리퍼 턱이 벌어지는 방향이 홈 포즈에서 도구 X축과 같다(0°). 그리퍼를 달면 실제 장착 각도로 고친다
-WRIST_RZ_RANGE_DEG = (-150.0, 150.0)  # 가정: 손목이 돌 수 있는 rz 범위. 실습실 값은 강사에게 확인한다. 밖이면 경고만 하고 멈추지 않는다
+LOG_HEADER = "mode,object_x_mm,object_y_mm,reached,home_ok,expected_total_s,actual_total_s,t1_s,t2_s,t3_s,t4_s,t5_s,t6_s,place,offset_used,offset_dx_mm,offset_dy_mm,measure"
+JAW_OFFSET_FROM_TOOL_X_DEG = 0.0  # 가정: 그리퍼 턱이 벌어지는 방향이 홈 포즈에서 도구 X축과 같다(0°). D8 README 「0. 준비」 6번에서 실제 턱 방향으로 고친다(재는 법: README 실습 3 순서 1. D7에서는 바꾸지 않는다)
+WRIST_RZ_RANGE_DEG = (-150.0, 150.0)  # 가정: 손목이 돌 수 있는 rz 범위. 실제 장비 값은 강사에게 확인한다. 밖이면 경고만 하고 멈추지 않는다
 
 
 def read_json(path: Path, hint: str) -> dict:
@@ -105,13 +107,12 @@ def check_offset(offset: dict) -> None:
 
 
 def load_offset(real: bool, skip: bool) -> dict | None:
-    """D6 offset.json을 읽는다. skip(nooffset)이면 None. 파일이 없으면 연습은 보정 없이 가고, real은 멈춘다."""
+    """D6 offset.json을 읽는다. skip(nooffset)이면 None. 파일이 없으면 경고를 내고 보정 없이(dx 0, dy 0) 간다."""
     if skip:
         return None
     if not OFFSET_PATH.exists():
-        if real:
-            raise SystemExit(f"{OFFSET_PATH.as_posix()}이 없습니다. D6에서 python 5_make_offset.py를 실행하거나, 보정 없이 가려면 nooffset을 붙이세요.")
-        print(f"{OFFSET_PATH.as_posix()}이 없어 보정 없이 갑니다. 연습 파일은 python 0_make_sample.py가 만듭니다.")
+        hint = "보정하려면 D6에서 5회 측정 뒤 python 5_make_offset.py를 실행하세요." if real else "연습 파일은 python 0_make_sample.py가 만듭니다."
+        print(f"경고: {OFFSET_PATH.as_posix()}이 없어 보정 없이(dx 0, dy 0) 갑니다. {hint}")
         return None
     offset = read_json(OFFSET_PATH, "D6에서 python 5_make_offset.py를 실행하세요.")
     check_offset(offset)
@@ -119,7 +120,7 @@ def load_offset(real: bool, skip: bool) -> dict | None:
 
 
 def fold_jaw_turn(deg: float) -> float:
-    """그리퍼는 180° 돌려도 같은 모양으로 문다. 가장 적게 도는 각도가 되도록 [−90, 90) 안으로 접는다."""
+    """물체의 긴 변 방향은 180° 돌려도 같은 방향이다. 가장 적게 도는 각도가 되도록 [−90, 90) 안으로 접는다."""
     return (deg + 90.0) % 180.0 - 90.0
 
 
@@ -175,7 +176,7 @@ def check_path(path: list[tuple], limits) -> None:
     """움직이기 전에 경유점을 모두 검사한다. 하나라도 검사에 실패하면 SafetyError."""
     for n, ((name, pose, speed), seconds) in enumerate(zip(path, segment_seconds(path)), 1):
         try:
-            robot_io.check_pose(limits, pose, speed)
+            robot_io.check_pose(limits, pose, speed, xy_free=n >= PLACE_FROM)
         except robot_io.SafetyError as e:
             raise robot_io.SafetyError(f"경유점 {n} {name}: {e}") from None
         if seconds is not None and seconds > limits.timeout_s:
@@ -209,21 +210,21 @@ def prepare_log() -> None:
 def append_log(real: bool, target: dict, path: list[tuple], times: list[float], home_ok: bool, info: dict | None = None) -> None:
     """이번 실행을 path_log.csv 끝에 한 줄 덧붙인다. 경유점마다 실제로 걸린 시간(s)과 홈 포즈 복귀 성공 여부(home_ok)도 남긴다.
 
-    info: 놓을 곳 이름 place(공통이면 「공통」), 보정 사용 여부 offset_used(1/0)와 보정값 offset_dx_mm, offset_dy_mm.
+    info: 놓을 곳 이름 place(공통이면 「공통」), 보정 사용 여부 offset_used(1/0)와 보정값 offset_dx_mm, offset_dy_mm, measure를 붙였는지 measure(1/0).
     """
     info = info or {}
     prepare_log()
     expected = sum(s for s in segment_seconds(path) if s is not None)
     cells = [f"{t:.2f}" for t in times] + [""] * (len(path) - len(times))
     row = ["real" if real else "practice", f"{target['x_mm']:.1f}", f"{target['y_mm']:.1f}", str(len(times)), "1" if home_ok else "0", f"{expected:.1f}", f"{sum(times[1:]):.1f}", *cells]
-    row += [str(info.get("place", "공통")), str(info.get("offset_used", 0)), f"{info.get('offset_dx_mm', 0.0):.2f}", f"{info.get('offset_dy_mm', 0.0):.2f}"]
+    row += [str(info.get("place", "공통")), str(info.get("offset_used", 0)), f"{info.get('offset_dx_mm', 0.0):.2f}", f"{info.get('offset_dy_mm', 0.0):.2f}", str(info.get("measure", 0))]
     with LOG_PATH.open("a", encoding="utf-8", newline="") as f:
         f.write(",".join(row) + "\n")
 
 
-def parse_args(argv: list[str]) -> tuple[bool, bool, str | None, bool]:
-    """인자를 (real, nooffset, as_name, measure)로 푼다. real, nooffset, measure는 순서 없이, as는 뒤에 물체 이름이 온다."""
-    real = nooffset = measure = False
+def parse_args(argv: list[str]) -> tuple[bool, bool, str | None, bool, bool]:
+    """인자를 (real, nooffset, as_name, measure, sim)으로 푼다. real, nooffset, measure, sim은 순서 없이, as는 뒤에 물체 이름이 온다."""
+    real = nooffset = measure = sim = False
     as_name = None
     rest = list(argv)
     while rest:
@@ -234,23 +235,25 @@ def parse_args(argv: list[str]) -> tuple[bool, bool, str | None, bool]:
             nooffset = True
         elif word == "measure":
             measure = True
+        elif word == "sim":
+            sim = True
         elif word == "as" and rest:
             as_name = rest.pop(0)
         else:
-            raise SystemExit(f"'{' '.join(argv)}'는 쓸 수 없다. 연습은 인자 없이 python 2_move_path.py, 실습실은 real, 보정 없이는 nooffset, 2번에서 멈춰 자로 재려면 real measure, 연습에서 물체 이름을 바꾸려면 as 원통 처럼 쓴다(소문자 real, nooffset, measure, as만)")
+            raise SystemExit(f"'{' '.join(argv)}'는 쓸 수 없다. 연습은 인자 없이 python 2_move_path.py, 실제 장비는 real, 보정 없이는 nooffset, 2번에서 멈춰 자로 재려면 real measure, 연습에서 물체 이름을 바꾸려면 as 원통 처럼, 연습에서 시뮬레이션 창을 보려면 sim을 쓴다(소문자 real, nooffset, measure, sim, as만)")
     if real and as_name is not None:
         raise SystemExit("as는 연습 로봇에서만 쓴다. real은 D5가 본 물체 이름(base_target.json의 name)으로만 놓을 곳을 고른다.")
     if measure and not real:
         raise SystemExit("measure는 real과 함께만 쓴다. 연습 로봇은 자로 잴 끝단이 없다.")
-    return real, nooffset, as_name, measure
+    return real, nooffset, as_name, measure, sim
 
 
 def check_spots(real: bool, target: dict, place: dict, files: tuple) -> None:
-    """real이면 값 파일이 모두 실습실 값인지, 물체와 놓을 곳이 떨어져 있는지, 끝단 Z가 SAFE_Z_MM 아래인지 본다."""
+    """real이면 값 파일이 모두 실제 장비 값인지, 물체와 놓을 곳이 떨어져 있는지, 끝단 Z가 SAFE_Z_MM 아래인지 본다."""
     if real:
         for path, data in files:
             if data is not None and data.get("practice") is not False:
-                raise SystemExit(f"{path.as_posix()}이 연습 파일입니다. 실습실 장비로 다시 만드세요.")
+                raise SystemExit(f"{path.as_posix()}이 연습 파일입니다. 실제 장비로 다시 만드세요.")
     if math.dist((target["x_mm"], target["y_mm"]), (place["x_mm"], place["y_mm"])) < SAME_SPOT_MM:
         raise SystemExit("물체와 놓을 곳이 같은 자리입니다. 물체를 집을 자리에 두고 D5, D6을 다시 실행하세요. 연습이면 D5에서 python 0_make_sample.py 1처럼 다른 장면 번호로 다시 만든 뒤 D5 python 2_pick_target.py sample, D6 python 2_to_base.py sample을 다시 실행합니다.")
     for label, spot in (("물체", target), ("놓을 곳", place)):
@@ -287,13 +290,31 @@ def print_grip(target: dict, limits) -> str:
     return f"{grip_rz:.1f}°"
 
 
-def main() -> None:
-    real, nooffset, as_name, measure = parse_args(sys.argv[1:])
+def check_unchanged(raw: dict, offset: dict | None, nooffset: bool) -> None:
+    """처음에 읽은 base_target.json과 offset.json을 다시 읽어, 없어졌거나 값이 바뀌었으면 멈춘다.
+
+    로봇 연결과 Enter를 기다리는 사이에 D6 1_save_home.py real을 실행하면 두 파일을 지운다. 그 전에 만든 경로로 움직이지 않게 한다.
+    """
+    stopped = "아무 경유점으로도 움직이지 않았습니다."
+    try:
+        same = read_json(BASE_PATH, "D6 2_to_base.py를 먼저 실행하세요.") == raw and load_offset(True, nooffset) == offset
+    except SystemExit as e:
+        raise SystemExit(f"{e}\n실행을 시작한 뒤 파일이 없어졌거나 바뀌었습니다. {stopped}") from None
+    if not same:
+        raise SystemExit(f"실행을 시작한 뒤 ../D6/base_target.json이나 ../D6/offset.json이 바뀌었습니다. {stopped} D5 촬영부터 다시 실행하세요.")
+
+
+def check_blanks() -> None:
+    """이 파일에 빈칸(밑줄 4개)이 남아 있으면 멈춘다."""
     for no, line in enumerate(Path(__file__).read_text(encoding="utf-8").splitlines(), 1):
         if "_" * 4 in line and not line.lstrip().startswith("#"):
             raise SystemExit(f"2_move_path.py {no}번째 줄에 빈칸이 남아 있습니다. 빈칸(make_path, apply_offset, choose_place)을 채우고 다시 실행하세요.")
+
+
+def load_inputs(real: bool, nooffset: bool, as_name: str | None) -> tuple[dict, dict | None, dict, dict, str, str, robot_io.Limits]:
+    """값 파일을 읽고 검사해 (보정 전 물체 자리, 오프셋, 보정한 물체 자리, 놓을 곳, 물체 이름, 놓을 곳 이름, 로봇 한계)를 돌려준다."""
     raw = read_json(BASE_PATH, "D6 2_to_base.py를 먼저 실행하세요.")
-    place_all = read_json(PLACE_PATH, "연습이면 0_make_sample.py, 실습실이면 1_save_place.py를 먼저 실행하세요.")
+    place_all = read_json(PLACE_PATH, "연습이면 0_make_sample.py, 실제 장비면 1_save_place.py를 먼저 실행하세요.")
     if not ROBOT_PATH.exists():
         raise SystemExit("../D6/robot.json이 없습니다. D6 폴더에서 0_make_sample.py를 실행하거나 강사의 파일을 받으세요.")
     limits = robot_io.load_limits(ROBOT_PATH)
@@ -302,8 +323,19 @@ def main() -> None:
     place = choose_place(place_all, name)
     label = name if name in (place_all.get("by_class") or {}) else "공통"
     check_spots(real, raw, place, ((BASE_PATH, raw), (PLACE_PATH, place_all), (OFFSET_PATH, offset)))
-    target = apply_offset(raw, offset)
+    return raw, offset, apply_offset(raw, offset), place, name, label, limits
 
+
+def print_passed(path: list[tuple], limits) -> None:
+    """경로 검사를 통과했다고 알린다. 놓을 곳이 작업 범위 X, Y 밖이면 경고 한 줄을 더 낸다(D8도 부른다)."""
+    print("경로 검사 통과: 경유점 6개 모두 최저 허용 높이, 작업 범위, 속도, 제한 시간 안")
+    spot = path[PLACE_FROM - 1][1]
+    if not all(low <= value <= high for value, (low, high) in zip((spot.x_mm, spot.y_mm), limits.workspace_mm)):
+        print(f"경고: 놓을 곳 X {spot.x_mm:.1f}, Y {spot.y_mm:.1f} mm가 작업 범위 X, Y 밖입니다. {PLACE_FROM}~6번은 X, Y 범위를 검사하지 않았습니다. 그 자리의 높이와 주변이 비었는지 눈으로 확인하세요.")
+
+
+def checked_path(raw: dict, target: dict, offset: dict | None, place: dict, name: str, label: str, limits: robot_io.Limits) -> list[tuple]:
+    """경로를 만들어 화면에 내고 검사한다. 로봇에 연결하지 않는다."""
     path = make_path(target, place, limits.tool_rotation_deg)
     print(f"경로: {name} → 놓을 곳 {label}  (옮길 때 높이 Z {SAFE_Z_MM:.0f} mm, 윗면 위 {DOWN_MM:.0f} mm까지 내려간다)")
     show_plan(raw, target, offset, place, name, label)
@@ -312,32 +344,54 @@ def main() -> None:
         check_path(path, limits)
     except robot_io.SafetyError as e:
         raise SystemExit(f"안전 검사: {e} 아무 경유점으로도 움직이지 않았습니다.") from None
-    print("경로 검사 통과: 경유점 6개 모두 최저 허용 높이, 작업 범위, 속도, 제한 시간 안")
+    print_passed(path, limits)
+    return path
 
-    info = {"place": label, "offset_used": 0 if offset is None else 1, "offset_dx_mm": 0.0 if offset is None else offset["dx_mm"], "offset_dy_mm": 0.0 if offset is None else offset["dy_mm"]}
+
+def show_simulation(robot, real: bool, limits: robot_io.Limits, path: list[tuple], tops: list[tuple] | None = None) -> None:
+    """움직이기 전에 화면 속 로봇으로 경로를 구간마다 보여 준다(path_sim.py). 그릴 수 없으면 이유만 출력하고 넘어간다.
+
+    tops는 회색 공으로 그릴 물체 윗면과 놓을 곳 윗면이다. 비우면 2번·5번에서 DOWN_MM을 뺀 자리를 쓴다(D8은 집는 깊이가 있어 직접 준다)."""
+    if not Path(__file__).with_name("path_sim.py").exists():  # D8에서 불러도 이 파일 옆에서 찾는다
+        print("시뮬레이션: path_sim.py가 없어 창을 띄우지 않습니다. git pull로 code 폴더를 다시 받으세요.")
+        return
+    if tops is None:
+        tops = [(pose.x_mm, pose.y_mm, pose.z_mm - DOWN_MM) for _, pose, _ in (path[1], path[4])]
+    importlib.import_module("path_sim").show(robot_io, robot, real, limits, path, tops, JAW_OFFSET_FROM_TOOL_X_DEG)
+
+
+def run_path(real: bool, measure: bool, limits: robot_io.Limits, path: list[tuple], raw: dict, info: dict, recheck: Callable[[], None], sim: bool = False) -> list[float]:
+    """로봇에 연결해 경로를 한 번 돌고 홈 포즈로 돌아온다. 경유점마다 걸린 시간(s)을 돌려준다. 멈춰도 연결은 닫고, 이동을 시작했으면 로그를 남긴다.
+
+    recheck는 실제 장비에서 Enter를 받은 뒤 부른다(값 파일이 그대로인지 다시 본다). 실제 장비이거나 sim이면 움직이기 전에 시뮬레이션 창을 먼저 보여 준다.
+    """
     robot = None
     where = "로봇 연결"  # 멈춘 곳을 알려 주는 말
     times: list[float] = []
     home_ok = False  # 6번 뒤 홈 포즈 복귀까지 끝났는가. 완주는 홈 복귀까지다
     started = False  # 첫 이동을 시작했는가. 시작 전에 멈춘 실행(Enter를 받지 못함 등)은 로그에 남기지 않는다
     try:
-        robot = robot_io.connect(real, limits)  # 실습실이면 펜던트 브리지 스크립트가 접속할 때까지 기다린다
+        robot = robot_io.connect(real, limits)  # 실제 장비면 펜던트 브리지 스크립트가 접속할 때까지 기다린다
+        if real or sim:
+            where = "움직이기 전 시뮬레이션"
+            show_simulation(robot, real, limits, path)
         where = "홈 포즈 확인"
         if real:
             input("위 경로를 확인했고, 비상정지 버튼 옆에 한 사람이 서 있고 로봇 주변이 비었으면 Enter > ")
+            recheck()
         robot_io.require_home(robot, limits)  # 사진을 찍은 홈 포즈에서 출발한다. 아니면 홈으로 돌려놓고 멈춘다
         started = True
         for n, (step, pose, speed) in enumerate(path, 1):
             where = f"경유점 {n}({step})로 가는 중"
             start = time.monotonic()
-            robot_io.move_to(robot, limits, pose, speed)
+            robot_io.move_to(robot, limits, pose, speed, xy_free=n >= PLACE_FROM)
             times.append(time.monotonic() - start)
             if real:
                 print(f"  {n} {step} 도착 {times[-1]:.1f} s")
             if measure and n == 2:
                 input("  2번 집는 높이에 멈췄다. 끝단 바로 아래와 물체 중심 표시의 어긋남(X, Y mm)을 자로 재고 Enter > ")
         where = "홈 포즈로 돌아오는 중"
-        robot_io.move_home(robot, limits)  # 6번 뒤 관절 이동으로 홈 포즈에 돌아온다
+        robot_io.move_home(robot, limits, xy_free=True)  # 6번 뒤 관절 이동으로 홈 포즈에 돌아온다. 6번(놓을 곳 위)은 작업 범위 X, Y 밖일 수 있다
         home_ok = True
     except robot_io.SafetyError as e:
         raise SystemExit(f"안전 검사: {e}\n{where}에 멈췄습니다. 다음 동작으로 가지 않습니다.") from None
@@ -346,6 +400,17 @@ def main() -> None:
             robot.close()
         if started:
             append_log(real, raw, path, times, home_ok, info)
+    return times
+
+
+def main() -> None:
+    real, nooffset, as_name, measure, sim = parse_args(sys.argv[1:])
+    check_blanks()
+    raw, offset, target, place, name, label, limits = load_inputs(real, nooffset, as_name)
+    path = checked_path(raw, target, offset, place, name, label, limits)
+    dx, dy = (0.0, 0.0) if offset is None else (offset["dx_mm"], offset["dy_mm"])
+    info = {"place": label, "offset_used": int(offset is not None), "offset_dx_mm": dx, "offset_dy_mm": dy, "measure": int(measure)}
+    times = run_path(real, measure, limits, path, raw, info, lambda: check_unchanged(raw, offset, nooffset), sim)
     print("완주: 경유점 6개를 모두 지나 홈 포즈로 돌아왔습니다.")
     if real:
         expected = sum(s for s in segment_seconds(path) if s is not None)

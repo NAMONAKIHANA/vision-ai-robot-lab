@@ -95,7 +95,7 @@ def main() -> None:
     for i, o in enumerate(objects):
         print(f"{i:2d} {o['u']:6.1f} {o['v']:6.1f} {o['height']:9.1f} {o['area']:9.0f}")
     same = len(objects) == placed
-    print(f"놓은 {placed}개 → 찾은 {len(objects)}개: {'같음' if same else '다름 (덩어리가 어떻게 합쳐지거나 갈라졌는지 마스크 그림에서 본다)'}")
+    print(f"놓은 {placed}개 → 찾은 {len(objects)}개: {'같음' if same else '다름 (덩어리가 어떻게 합쳐지거나 나뉘었는지 마스크 그림에서 본다)'}")
     d3_n, d3_gap = d3_count(floor, depth)
     if d3_n is not None:
         print(f"D3 방식(가장자리 간격 {d3_gap:g} mm 안의 조각은 한 물체로 묶는다): {d3_n}개 ({'놓은 개수와 같음' if d3_n == placed else '놓은 개수와 다름'})")

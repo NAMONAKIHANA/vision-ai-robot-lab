@@ -32,7 +32,7 @@ def main() -> None:
         bar = "█" * max(1, round(r["mean_abs_mm"] / scale * 20))  # 평균 오차가 가장 큰 날이 20칸
         print(f"{r['day']}  {r['n']:2d}  {r['mean_abs_mm']:10.2f}  {r['max_abs_mm']:11.2f}  {r['what']}{'  (연습 값)' if r['practice'] else ''}  {bar}")
     if len({r["practice"] for r in rows}) > 1:
-        print("주의: 연습 값과 실습실 값이 섞여 있습니다. 줄어든 크기를 실제 효과로 읽지 마세요")
+        print("주의: 연습 값과 실제 장비 값이 섞여 있습니다. 줄어든 크기를 실제 효과로 읽지 마세요")
     worst = max(rows, key=lambda r: r["mean_abs_mm"])
     print(f"평균 오차가 가장 큰 날: {worst['day']} ({worst['mean_abs_mm']:.2f} mm)")
     by_day = {r["day"]: r for r in rows}

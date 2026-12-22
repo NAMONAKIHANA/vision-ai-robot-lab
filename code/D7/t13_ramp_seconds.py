@@ -3,7 +3,7 @@
 실행: python t13_ramp_seconds.py
 - 가속도 A(mm/s²)로 속도 v까지 올리고 같은 가속도로 줄이는 사다리꼴 속도를 가정한다. 올리는 데 v/A 초, 거리 v²/(2A) mm가 든다. 줄일 때도 같다.
 - 거리가 v²/A보다 짧으면 v까지 못 올리고 올리다가 바로 줄인다(삼각형). 이때 시간은 2·√(거리 ÷ A)다.
-- A는 연습용 가정값이다. 실습실 로봇의 값이 아니다.
+- A는 연습용 가정값이다. 실제 로봇의 값이 아니다.
 """
 
 A = 10.0  # 가정: 가속도(mm/s²)
@@ -18,7 +18,7 @@ def ramp_seconds(distance, v, a):
     return 2 * (distance / a) ** 0.5
 
 
-for name, distance in [("2번 집는 높이", 157.7), ("4번 놓을 곳 위", 235.6), ("짧은 구간", 10.0)]:
+for name, distance in [("2번 집는 높이", 127.7), ("4번 놓을 곳 위", 235.6), ("짧은 구간", 10.0)]:
     plain = distance / V
     ramped = ramp_seconds(distance, V, A)
     print(f"{name} {distance:5.1f} mm: 거리÷속도 {plain:4.1f} s, 가속·감속 포함 {ramped:4.1f} s ({ramped - plain:+.1f} s)")

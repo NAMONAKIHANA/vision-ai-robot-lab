@@ -1,6 +1,6 @@
 """D6 실습 4 — 5회 오차를 물체 자리별 표로 만들고, 카메라 바로 아래에서 멀수록 오차가 커지는지 본다.
 
-실행: python 6_error_map.py          submit.py의 ERROR_DX_MM, ERROR_DY_MM, HEIGHT_RULER_MM, captures/move_log.csv 실습실 이동 5회, T_base_cam.json을 읽는다
+실행: python 6_error_map.py          submit.py의 ERROR_DX_MM, ERROR_DY_MM, HEIGHT_RULER_MM, captures/move_log.csv 실제 장비 이동 5회, T_base_cam.json을 읽는다
       python 6_error_map.py sample   연습 값으로 돈다 (실습 4의 이동 전에 표 모양을 본다)
 카메라 바로 아래 = T_base_cam의 이동 성분 X, Y. 모든 자리에 같은 양이 더해진 오차(이동 성분 t, 카메라 기울기, cx·cy)는 5_make_offset.py 보정으로 지워진다. 이 점에서 멀수록 커지는 오차(fx·fy, 카메라 Z축 둘레 회전)는 보정으로 못 지운다.
 결과: captures/error_map.csv
@@ -44,7 +44,7 @@ SAMPLE_WORKSPACE = {"x": [250.0, 750.0], "y": [-350.0, 350.0]}
 
 
 def trial_moves() -> list[dict]:
-    """move_log.csv의 실습실 5회 측정 이동(kind가 trial이거나 비어 있는 줄)."""
+    """move_log.csv의 실제 장비 5회 측정 이동(kind가 trial이거나 비어 있는 줄)."""
     if not MOVE_LOG.exists():
         return []
     with MOVE_LOG.open(encoding="utf-8", newline="") as f:
@@ -115,7 +115,7 @@ def reading_lines(dx: list[float], dy: list[float], dist: np.ndarray, slope: flo
 
 
 def show_summary(dist: np.ndarray, sample: bool) -> None:
-    """실습실 값일 때만: 5회 평균·최대와 통과 기준, 같은 자리 반복·높이 50 mm·보정 이동 요약."""
+    """실제 장비 값일 때만: 5회 평균·최대와 통과 기준, 같은 자리 반복·높이 50 mm·보정 이동 요약."""
     if sample:
         return
     print(f"ΔX 평균 {np.mean(ERROR_DX_MM):+.1f} mm  ΔY 평균 {np.mean(ERROR_DY_MM):+.1f} mm  평균 거리 {np.mean(dist):.1f} mm  최대 거리 {np.max(dist):.1f} mm")

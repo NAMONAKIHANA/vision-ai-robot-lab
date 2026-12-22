@@ -11,7 +11,7 @@ import importlib
 from pathlib import Path
 
 mp = importlib.import_module("2_move_path")
-HIGHEST_TOP_Z_MM = 150.0  # 작업대 위 가장 높은 물건 윗면 Z (mm). 연습 가정값(t09와 같다)
+HIGHEST_TOP_Z_MM = 120.0  # 작업대 위 가장 높은 물건 윗면 Z (mm). 연습 가정값(t09와 같다)
 CANDIDATES = (160.0, 170.0, 180.0, 200.0, 250.0, 300.0, 350.0, 400.0, 450.0)
 OUT_PATH = Path("captures") / "safez_tradeoff.csv"
 
@@ -29,7 +29,7 @@ def verdict(safe_z: float, path: list[tuple], limits) -> str:
 
 def main() -> None:
     raw = mp.read_json(mp.BASE_PATH, "D6 2_to_base.py를 먼저 실행하세요.")
-    place_all = mp.read_json(mp.PLACE_PATH, "연습이면 0_make_sample.py, 실습실이면 1_save_place.py를 먼저 실행하세요.")
+    place_all = mp.read_json(mp.PLACE_PATH, "연습이면 0_make_sample.py, 실제 장비면 1_save_place.py를 먼저 실행하세요.")
     limits = mp.robot_io.load_limits(mp.ROBOT_PATH)
     target = mp.apply_offset(raw, mp.load_offset(False, False))
     place = mp.choose_place(place_all, raw["name"])
