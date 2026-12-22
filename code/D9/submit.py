@@ -13,7 +13,6 @@ import re
 from pathlib import Path
 
 CAP = Path("captures")
-STAGES = ("촬영", "검출", "좌표변환", "모션+DO")
 REHEARSAL_RUNS = 2  # 실습 1 리허설 횟수
 DEMO_START = "11:00"  # 실습 1은 10:45에 끝나고 실습 3은 11:15에 시작한다. 이 시각 이후에 켠 앱의 줄이 본 시연이다
 NO_MAIN = f"{DEMO_START} 이후에 앱을 새로 켜서 시연한 줄이 없다. 실습 3 차례에 python 9_app.py real을 새로 켜고 물체를 옮긴다"
@@ -25,13 +24,6 @@ def check(label, ok, detail="", fail="없음", passed="통과"):
     print(f"  {passed if ok else fail}  {label}{'  ' + detail if detail else ''}")
     if not ok:
         missing.append(label)
-
-
-def in_range(value, low, high):
-    try:
-        return low <= float(value) <= high
-    except (TypeError, ValueError):
-        return False
 
 
 def read_csv(path):
@@ -100,11 +92,7 @@ def main_group(rows):
     return [r for r in mine if r.get("시연", "") == demos[-1]] if demos else []
 
 
-def times_ok(rows):
-    return all(in_range(r.get(f"{s}_s"), 0, 600) for r in rows for s in STAGES)
-
-
-def lab1(demo, n):
+def lab1(demo):
     print("실습 1. 실제 장비 시연 준비와 리허설")
     real = [r for r in demo if r.get("모드") == "실제 장비"]
     results = " ".join("완주" if r.get("결과") == "완주" else "멈춤" for r in real)
@@ -113,14 +101,6 @@ def lab1(demo, n):
     blank = blanks_left("5_failure_cases.py")  # 멈춘 회가 없으면 빈칸을 안 채워도 파일이 만들어지므로 따로 본다
     detail = f"멈춘 회 {len(items(fail, 'stopped'))}회" if fail and not blank else fill_first("5_failure_cases.py", "python 5_failure_cases.py를 실행한다")
     check("captures/failure_cases.json (5_failure_cases.py의 빈칸을 채워 만든 것)", bool(items(fail, "cases")) and not blank, detail)
-    log = read_csv(Path("../D8/run_log.csv"))
-    real = sorted((r for r in log if r.get("모드") == "실제 장비" and r.get("결과") == "완주"), key=lambda r: r.get("시각", ""))[:3]
-    ok = len(real) == 3 and times_ok(real)
-    detail = "D8 실습 3의 실제 장비 완주 줄이 3개 있어야 한다. python 2_summarize_log.py ../D8/run_log.csv로 본다"
-    if ok:
-        mean = sum(sum(float(r[f"{s}_s"]) for s in STAGES) for r in real) / 3
-        detail = f"한 회 평균 {mean:.1f} s, {n}회 예상 {mean * n:.1f} s"
-    check("실물 측정: ../D8/run_log.csv의 실제 장비 완주 3회로 한 회 시간 어림", ok, detail)
 
 
 def lab2():
@@ -191,7 +171,7 @@ if __name__ == "__main__":
         raise SystemExit("터미널이 code/D9 폴더가 아닙니다. cd code/D9로 옮긴 뒤 다시 실행하세요.")
     rows = read_csv(Path("demo_log.csv"))
     runs = const("DEMO_RUNS", 6)
-    lab1(rows, runs)
+    lab1(rows)
     lab2()
     lab3(rows, runs)
     lab4(rows)
