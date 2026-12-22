@@ -292,11 +292,11 @@ function executed(data) {
     setStage("동작", "ok", "완주");
     $("#moved").textContent = data.moved;
     notice(box, "ok", `옮겼습니다 (${data.moved}개째)`, `「${data.slot.name}」 자리에 놓았습니다. 다음 물체는 「촬영」을 누르세요.`);
-    loadPlaces();
   } else {
     setStage("동작", "fail", "멈춤");
     notice(box, "fail", "동작이 멈췄습니다", data.reason || "", data.detail || "");
   }
+  loadPlaces(); // 놓은 뒤 돌아오다 멈춰도 그 자리에는 물체가 있다
 }
 
 async function goHome() {

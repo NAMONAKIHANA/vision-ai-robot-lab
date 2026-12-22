@@ -440,6 +440,8 @@ def _drive(mods: tuple[ModuleType, ModuleType], p: dict, real: bool, run: _Run) 
             run.legs.append(time.monotonic() - start)
             if n in steps:
                 switch, after = steps[n]
+                if n == RELEASE_AT:  # 여기서부터 자리에 물체가 있다. 여는 도중이나 돌아오다 멈춰도 그 자리에 또 놓지 않게 먼저 적는다
+                    _write_used(p["root"], [*read_used(p["root"]), p["slot"]["key"]])
                 switch()
                 run.do_on = after
                 run.on_n, run.off_n = (n, run.off_n) if after else (run.on_n, n)
@@ -508,7 +510,7 @@ def _inputs_changed(move_path: ModuleType, p: dict) -> str:
 def execute(token: str, real: bool, root: Path | None = None) -> dict:
     """마지막 plan의 확인 번호와 같고 아직 안 쓴 번호일 때만 로봇을 움직인다. 아니면 로봇 함수를 하나도 부르지 않는다.
 
-    번호는 이 호출에서 바로 버린다(실패해도 다시 plan해야 한다). 완주하면 그 자리에 물체를 놓았다고 적는다.
+    번호는 이 호출에서 바로 버린다(실패해도 다시 plan해야 한다). 5번에서 그리퍼를 열 때 그 자리에 물체를 놓았다고 적는다(뒤에 멈춰도 남는다).
     """
     p = _latest
     if not p or p["used"] or not token or token != p["token"] or p["real"] != real:
@@ -528,8 +530,6 @@ def execute(token: str, real: bool, root: Path | None = None) -> dict:
     _drive(mods, p, real, run)
     if run.started:
         _write_log(p, real, run)
-    if run.done:
-        _write_used(root, [*read_used(root), p["slot"]["key"]])
     obj = {"name": p["cls"], "x_mm": p["target"]["x_mm"], "y_mm": p["target"]["y_mm"]}  # 로봇이 가려던 물체 자리(오프셋을 더한 값)
     return {"ok": run.done, "reason": run.error or "", "completed": run.done, "slot": p["slot"], "legs_s": [round(s, 2) for s in run.legs], "object": obj}
 
