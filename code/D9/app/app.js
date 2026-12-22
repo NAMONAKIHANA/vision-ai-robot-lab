@@ -6,7 +6,7 @@ const STATUS_TEXT = { ok: "통과", fail: "실패", warn: "경고" };
 const STATUS_ICON = { ok: "i-ok", fail: "i-fail", warn: "i-warn", info: "i-wait" };
 const STAGE_NAMES = ["촬영", "검출", "좌표변환", "경로", "동작"];
 
-const state = { real: false, busy: false, plan: null, readyFailed: 0, grid: null };
+const state = { real: false, busy: false, plan: null, readyFailed: 0 };
 const SVG_NS = "http://www.w3.org/2000/svg";
 const CLASS_COLORS = ["#0f6c80", "#7a4fb3", "#9a5b00", "#2f7d32"];
 
@@ -183,7 +183,7 @@ function showTarget(data) {
     ["가장 높은 곳 Z", `${fmt(base.z_mm)} mm`],
     ["물체 높이", `${fmt(base.height_mm)} mm`],
     ["손목 rz", `${fmt(data.grip_rz_deg)}°${base.yaw_base_deg === null ? " (둥근 물체, 돌리지 않음)" : ""}`],
-    ["놓을 칸", data.slot ? data.slot.name : "—"],
+    ["놓을 곳", data.slot ? data.slot.name : "—"],
   ];
   $("#target").replaceChildren(...facts.map(([k, v]) => el("div", {}, el("dt", { textContent: k }), el("dd", { textContent: v }))));
 }
@@ -232,7 +232,7 @@ function prepared(data) {
     showOverrides(data.overrides_used);
     const total = data.path.reduce((sum, r) => sum + (r.expected_s || 0), 0);
     notice(box, "ok", "경로 검사 통과 — 확인 후 「동작」을 누르세요",
-      `물체 ${data.base.name} → 놓을 칸 ${data.slot.name}. 경유점 6개, 예상 ${total.toFixed(1)} s(첫 구간 제외).`);
+      `물체 ${data.base.name} → 놓을 곳 ${data.slot.name}. 경유점 6개, 예상 ${total.toFixed(1)} s(첫 구간 제외).`);
   } else if (data.done) {
     setStage("검출", "ok", "남은 물체 없음");
     setStage("동작", "ok", `${data.moved}개 끝`);
@@ -245,7 +245,7 @@ function prepared(data) {
   }
 }
 
-/** 디지털 트윈(twin.js)에 새 물체·경로·칸으로 다시 그리라고 알린다. */
+/** 디지털 트윈(twin.js)에 새 물체·경로·놓을 곳으로 다시 그리라고 알린다. */
 function twinChanged() {
   window.dispatchEvent(new Event("twin-changed"));
 }
@@ -291,8 +291,8 @@ function executed(data) {
   if (data.ok) {
     setStage("동작", "ok", "완주");
     $("#moved").textContent = data.moved;
-    notice(box, "ok", `옮겼습니다 (${data.moved}개째)`, `${data.slot.name} 칸에 놓았습니다. 다음 물체는 「촬영」을 누르세요.`);
-    loadUsedSlots();
+    notice(box, "ok", `옮겼습니다 (${data.moved}개째)`, `「${data.slot.name}」 자리에 놓았습니다. 다음 물체는 「촬영」을 누르세요.`);
+    loadPlaces();
   } else {
     setStage("동작", "fail", "멈춤");
     notice(box, "fail", "동작이 멈췄습니다", data.reason || "", data.detail || "");
@@ -320,7 +320,6 @@ function refreshButtons() {
   $("#go-box").classList.toggle("ready", ready && estop && !state.busy);
   $("#go-why").textContent = goWhy(ready, estop);
   document.querySelectorAll("#panel-grid .btn, #panel-test .btn").forEach((b) => { b.disabled = state.busy; });
-  $("#grid-form button[type=submit]").disabled = state.busy || !state.grid || Boolean(state.grid.problem);
   $("#recheck").disabled = state.busy;
 }
 
@@ -332,51 +331,7 @@ function goWhy(ready, estop) {
   return "「동작」을 누르면 한 번 더 확인합니다.";
 }
 
-// ---------- 놓을 곳 격자 ----------
-
-/** pick_engine.slot_position과 같은 규칙: X로 nx칸씩 한 줄을 채운다. 미리보기용이고, 저장할 때 서버가 같은 규칙으로 다시 검사한다. */
-function slotsOf(first, grid) {
-  const out = [];
-  for (let k = 0; k < grid.nx * grid.ny; k++) {
-    out.push({ x_mm: first.x_mm + (k % grid.nx) * grid.dx_mm, y_mm: first.y_mm + Math.floor(k / grid.nx) * grid.dy_mm });
-  }
-  return out;
-}
-
-function gridProblem(c) {
-  const g = c.grid;
-  if (!c.first) return "D7/place.json에 이 클래스의 첫 칸이 없습니다.";
-  if (![g.nx, g.ny].every((n) => Number.isInteger(n) && n >= 1 && n <= 10)) return "칸 수는 1~10의 정수입니다.";
-  if (![g.dx_mm, g.dy_mm].every((d) => Number.isFinite(d) && d !== 0)) return "간격은 0이 아닌 숫자(mm)입니다.";
-  return "";
-}
-
-/** 칸이 작업 범위 X, Y 밖인가. 밖이어도 저장하고 로봇도 가지만, 그 자리는 사람이 확인해야 해서 그림과 문장으로 알린다. */
-function outsideBox(s, box) {
-  return s.x_mm < box[0][0] || s.x_mm > box[0][1] || s.y_mm < box[1][0] || s.y_mm > box[1][1];
-}
-
-function gridField(c, i) {
-  const g = c.grid || { nx: 3, ny: 2, dx_mm: -60, dy_mm: 60 };
-  const input = (key, label, step, min) => el("label", {}, label,
-    el("input", { type: "number", name: `${i}.${key}`, value: g[key], step, ...(min ? { min, max: 10 } : {}), inputMode: "decimal" }));
-  const used = (state.grid.used[c.name] || []).length;
-  const first = c.first ? `첫 칸 X ${fmt(c.first.x_mm)}, Y ${fmt(c.first.y_mm)}, Z ${fmt(c.first.z_mm)} mm` : "첫 칸 없음";
-  const swatch = el("span", { className: "swatch" });
-  swatch.style.background = CLASS_COLORS[i % CLASS_COLORS.length];
-  return el("fieldset", { className: "grid-class" },
-    el("legend", {}, swatch, c.name, c.from_default && c.grid ? " (공통값 사용 중)" : ""),
-    el("p", { className: "hint", textContent: `${first} · 쓴 칸 ${used}개` }),
-    el("div", { className: "grid-inputs" }, input("nx", "X 방향 칸 수", 1, 1), input("ny", "Y 방향 칸 수", 1, 1), input("dx_mm", "X 간격 (mm)", 1), input("dy_mm", "Y 간격 (mm)", 1)),
-    el("p", { className: "grid-problem", id: `grid-problem-${i}` }));
-}
-
-function readGridForm() {
-  const form = $("#grid-form");
-  return state.grid.classes.map((c, i) => ({
-    ...c, grid: Object.fromEntries(["nx", "ny", "dx_mm", "dy_mm"].map((k) => [k, Number(form.elements[`${i}.${k}`].value)])),
-  }));
-}
+// ---------- 놓을 곳 ----------
 
 function svgEl(tag, attrs, text) {
   const node = document.createElementNS(SVG_NS, tag);
@@ -385,85 +340,45 @@ function svgEl(tag, attrs, text) {
   return node;
 }
 
+const PLACE_MM = 60; // 그림에서 놓을 곳 표시의 크기. 물체 크기가 아니다
+
 /** 위에서 본 그림: 위 = X+, 왼쪽 = Y+. 작업 범위와 로봇 베이스(0, 0)가 다 들어오게 비율을 맞춘다. */
-function drawGrid(classes) {
-  const box = state.grid.box;
-  const drawable = classes.filter((c) => c.first && !/^(칸 수|간격)/.test(gridProblem(c)));  // 칸을 계산할 수 없는 값은 그리지 않는다
-  const slots = drawable.flatMap((c) => slotsOf(c.first, c.grid));
-  const xs = [box[0][0], box[0][1], 0, ...slots.map((s) => s.x_mm)], ys = [box[1][0], box[1][1], 0, ...slots.map((s) => s.y_mm)];
-  const xHi = Math.max(...xs) + 40, xLo = Math.min(...xs) - 40, yHi = Math.max(...ys) + 40, yLo = Math.min(...ys) - 40;
-  const scale = 560 / Math.max(yHi - yLo, xHi - xLo);
+function drawPlaces(box, places) {
+  const xs = [box[0][0], box[0][1], 0, ...places.map((p) => p.x_mm)], ys = [box[1][0], box[1][1], 0, ...places.map((p) => p.y_mm)];
+  const xHi = Math.max(...xs) + 60, xLo = Math.min(...xs) - 60, yHi = Math.max(...ys) + 60, yLo = Math.min(...ys) - 60;
+  const scale = 560 / Math.max(yHi - yLo, xHi - xLo), size = PLACE_MM * scale;
   const px = (y) => (yHi - y) * scale, py = (x) => (xHi - x) * scale;
   const svg = $("#grid-svg");
   svg.setAttribute("viewBox", `0 0 ${((yHi - yLo) * scale).toFixed(0)} ${((xHi - xLo) * scale).toFixed(0)}`);
-  const title = svg.querySelector("title");
-  svg.replaceChildren(title);
+  svg.replaceChildren(svg.querySelector("title"));
   svg.append(svgEl("rect", { x: px(box[1][1]), y: py(box[0][1]), width: (box[1][1] - box[1][0]) * scale, height: (box[0][1] - box[0][0]) * scale, class: "ws" }));
   svg.append(svgEl("circle", { cx: px(0), cy: py(0), r: 9, class: "base" }), svgEl("text", { x: px(0) + 14, y: py(0) + 5, class: "lbl" }, "로봇 베이스"));
-  classes.forEach((c, i) => {
-    if (!drawable.includes(c)) return;
-    const size = Math.max(8, Math.min(Math.abs(c.grid.dx_mm), Math.abs(c.grid.dy_mm), 60) * 0.7 * scale);
-    const used = new Set(state.grid.used[c.name] || []);
-    slotsOf(c.first, c.grid).forEach((s, k) => {
-      const out = outsideBox(s, box);
-      const color = CLASS_COLORS[i % CLASS_COLORS.length];
-      svg.append(svgEl("rect", {
-        x: px(s.y_mm) - size / 2, y: py(s.x_mm) - size / 2, width: size, height: size, rx: 3,
-        fill: used.has(k) ? color : "#ffffff", stroke: color, "stroke-width": k === 0 ? 3.5 : 2, "stroke-dasharray": out ? "4 3" : "",
-      }));
-      svg.append(svgEl("text", { x: px(s.y_mm), y: py(s.x_mm) + 4, class: used.has(k) ? "num on" : "num", fill: used.has(k) ? "#fff" : color }, String(k + 1)));
-    });
+  places.forEach((p, i) => {
+    const color = CLASS_COLORS[i % CLASS_COLORS.length];
+    svg.append(svgEl("rect", { x: px(p.y_mm) - size / 2, y: py(p.x_mm) - size / 2, width: size, height: size, rx: 4, fill: p.used ? color : "#ffffff", stroke: color, "stroke-width": 3 }));
+    svg.append(svgEl("text", { x: px(p.y_mm), y: py(p.x_mm) + 5, class: "num", fill: p.used ? "#fff" : color }, p.name));
   });
 }
 
-function gridChanged() {
-  const classes = readGridForm();
-  classes.forEach((c, i) => {
-    const problem = gridProblem(c);
-    const outside = problem ? 0 : slotsOf(c.first, c.grid).filter((s) => outsideBox(s, state.grid.box)).length;
-    const kind = problem ? "fail" : outside ? "warn" : "ok";
-    const line = $(`#grid-problem-${i}`);
-    line.replaceChildren(icon(STATUS_ICON[kind]), problem || (outside ? `${outside}칸이 작업 범위 X, Y 밖입니다(점선 칸). 그 자리의 높이와 주변이 비었는지 눈으로 확인하세요.` : `${c.grid.nx * c.grid.ny}칸 모두 작업 범위 안`));
-    line.className = `grid-problem status ${kind}`;
-  });
-  drawGrid(classes);
+function placeItem(p, i) {
+  const swatch = el("span", { className: "swatch" });
+  swatch.style.background = CLASS_COLORS[i % CLASS_COLORS.length];
+  const kind = p.problem ? "fail" : p.outside ? "warn" : "ok";
+  const text = p.problem || (p.outside ? "작업 범위 X, Y 밖입니다. 그 자리의 높이와 주변이 비었는지 눈으로 확인하세요." : p.used ? "물체를 놓았습니다" : "비어 있습니다");
+  return el("li", {}, el("strong", {}, swatch, p.name),
+    p.problem ? null : el("span", { textContent: `X ${fmt(p.x_mm)}, Y ${fmt(p.y_mm)}, Z ${fmt(p.z_mm)} mm${p.outside && p.used ? " · 물체를 놓았습니다" : ""}` }),
+    el("span", { className: `status ${kind}` }, icon(STATUS_ICON[kind]), text));
 }
 
-async function loadGrid() {
-  const data = await api("/api/grid");
+async function loadPlaces() {
+  const data = await api("/api/places");
   if (!data.ok) return;
-  state.grid = data;
-  $("#grid-file").textContent = data.practice_file
-    ? "지금 place_grid.json은 연습 기본값입니다(practice: true). 실제 장비 모드에서 저장해야 실제 장비 점검(M11)을 통과합니다."
-    : "지금 place_grid.json은 실제 장비에서 정한 값입니다.";
   if (data.problem) {
-    $("#grid-fields").replaceChildren(el("p", { className: "status fail" }, icon("i-fail"), ...withCode(data.problem)));
-    refreshButtons();
+    $("#place-list").replaceChildren(el("li", { className: "status fail" }, icon("i-fail"), ...withCode(data.problem)));
     return;
   }
-  refreshButtons();
-  $("#grid-fields").replaceChildren(...data.classes.map(gridField));
-  gridChanged();
-}
-
-/** 쓴 칸만 다시 읽어 그림에 칠한다. 적고 있던 칸 수와 간격은 그대로 둔다. */
-async function loadUsedSlots() {
-  const data = await api("/api/grid");
-  if (!data.ok || data.problem || !state.grid || state.grid.problem) return;
-  state.grid.used = data.used;
-  drawGrid(readGridForm());
-}
-
-async function saveGrid(event) {
-  event.preventDefault();
-  const by_class = Object.fromEntries(readGridForm().map((c) => [c.name, c.grid]));
-  const data = await busy("격자를 저장하는 중", () => api("/api/grid/save", { by_class }));
-  notice($("#grid-notice"), data.ok ? "ok" : "fail", data.ok ? "저장했습니다" : "저장하지 않았습니다", data.reason || "", data.detail || "");
-  if (data.ok) {
-    await loadGrid();
-    await loadReadiness();
-    twinChanged();
-  }
+  $("#place-list").replaceChildren(...data.classes.map(placeItem));
+  drawPlaces(data.box, data.classes.filter((p) => !p.problem));
 }
 
 // ---------- 장비 테스트 ----------
@@ -476,8 +391,8 @@ const TESTS = {
     ask: ["그리퍼를 열고 닫습니다", "그리퍼가 열림 → 닫힘 → 열림으로 움직입니다. 한 동작이 끝날 때까지 기다린 뒤 다음 동작을 합니다.", ["그리퍼 사이에 손이 없습니다", "비상정지 버튼 옆에 사람이 있습니다"], "여닫기"],
   },
   slots: {
-    path: "/api/slots/reset", text: "칸을 비우는 중",
-    ask: ["놓을 곳 칸을 모두 비웁니다", "앱이 기록한 「쓴 칸」을 지웁니다. 다음 물체는 첫 칸에 놓입니다.", ["실제 놓을 곳의 물체도 치웠습니다"], "비우기"],
+    path: "/api/slots/reset", text: "놓을 곳을 비우는 중",
+    ask: ["놓을 곳을 모두 비웁니다", "앱이 적어 둔 「물체를 놓았습니다」 기록을 지웁니다. 물체가 남아 있으면 다음 물체가 그 위에 부딪힙니다.", ["실제 놓을 곳의 물체도 치웠습니다"], "비우기"],
   },
 };
 
@@ -487,8 +402,11 @@ async function runTest(name) {
   const data = await busy(test.text, () => api(test.path, { confirm: true, estop_ok: true }));
   let body = "";
   if (data.tool_pose) body = `끝단 X ${fmt(data.tool_pose[0])}, Y ${fmt(data.tool_pose[1])}, Z ${fmt(data.tool_pose[2])} mm · 관절 ${data.joints_deg.map((a) => fmt(a)).join(", ")}°`;
-  notice($("#test-notice"), data.ok ? "ok" : "fail", data.ok ? data.reason : "테스트 실패", data.ok ? body : data.reason || "", data.detail || "");
-  if (data.ok && name === "slots") loadUsedSlots();
+  notice($(name === "slots" ? "#grid-notice" : "#test-notice"), data.ok ? "ok" : "fail", data.ok ? data.reason : "테스트 실패", data.ok ? body : data.reason || "", data.detail || "");
+  if (data.ok && name === "slots") {
+    loadPlaces();
+    twinChanged();
+  }
 }
 
 // ---------- 시작 ----------
@@ -499,10 +417,8 @@ function wire() {
   $("#estop").addEventListener("change", refreshButtons);
   $("#go").addEventListener("click", go);
   $("#go-home").addEventListener("click", goHome);
-  $("#grid-form").addEventListener("submit", saveGrid);
-  $("#grid-form").addEventListener("input", gridChanged);
   document.querySelectorAll("[data-test]").forEach((b) => b.addEventListener("click", () => runTest(b.dataset.test)));
 }
 
 wire();
-loadState().then(loadReadiness).then(loadGrid);
+loadState().then(loadReadiness).then(loadPlaces);

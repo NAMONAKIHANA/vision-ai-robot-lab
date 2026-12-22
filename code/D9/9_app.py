@@ -8,7 +8,7 @@
 - 이 컴퓨터(127.0.0.1)에서만 열린다. 화면은 app/ 폴더, API는 /api/ 아래다
 - 로봇은 화면의 「동작」(경로 검사 통과 + 비상정지 확인 + 확인 번호)과 「촬영 대기 자세로 보내기」에서만 움직인다
 - 한 번에 한 요청만 실행한다. 실행 중 다른 요청은 「실행 중」으로 거절한다
-- 학생 파일은 사람이 「저장」을 누를 때만 쓴다: place_grid.json(놓을 곳 격자)
+- 놓을 곳은 클래스마다 D7 place.json의 한 자리다. 앱은 그 파일을 고치지 않는다
 - 실제 장비 모드는 「동작」 한 번마다 demo_log.csv에 한 줄을 더한다(실습 3 시연 기록). 연습 모드는 demo_log.csv를 건드리지 않는다
 """
 
@@ -44,7 +44,6 @@ BODY_MAX = 64 * 1024
 OBJECT_MM = 3.0  # 연습 장면 지우기: 바닥보다 이만큼 높거나 depth가 빈 픽셀을 물체로 본다
 BUSY = "실행 중입니다. 지금 실행이 끝난 뒤 다시 누르세요."
 NOT_CONFIRMED = "확인이 빠졌습니다. 비상정지 버튼 옆에 사람이 있는지 확인하고 다시 누르세요. 로봇은 움직이지 않았습니다."
-GRID_MAX = 10  # 격자 한 변의 칸 수 상한(화면 입력 실수로 수천 칸을 계산하지 않게)
 
 
 class Reply(Exception):
@@ -235,6 +234,7 @@ class App:
             moved = self.moved
             if finished and not self.real:  # 다음 「촬영」은 다음 연습 장면으로 처음부터 센다
                 self.scene, self.reuse_scene, self.moved = self.scene + 1, False, 0
+                pick_engine.reset_slots(self.root)
             return {"ok": False, "done": finished, "moved": moved, "stage": stopped["name"], "reason": stopped["reason"], "stages": stages}
         p = pick_engine.plan(self.real, root=self.root, nooffset=self.nooffset)
         stages.append({"name": "경로", "ok": p["ok"], "reason": p["reason"], "seconds": 0.0})
@@ -294,7 +294,7 @@ class App:
 
     def reset_slots(self, _body: dict) -> dict:
         pick_engine.reset_slots(self.root)
-        return {"ok": True, "reason": "놓을 곳 칸을 모두 비웠습니다. 실제 놓을 곳의 물체도 치우세요."}
+        return {"ok": True, "reason": "놓을 곳을 모두 비웠습니다. 실제 놓을 곳의 물체도 치웠는지 보세요."}
 
     # ---------- 장비 테스트 (사람이 누를 때만) ----------
 
@@ -327,41 +327,18 @@ class App:
             robot.close()
         return {"ok": True, "reason": "그리퍼를 열고 닫고 다시 열었습니다. 완료 신호(DI)는 아직 읽지 않습니다 — 눈으로 확인하세요."}
 
-    # ---------- 놓을 곳 격자 ----------
+    # ---------- 놓을 곳 ----------
 
-    def grid_status(self, _body: dict) -> dict:
-        grids = _read_json(self.root / "D9" / "place_grid.json") or {}
-        return {"ok": True, **readiness.grid_layout(self.root, grids), "practice_file": grids.get("practice") is True, "used": pick_engine.read_used(self.root)}
-
-    def grid_save(self, body: dict) -> dict:
-        """화면의 칸 수·간격을 place_grid.json에 쓴다. 칸이 작업 범위 X, Y 밖이어도 쓰고 알려 준다(Z가 밖이면 쓰지 않는다). 실제 장비 모드에서 쓰면 practice: false."""
-        by_class = body.get("by_class")
-        if not (isinstance(by_class, dict) and by_class):
-            raise Reply("격자 값이 비어 있습니다. 저장하지 않았습니다.")
-        for name, grid in by_class.items():
-            if not (isinstance(grid, dict) and all(type(grid.get(k)) is int and 1 <= grid[k] <= GRID_MAX for k in ("nx", "ny"))):
-                raise Reply(f"{name}: 칸 수는 1~{GRID_MAX}의 정수여야 합니다. 저장하지 않았습니다.")
-        path = self.root / "D9" / "place_grid.json"
-        old = _read_json(path) or {}
-        new = {"practice": not self.real, "by_class": {n: {k: g.get(k) for k in ("nx", "ny", "dx_mm", "dy_mm")} for n, g in by_class.items()}}
-        if old.get("default"):
-            new["default"] = old["default"]
-        layout = readiness.grid_layout(self.root, new)
-        problem = layout["problem"] or next((c["problem"] for c in layout["classes"] if c["problem"]), "")
-        if problem:
-            raise Reply(f"{problem} 저장하지 않았습니다.")
-        path.write_text(json.dumps(new, ensure_ascii=False, indent=2), encoding="utf-8")
-        used = pick_engine.read_used(self.root)
-        note = " 쓴 칸 기록이 남아 있습니다. 칸 번호가 바뀌었으면 「칸 비우기」를 누르세요." if any(used.values()) else ""
-        outside = readiness.outside_xy([s for c in layout["classes"] for s in c["slots"]], layout["box"])
-        if outside:
-            note += f" 칸 {outside}개가 작업 범위 X, Y 밖입니다. 그 자리의 높이와 주변이 비었는지 눈으로 확인하세요."
-        return {"ok": True, "reason": f"place_grid.json에 저장했습니다.{note}", **layout, "used": used}
+    def places(self, _body: dict) -> dict:
+        """클래스마다 놓을 곳 한 자리와 이미 물체를 놓았는지(used)."""
+        spots, used = readiness.place_spots(self.root), pick_engine.read_used(self.root)
+        classes = [{**c, "name": pick_engine.place_name(c["key"]), "used": c["key"] in used} for c in spots["classes"]]
+        return {"ok": True, **spots, "classes": classes}
 
     # ---------- 디지털 트윈 ----------
 
     def twin(self, _body: dict) -> dict:
-        """작업 범위, 로봇(촬영 대기 자세)과 그리퍼, 카메라와 찍은 사진, 물체, 경로, 놓을 곳 칸을 베이스 좌표(mm)로. 파일만 읽고 로봇에 접속하지 않는다."""
+        """작업 범위, 로봇(촬영 대기 자세)과 그리퍼, 카메라와 찍은 사진, 물체, 경로, 놓을 곳을 베이스 좌표(mm)로. 파일만 읽고 로봇에 접속하지 않는다."""
         to_base = _load(self.root / "D6" / "2_to_base.py", "to_base_twin")
         _, limits = self._robot()
         notes, camera, objects, box = [], None, [], None
@@ -403,7 +380,7 @@ class App:
             "home": None if h is None else [h.x_mm, h.y_mm, h.z_mm, *h.rotation_deg], "home_joints": home_joints, "path_joints": path_joints,
             "camera": camera, "photo": photo, "gripper": gripper, "objects": objects, "base_target": _read_json(self.root / "D6" / "base_target.json"),
             "photo_fill": photo_fill(self.image_path(photo), self.image_path("mask")) if photo else None,
-            "path": path, "grasp": grasp, "slot": pick_engine._latest.get("slot"), "grid": self.grid_status({}), "notes": notes,
+            "path": path, "grasp": grasp, "slot": pick_engine._latest.get("slot"), "places": self.places({})["classes"], "notes": notes,
             "grip_at": pick_engine.GRIP_AT, "release_at": pick_engine.RELEASE_AT,  # 경로 재생 때 집고 놓는 경유점 번호
         }
 
@@ -425,12 +402,7 @@ class App:
         p = pick_engine._latest
         if not p or box is None or gripper is None:
             return None
-        slot, grid = p["slot"], self.grid_status({})
-        others = [
-            (c["slots"][i]["x_mm"], c["slots"][i]["y_mm"])
-            for c in grid["classes"] for i in grid["used"].get(c["name"], [])
-            if i < len(c["slots"]) and (c["name"], i) != (slot["key"], slot["index"])
-        ]
+        others = [(c["x_mm"], c["y_mm"]) for c in self.places({})["classes"] if c["used"] and c["key"] != p["slot"]["key"]]
         poses = [pose for _, pose, _ in p["path"]]
         return grasp_view.grasp(poses[pick_engine.GRIP_AT - 1], poses[pick_engine.RELEASE_AT - 1], p["raw"], p["target"], box, gripper, others)
 
@@ -463,13 +435,13 @@ class App:
 
 
 GET_ROUTES = {
-    "/api/state": App.state, "/api/readiness": App.check, "/api/grid": App.grid_status,
+    "/api/state": App.state, "/api/readiness": App.check, "/api/places": App.places,
     "/api/twin": App.twin, "/api/twin/robot": App.twin_robot,
 }
 POST_ROUTES = {
     "/api/prepare": App.prepare, "/api/execute": App.execute, "/api/home/go": App.go_home,
     "/api/slots/reset": App.reset_slots, "/api/test/robot": App.test_robot, "/api/test/camera": App.test_camera,
-    "/api/test/gripper": App.test_gripper, "/api/grid/save": App.grid_save,
+    "/api/test/gripper": App.test_gripper,
 }
 
 

@@ -2,10 +2,10 @@
 
   plan(real, cls_name)   경로를 만들고 검사한다. 로봇에 접속하지 않는다. 성공하면 일회용 확인 번호(token)를 돌려준다
   execute(token, real)   확인 번호가 마지막 plan의 것이고 아직 안 썼을 때만 로봇을 움직인다. 번호는 한 번 쓰면 버린다
-  reset_slots()          놓을 곳 격자의 쓴 칸을 모두 비운다
+  reset_slots()          물체를 놓은 자리 기록을 모두 지운다
   erase_object(...)      연습 장면에서 옮긴 물체를 바닥 depth와 바닥 색으로 지운다
 - 경로·검사·이동은 D7 2_move_path.py, D6 robot_io.py, D8 gripper_io.py를 파일 그대로 불러 쓴다(고치지 않는다)
-- 놓을 곳: D7 place.json 점을 격자 첫 칸으로 두고 place_grid.json의 칸 수·간격으로 칸을 만든다. 쓴 칸은 captures/slots.json
+- 놓을 곳: 클래스마다 D7 place.json의 자리 하나다. 물체를 놓은 자리는 captures/slots.json에 적고, 지우기 전에는 그 자리에 또 놓지 않는다
 - pick_settings.json이 있으면 SAFE_Z_MM, DOWN_MM, JAW_OFFSET_FROM_TOOL_X_DEG, WRIST_RZ_RANGE_DEG를 move_path 모듈 값 대신 쓴다(plan 동안만)
   그리퍼를 달면 플랜지가 그리퍼 길이만큼 높아져 D7의 SAFE_Z_MM 200에 팔이 닿지 않을 수 있다. 그때 SAFE_Z_MM을 낮춘다
 - 도달 검사: plan은 경유점마다 D3 robot_view.py의 HCR-3A 모델 역기구학으로 플랜지 자세(손가락 끝 − tool_offset_mm)를 풀어 본다.
@@ -16,7 +16,7 @@
     깊이 검사(작업대, 턱 받침)와 내리는 식은 D8 grasp_check.py의 checked_depth, lower_to_depth다. 실제 장비 plan은 D8 gripper_io.py의 JAW_LENGTH_MM이 비어 있으면 멈춘다
 - 집기 전 검사: 실제 장비 plan은 D8 grasp_check.py로 세 턱이 내려갈 자리가 비었는지 D5 장면 depth에서 본다. 걸리면 경로를 만들지 않는다. 연습 plan은 건너뛴다
 실행: 앱(9_app.py)이 부른다. 단독 실행 없음
-읽는 파일: ../D6/base_target.json, ../D6/robot.json, ../D6/offset.json(없으면 보정 없이 간다), ../D7/place.json, ../D7/2_move_path.py, ../D8/gripper_io.py, ../D3/robot_view.py, ../D3/robot_model/hcr3a.npz, place_grid.json, pick_settings.json, captures/slots.json
+읽는 파일: ../D6/base_target.json, ../D6/robot.json, ../D6/offset.json(없으면 보정 없이 간다), ../D7/place.json, ../D7/2_move_path.py, ../D8/gripper_io.py, ../D3/robot_view.py, ../D3/robot_model/hcr3a.npz, pick_settings.json, captures/slots.json
           실제 장비 plan은 ../D8/grasp_check.py와 그 파일이 읽는 ../D5/target.json(장면 depth·마스크), ../D6/intrinsics.json, ../D6/T_base_cam.json도 읽는다
 쓰는 파일: captures/slots.json, app_log.csv
 """
@@ -233,51 +233,35 @@ def _slots_path(root: Path | None) -> Path:
     return _dirs(root)[4] / "captures" / "slots.json"
 
 
-def read_used(root: Path | None) -> dict[str, list[int]]:
-    """쓴 칸 {클래스: [칸 번호(0부터)]}. captures/slots.json이 없으면 빈 dict."""
+def read_used(root: Path | None) -> list[str]:
+    """물체를 놓은 자리의 클래스 이름들. captures/slots.json이 없으면 빈 목록."""
     path = _slots_path(root)
     if not path.exists():
-        return {}
-    return json.loads(path.read_text(encoding="utf-8")).get("used", {})
+        return []
+    return [key for key, used in json.loads(path.read_text(encoding="utf-8")).get("used", {}).items() if used]
 
 
 def reset_slots(root: Path | None = None) -> None:
-    """쓴 칸을 모두 비운다(앱의 「칸 비우기」)."""
+    """물체를 놓은 자리 기록을 모두 지운다(앱의 「놓을 곳 비우기」)."""
+    _write_used(root, [])
+
+
+def _write_used(root: Path | None, keys: list[str]) -> None:
     path = _slots_path(root)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"used": {}}, ensure_ascii=False, indent=2), encoding="utf-8")
+    path.write_text(json.dumps({"used": dict.fromkeys(keys, True)}, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def _mark_used(root: Path | None, key: str, index: int) -> None:
-    used = read_used(root)
-    used.setdefault(key, []).append(index)
-    path = _slots_path(root)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps({"used": used}, ensure_ascii=False, indent=2), encoding="utf-8")
+def place_name(key: str) -> str:
+    """화면에 쓸 놓을 곳 이름. 클래스별 자리가 없는 물체는 모두 공통 자리로 간다."""
+    return "공통" if key == "default" else key
 
 
-def next_slot(root: Path | None, key: str, first: dict) -> dict:
-    """클래스 key의 다음 빈 칸 {key, index, name, x_mm, y_mm, z_mm}. first는 place.json이 정한 첫 칸. 격자가 없거나 다 찼으면 SystemExit."""
-    path = _dirs(root)[4] / "place_grid.json"
-    if not path.exists():
-        raise SystemExit("D9/place_grid.json이 없습니다. 앱의 놓을 곳 화면에서 격자를 정하세요.")
-    grid_file = json.loads(path.read_text(encoding="utf-8"))
-    grid = (grid_file.get("by_class") or {}).get(key) or grid_file.get("default")
-    if not grid:
-        raise SystemExit(f"D9/place_grid.json에 「{key}」 격자가 없습니다. 앱의 놓을 곳 화면에서 격자를 정하세요.")
-    nx, ny = int(grid["nx"]), int(grid["ny"])
-    taken = set(read_used(root).get(key, []))
-    free = next((i for i in range(nx * ny) if i not in taken), None)
-    if free is None:
-        raise SystemExit(f"놓을 곳이 다 찼습니다. 「{key}」 격자 {nx * ny}칸을 모두 썼습니다. 칸 비우기를 누르세요.")
-    return {"key": key, "index": free, "name": f"{key} {free + 1}/{nx * ny}", **slot_position(first, grid, free)}
-
-
-def slot_position(first: dict, grid: dict, index: int) -> dict:
-    """격자 index번째 칸의 {x_mm, y_mm, z_mm}. 칸은 X로 nx개씩 줄을 채운다. readiness.py M11도 이 함수로 칸을 계산한다."""
-    nx = int(grid["nx"])
-    ix, iy = index % nx, index // nx
-    return {"x_mm": first["x_mm"] + ix * grid["dx_mm"], "y_mm": first["y_mm"] + iy * grid["dy_mm"], "z_mm": first["z_mm"]}
+def free_place(root: Path | None, key: str, point: dict) -> dict:
+    """클래스 key의 놓을 곳 {key, name, x_mm, y_mm, z_mm}. point는 place.json의 자리다. 이미 물체를 놓았으면 SystemExit."""
+    if key in read_used(root):
+        raise SystemExit(f"「{place_name(key)}」 자리에 이미 물체를 놓았습니다. 그 물체를 치운 뒤 「놓을 곳 비우기」를 누르고 다시 촬영하세요.")
+    return {"key": key, "name": place_name(key), **{k: point[k] for k in ("x_mm", "y_mm", "z_mm")}}
 
 
 def _read_offset(move_path: ModuleType, d6: Path, real: bool) -> dict | None:
@@ -383,7 +367,7 @@ def _plan_inner(real: bool, cls_name: str | None, root: Path | None, nooffset: b
         name = cls_name or target["name"]
         by_class = place.get("by_class") or {}
         key = name if name in by_class else "default"  # 클래스별 놓을 곳이 없으면 앱 놓을 곳 화면·M11과 같은 이름
-        slot = next_slot(root, key, move_path.choose_place(place, name))
+        slot = free_place(root, key, move_path.choose_place(place, name))
         spot = {**place, **{k: slot[k] for k in ("x_mm", "y_mm", "z_mm")}}
         _check_spots(move_path, target, spot)
         path = move_path.grip_path(target, spot, limits)  # D8과 같은 손목 자세. 덮어쓴 JAW·손목 범위·턱 대칭이 여기 반영된다
@@ -524,7 +508,7 @@ def _inputs_changed(move_path: ModuleType, p: dict) -> str:
 def execute(token: str, real: bool, root: Path | None = None) -> dict:
     """마지막 plan의 확인 번호와 같고 아직 안 쓴 번호일 때만 로봇을 움직인다. 아니면 로봇 함수를 하나도 부르지 않는다.
 
-    번호는 이 호출에서 바로 버린다(실패해도 다시 plan해야 한다). 완주하면 그 칸을 쓴 칸으로 기록한다.
+    번호는 이 호출에서 바로 버린다(실패해도 다시 plan해야 한다). 완주하면 그 자리에 물체를 놓았다고 적는다.
     """
     p = _latest
     if not p or p["used"] or not token or token != p["token"] or p["real"] != real:
@@ -545,7 +529,7 @@ def execute(token: str, real: bool, root: Path | None = None) -> dict:
     if run.started:
         _write_log(p, real, run)
     if run.done:
-        _mark_used(root, p["slot"]["key"], p["slot"]["index"])
+        _write_used(root, [*read_used(root), p["slot"]["key"]])
     obj = {"name": p["cls"], "x_mm": p["target"]["x_mm"], "y_mm": p["target"]["y_mm"]}  # 로봇이 가려던 물체 자리(오프셋을 더한 값)
     return {"ok": run.done, "reason": run.error or "", "completed": run.done, "slot": p["slot"], "legs_s": [round(s, 2) for s in run.legs], "object": obj}
 

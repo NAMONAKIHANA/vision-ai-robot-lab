@@ -1,4 +1,4 @@
-// D9 시연 앱 — 디지털 트윈. /api/twin이 준 베이스 좌표(mm)로 작업 범위·로봇·그리퍼·카메라·찍은 사진·물체·경로·놓을 곳 칸을 한 화면에 3D로 그린다.
+// D9 시연 앱 — 디지털 트윈. /api/twin이 준 베이스 좌표(mm)로 작업 범위·로봇·그리퍼·카메라·찍은 사진·물체·경로·놓을 곳을 한 화면에 3D로 그린다.
 // 그림만 그린다. 로봇은 「로봇 자세 읽기」(/api/test/robot, 움직이지 않음)를 누를 때만 접속한다.
 import * as THREE from "three";
 import { OrbitControls } from "./vendor/OrbitControls.js";
@@ -436,17 +436,13 @@ function addPath(path) {
   });
 }
 
-function addSlots(grid, slot) {
-  grid.classes.forEach((c) => {
-    const used = new Set(grid.used[c.name] || []);
-    const size = Math.max(16, Math.min(Math.abs(c.grid?.dx_mm || 40), Math.abs(c.grid?.dy_mm || 40), 60) * 0.7);
-    c.slots.forEach((s, k) => {
-      const current = slot && slot.key === c.name && slot.index === k;
-      const sq = new THREE.Mesh(new THREE.PlaneGeometry(size, size), mat(current ? COLORS.target : COLORS.slot, { transparent: true, opacity: used.has(k) ? 0.85 : current ? 0.6 : 0.18, side: THREE.DoubleSide }));
-      sq.position.set(s.x_mm, s.y_mm, s.z_mm);
-      world.add(sq);
-    });
-    if (c.slots.length) world.add(label(`놓을 곳 ${c.name}`, new THREE.Vector3(c.slots[0].x_mm, c.slots[0].y_mm, c.slots[0].z_mm + 50), COLORS.slot, 15));
+/** 클래스마다 놓을 곳 한 자리. 이번에 놓을 자리는 세 턱과 물체 모양(addGrasp)이 함께 보인다. 진한 표시는 이미 물체를 놓은 자리다. */
+function addPlaces(places, slot) {
+  places.filter((p) => !p.problem).forEach((p) => {
+    const color = slot && slot.key === p.key ? COLORS.target : COLORS.slot, at = new THREE.Vector3(p.x_mm, p.y_mm, floorZ + 1);
+    const spot = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), mat(color, { transparent: true, opacity: p.used ? 0.85 : 0.35, side: THREE.DoubleSide }));
+    spot.position.copy(at);
+    world.add(spot, label(`놓을 곳 ${p.name}${p.used ? " (놓음)" : ""}`, new THREE.Vector3(p.x_mm, p.y_mm, p.z_mm + 50), COLORS.slot, 15));
   });
 }
 
@@ -463,7 +459,7 @@ function aim(d, z0) {
   seen.forEach((q) => fit.expandByPoint(q));
   if (model && d.home_joints) linkFrames(model.dh, d.home_joints).forEach((m) => fit.expandByPoint(new THREE.Vector3().setFromMatrixPosition(m)));
   d.objects.forEach((o) => add(o.x_mm, o.y_mm, o.z_top_mm));
-  d.grid.classes.forEach((c) => c.slots.forEach((s) => add(s.x_mm, s.y_mm, s.z_mm)));
+  d.places.filter((p) => !p.problem).forEach((p) => add(p.x_mm, p.y_mm, p.z_mm));
   const ball = fit.getBoundingSphere(new THREE.Sphere());
   const half = Math.atan(Math.tan((eye.fov * Math.PI) / 360) * Math.min(1, eye.aspect));  // 좁은 쪽 화각의 절반
   const far = (ball.radius / Math.sin(half)) * 0.85;  // 공으로 어림한 크기라 조금 당겨 본다
@@ -504,7 +500,7 @@ function writeLegend(d) {
     ["찍힌 범위", photo ? `찍은 사진을 작업대 높이에 펼쳤습니다. 높이가 있는 물체는 사진에서 바깥쪽으로 밀려 보입니다${cut ? ". 경로 재생 때 사진 속 목표 물체도 함께 옮겨집니다" : ""}` : "사진이 없거나 카메라가 아래를 보지 않아 테두리만 그렸습니다"],
     ["물체", `${d.objects.length}개${target ? ` · 목표 ${target.class} (${fmt([target.x_mm, target.y_mm, target.z_top_mm])}) mm` : ""}`],
     ...(d.grasp ? [["집는 자리", `${graspText(d.grasp.pick)} · 보정 (${fmt(d.grasp.shift_mm)}) mm를 더한 자리`], ["놓는 자리", graspText(d.grasp.place)]] : []),
-    ["경로", d.path.length ? `경유점 ${d.path.length}개${d.slot ? ` → 놓을 칸 ${d.slot.name}` : ""}` : "아직 만들지 않았습니다"],
+    ["경로", d.path.length ? `경유점 ${d.path.length}개${d.slot ? ` → 놓을 곳 ${d.slot.name}` : ""}` : "아직 만들지 않았습니다"],
   ];
   legend.replaceChildren(...rows.map(([k, v]) => {
     const tr = document.createElement("tr");
@@ -558,7 +554,7 @@ async function load() {
   addObjects(data.objects, z0);
   addPath(data.path);
   addGrasp(data.grasp, data.gripper);
-  addSlots(data.grid, data.slot);
+  addPlaces(data.places, data.slot);
   ["pick", "place"].forEach((key) => { document.getElementById(`twin-${key}`).disabled = !data.grasp; });
   photoBox.hidden = !data.photo;
   if (data.photo) photoBox.querySelector("img").src = `/api/image/${data.photo}?t=${Date.now()}`;

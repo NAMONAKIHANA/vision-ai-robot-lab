@@ -163,7 +163,7 @@ def lab3(demo, n):
     short = sorted(done - have, key=lambda x: int(x) if x.isdigit() else 0)
     check("완주한 회마다 final_ruler.csv에 줄자 값 (회 번호가 demo_log.csv와 같다)", bool(done) and not short, f"줄자 값이 없는 회: {', '.join(short)}" if short else "" if done else "완주한 회가 있어야 맞춰 볼 수 있다")
     moved = {r.get("물체") for r in group if r.get("물체")}
-    own = sorted(moved & set(sub(read_json(Path("../D7/place.json")), "by_class")))  # 앱은 by_class에 있는 클래스만 그 클래스의 격자에 놓는다. 없으면 모두 같은 격자의 다음 칸이다
+    own = sorted(moved & set(sub(read_json(Path("../D7/place.json")), "by_class")))  # 앱은 by_class에 있는 클래스만 그 클래스의 자리에 놓는다. 없으면 모두 공통 자리로 간다
     detail = f"옮긴 클래스 {sorted(moved)}. D5 2_pick_target.py의 TARGET을 다른 클래스 번호로 바꿔 한 개 더 옮긴다"
     if len(moved) >= 2:
         detail = f"옮긴 클래스 {sorted(moved)} 가운데 ../D7/place.json의 by_class에 있는 것은 {own}. D7에서 python 1_save_place.py class로 클래스별 놓을 곳을 만든다"
