@@ -30,7 +30,7 @@ def read_csv(path: Path) -> list[dict[str, str]]:
             text = raw.decode("cp949")
         except UnicodeDecodeError:
             raise SystemExit(f"{path.as_posix()}를 읽지 못했습니다. 「CSV UTF-8(쉼표로 분리)」로 다시 저장하세요.") from None
-    return list(csv.DictReader(text.splitlines()))
+    return list(csv.DictReader(text.splitlines(keepends=True)))
 
 
 def latest_group(rows: list[dict[str, str]], mode: str, variant: str = "기본") -> list[dict[str, str]]:
@@ -69,6 +69,20 @@ def print_stopped(stopped: list[dict]) -> None:
         where = f"{s['run']}회  " if "run" in s else ""
         print(f"  멈춤  {where}{s['result']}  의심 단계: {names}")
         print(f"        기록에 적힌 이유: {s['reason']}")
+
+
+def slow_case(finished: list[dict[str, str]], used: int | None) -> dict:
+    """가장 오래 걸린 완주 회. 그 회를 이미 오차 사례로 썼으면(used) 남은 완주 회에서 고른다."""
+    def seconds(r: dict[str, str]) -> float:
+        return sum(float(r[f"{s}_s"]) for s in STAGES)
+
+    slow = max(finished, key=seconds)
+    kind = "가장 오래 걸린 회"
+    rest = [r for r in finished if int(r["회"]) != used]
+    if int(slow["회"]) == used and rest:
+        slow = max(rest, key=seconds)
+        kind = f"{used}회를 빼고 가장 오래 걸린 회"
+    return {"kind": kind, "run": int(slow["회"]), "time": slow["시각"]}
 
 
 def main() -> None:
@@ -114,8 +128,7 @@ def main() -> None:
         first = stopped[0]
         cases.append({"kind": "멈춤", "run": first["run"], "result": first["result"], "reason": first["reason"], "suspects": first["suspects"]})
     elif done:
-        slow = max((r for r in group if r["결과"] == "완주"), key=lambda r: sum(float(r[f"{s}_s"]) for s in STAGES))
-        cases.append({"kind": "가장 오래 걸린 회", "run": int(slow["회"]), "time": slow["시각"]})
+        cases.append(slow_case([r for r in group if r["결과"] == "완주"], cases[0]["run"] if cases else None))
     print("\n실패 사례 2건 (각각 언제 · 이유 · 실제 장비에서 본 것 · 원인(확인/추측) · 다음에 할 일 다섯 칸을 적는다)")
     for c in cases:
         print(f"  {c['kind']}: {c['run']}회")

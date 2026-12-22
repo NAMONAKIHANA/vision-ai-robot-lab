@@ -20,8 +20,8 @@ STAGES = ("촬영", "검출", "좌표변환", "모션+DO")  # D8 2_run_all.py와
 
 def load(path: Path) -> list[dict[str, str]]:
     if not path.exists():
-        maker = "D8 2_run_all.py" if path.name == "run_log.csv" else "9_app.py real"  # run_log.csv는 D8이, demo_log.csv는 시연 앱이 쓴다
-        raise SystemExit(f"{path.as_posix()} 파일이 없습니다. {maker}를 먼저 실행하세요.")
+        maker = "D8 2_run_all.py를" if path.name == "run_log.csv" else "9_app.py real을"  # run_log.csv는 D8이, demo_log.csv는 시연 앱이 쓴다
+        raise SystemExit(f"{path.as_posix()} 파일이 없습니다. {maker} 먼저 실행하세요.")
     with path.open(encoding="utf-8-sig", newline="") as f:
         rows = list(csv.DictReader(f))
     if not rows or "결과" not in rows[0]:
