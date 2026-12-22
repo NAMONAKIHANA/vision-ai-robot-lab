@@ -117,6 +117,11 @@ def _settings_problem() -> str | None:
     return None
 
 
+def _on_dos(signals: tuple[int, ...]) -> str:
+    """위치 번호를 부를 때 켜지는 컨트롤러 DO. 예: 「DO 1, 3 켬」. 펜던트 I/O 화면과 견줄 때 쓴다."""
+    return f"DO {', '.join(str(do) for do, on in zip(GRIPPER_DOS or (), signals) if on)} 켬"
+
+
 def connect_gripper(real: bool, limits, robot, name: str | None = None) -> Gripper:
     """real이 아니면 연습 그리퍼(robot은 쓰지 않는다). 실제 장비면 robot과 같은 연결로 DO를 바꾼다. 아래 값이 맞지 않으면 실제 장비 DO를 바꾸지 않는다.
 
@@ -134,5 +139,7 @@ def connect_gripper(real: bool, limits, robot, name: str | None = None) -> Gripp
     if not limits.tool_offset_mm > 0:
         raise SystemExit("robot.json의 tool_offset_mm이 0입니다. 펜던트 TCP는 0이라, 그리퍼 길이를 넣지 않으면 플랜지를 손가락 끝 자리로 보내 그리퍼가 작업대에 부딪힙니다. 강사에게 그리퍼 길이를 받아 넣으세요.")
     preset = GRIP_PRESET_BY_CLASS.get(name, GRIP_PRESET)
-    print(f"그리퍼 위치 번호: 열 때 대기 {WAIT_PRESET}, 닫을 때 파지 {preset}" + (f" (물체 이름 '{name}')" if name in GRIP_PRESET_BY_CLASS else ""))
+    if GRIP_PRESET_BY_CLASS and name not in GRIP_PRESET_BY_CLASS:  # 이름을 잘못 적으면 다른 물체의 세기로 잡는다
+        print(f"경고: GRIP_PRESET_BY_CLASS에 물체 이름 '{name}'이 없어 GRIP_PRESET {GRIP_PRESET}번으로 잡습니다.")
+    print(f"그리퍼 위치 번호: 열 때 대기 {WAIT_PRESET} ({_on_dos(WAIT_SIGNALS[WAIT_PRESET])}), 닫을 때 파지 {preset} ({_on_dos(GRIP_SIGNALS[preset])})" + (f", 물체 이름 '{name}'" if name in GRIP_PRESET_BY_CLASS else ""))
     return RealGripper(robot, GRIPPER_DOS, WAIT_PRESET, preset)
