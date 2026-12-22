@@ -255,8 +255,8 @@ async function prepare() {
   showPath([]);
   showTarget({});
   resetStages();
-  setStage("촬영", "run", "도는 중");
-  const data = await busy("촬영 → 검출 → 좌표 → 경로를 차례로 하는 중", () => api("/api/prepare", {}));
+  setStage("촬영", "run", state.real ? "터미널에서 Enter" : "도는 중");
+  const data = await busy(state.real ? "앱을 띄운 터미널에서 Enter를 누르면 찍습니다. 이어서 검출 → 좌표 → 경로" : "촬영 → 검출 → 좌표 → 경로를 차례로 하는 중", () => api("/api/prepare", {}));
   prepared(data);
   twinChanged();
 }
@@ -385,7 +385,7 @@ async function loadPlaces() {
 
 const TESTS = {
   robot: { path: "/api/test/robot", text: "로봇 상태를 읽는 중" },
-  camera: { path: "/api/test/camera", text: "사진을 찍는 중" },
+  camera: { path: "/api/test/camera", text: "사진을 찍는 중 (실제 장비는 앱을 띄운 터미널에서 Enter를 누르면 찍습니다)" },
   gripper: {
     path: "/api/test/gripper", text: "그리퍼를 여닫는 중",
     ask: ["그리퍼를 열고 닫습니다", "그리퍼가 열림 → 닫힘 → 열림으로 움직입니다. 한 동작이 끝날 때까지 기다린 뒤 다음 동작을 합니다.", ["그리퍼 사이에 손이 없습니다", "비상정지 버튼 옆에 사람이 있습니다"], "여닫기"],
