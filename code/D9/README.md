@@ -59,10 +59,10 @@
 
 5. 오차 사슬(실습 1, 4)에는 앞 날 파일이 쓰인다. `4_mm_chain.py`는 `../D2`, `../D5`, `../D6`, `../D7`의 `captures/mm_error.json`을 읽는다(각 날의 mm 오차 스크립트가 만든다. 그 날 연습 값은 `captures/sample/mm_error.json`이고 표에 「연습」으로 나온다). 앞 날 파일이 없어도 된다. 없는 날은 표에 「없음」으로 나오고 멈추지 않으며, `submit.py`는 D9 줄만 본다. 실습 3에서 클래스 2개를 옮기려면 `../D7/place.json`에 `by_class`(클래스 이름별 놓을 곳)가 2곳 이상 있어야 한다. 실제 장비 파일은 D7에서 `python 1_save_place.py class`로 클래스마다 저장한 것이다.
 
-6. 앱이 물체를 집을 깊이를 `code/D9/pick_settings.json`에 적는다. 받은 파일은 연습 값이라 고치지 않으면 M12가 실패로 나오고 「촬영」이 꺼진다. 앱은 D8 `gripper_io.py`에 넣은 깊이를 읽지 않는다.
+6. 앱이 물체를 집을 깊이를 `code/D9/pick_settings.json`에 적는다. 받은 파일은 연습 값이라 고치지 않으면 M12가 실패로 나오고 「촬영」이 꺼진다. 앱은 D8 `gripper_io.py`의 `GRIP_DEPTH_MM`을 읽지 않는다(물체별 값 `GRIP_DEPTH_BY_CLASS`는 읽는다).
 
    - `"practice": true`를 `"practice": false`로 바꾼다.
-   - 그 아래에 `"GRIP_DEPTH_MM": 숫자,` 한 줄을 넣는다. 숫자는 D8 `gripper_io.py`의 `GRIP_DEPTH_MM`으로 물체를 집었던 값이다. 줄 끝 쉼표를 빼면 파일을 읽지 못한다. 자세한 것은 아래 「처음 한 번」 5번에 있다.
+   - 그 아래에 `"GRIP_DEPTH_MM": 숫자,` 한 줄을 넣는다. 숫자는 D8 `gripper_io.py`의 `GRIP_DEPTH_MM`으로 물체를 집었던 값이다. 줄 끝 쉼표를 빼면 파일을 읽지 못한다. 물체마다 깊이가 다르면 여기에는 가장 낮은 물체의 값을 넣고, 물체별 값은 D8 `gripper_io.py`의 `GRIP_DEPTH_BY_CLASS`에 적는다. 앱은 물체 이름이 거기 있으면 그 값을 쓴다. 자세한 것은 아래 「처음 한 번」 5번에 있다.
    - `D6/robot.json`의 `z_min_mm`과 `workspace_mm`의 `z` 첫째 값을 아직 낮추지 않았으면 D8 README 「0. 준비」 8번대로 강사와 함께 낮춘다. 낮추지 않아도 M12가 실패한다.
 
 ### 오늘 확인받을 것

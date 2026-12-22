@@ -75,7 +75,7 @@ D9 실제 장비 시연은 앱 `python 9_app.py real`로 한다. D9에는 연습
    git checkout code/D8/gripper_io.py   # 이 파일만 고치기 전으로 되돌린다
    ```
 
-   받은 뒤 `gripper_io_backup.py`를 열어 넣어 둔 값(`JAW_LENGTH_MM`, 바꿨다면 `GRIP_WAIT_S`, `GRIP_DEPTH_MM`, `GRIP_PRESET`, `GRIP_PRESET_BY_CLASS`)을 새 `gripper_io.py`에 옮겨 적는다. `OPEN_DO`, `CLOSE_DO`는 옮기지 않는다. 아래 5번에서 `GRIPPER_DOS`를 넣는다.
+   받은 뒤 `gripper_io_backup.py`를 열어 넣어 둔 값(`JAW_LENGTH_MM`, 바꿨다면 `GRIP_WAIT_S`, `GRIP_DEPTH_MM`, `GRIP_DEPTH_BY_CLASS`, `GRIP_PRESET`, `GRIP_PRESET_BY_CLASS`)을 새 `gripper_io.py`에 옮겨 적는다. `OPEN_DO`, `CLOSE_DO`는 옮기지 않는다. 아래 5번에서 `GRIPPER_DOS`를 넣는다.
 
    이 순서를 건너뛰고 받아서 「CONFLICT」가 나왔으면 아래 두 줄을 친다. 첫 줄이 값이 든 파일을 따로 두고, 둘째 줄이 `gripper_io.py`를 새로 받은 파일로 되돌린다. 그다음 `gripper_io_backup.py`에서 넣어 둔 값을 찾아 새 파일에 다시 넣는다. 다른 파일에 채운 빈칸은 이미 돌아와 있다. 빼 둔 변경 하나가 남는데 지우지 않는다(`git stash drop`을 치지 않는다).
 
@@ -235,13 +235,24 @@ JRT GUI는 위치 번호의 값을 그리퍼에 저장할 때만 쓴다. 실행 
 
 `gripper_io.py`의 `GRIP_DEPTH_MM`이 비어 있으면(`None`, 처음 값) 2번과 5번 경유점은 D7과 같이 윗면 + `DOWN_MM`(50 mm)이다. 턱이 물체 위에서 닫히므로 물체를 집지 않는다. 숫자를 넣으면 2번은 물체 가장 높은 곳 − `GRIP_DEPTH_MM`, 5번은 놓을 곳 윗면 − `GRIP_DEPTH_MM`으로 바뀌어 턱이 물체 옆으로 내려가 집는다. 기준은 다 닫은 손가락 끝이다.
 
-값은 가장 낮은 물체 높이의 절반으로 넣고, `JAW_LENGTH_MM`보다 5 mm 이상 작게 둔다. 물체 높이는 자로 재거나 `../D6/base_target.json`의 `height_mm`에서 읽는다. 값은 조마다 하나라서, 높이가 다른 물체를 함께 쓰면 가장 낮은 물체에 맞춘다. 예: 물체 높이 40 mm, 턱 길이 28 mm이면 20 mm. 물체 높이 60 mm, 턱 길이 28 mm이면 절반 30 mm가 턱 길이를 넘으므로 23 mm. 절반은 이 수업에서 정한 시작값이다.
+깊이는 물체마다 그 물체 높이의 절반으로 넣고, `JAW_LENGTH_MM`보다 5 mm 이상 작게 둔다. 물체 높이는 자로 재거나 `../D6/base_target.json`의 `height_mm`에서 읽는다. `GRIP_DEPTH_MM`에는 가장 낮은 물체의 값을 넣고, 높이가 다른 물체는 `GRIP_DEPTH_BY_CLASS`에 이름과 깊이를 적는다. D9 앱도 이 값을 그대로 쓴다. 이름은 `../D6/base_target.json`의 `name`과 글자까지 같아야 한다.
+
+```python
+GRIP_DEPTH_BY_CLASS = {"상자": 15.0, "원통": 23.0}   # 물체 높이 30 mm, 60 mm이고 턱 길이 28 mm일 때
+```
+
+예: 물체 높이 40 mm, 턱 길이 28 mm이면 20 mm. 물체 높이 60 mm, 턱 길이 28 mm이면 절반 30 mm가 턱 길이를 넘으므로 23 mm. 절반은 이 수업에서 정한 시작값이다.
 
 | 값 | 어디 | 뜻 |
 |---|---|---|
 | `GRIP_DEPTH_MM` | `gripper_io.py`, 조 설정 | 손가락 끝이 윗면 아래로 내려가는 깊이(mm). 처음 값 `None` |
+| `GRIP_DEPTH_BY_CLASS` | `gripper_io.py`, 조 설정 | 물체 이름마다 다른 깊이(mm). 여기 없는 이름은 `GRIP_DEPTH_MM`을 쓴다. 처음 값은 비어 있다 |
 | `JAW_LENGTH_MM` | `gripper_io.py`, 실제 장비에서 잰다 | 벌린 턱 끝에서 그 위로 가장 먼저 걸리는 곳(턱 받침이나 그리퍼 몸체 밑면)까지(mm). 처음 값 `None`. 도면으로는 턱 막대가 턱 받침 위로 28 mm 나와 있다 [확인 필요: 실측] |
 | 물체 높이 | `../D6/base_target.json`의 `height_mm` | D6 `2_to_base.py`가 만든다 |
+
+내려가는 끝 높이는 물체마다 저절로 달라진다. 2번 Z는 그때 잰 물체 윗면에서 깊이를 뺀 값이다.
+
+놓는 높이(5번)는 놓을 곳에 저장한 높이를 쓴다. 이 높이는 `1_save_place.py`를 실행할 때 두었던 물체의 윗면이다. `3_sort_spots.py`는 원통 자리에도 단일 자리의 높이를 그대로 복사한다. 그래서 지금 물체가 저장할 때보다 크면 프로그램이 놓는 높이를 이 물체 윗면에 맞춰 올리고(물체를 작업대에 누르지 않으려고) `놓는 높이:` 줄을 낸다. 반대로 10 mm 넘게 높으면 `경고:` 줄을 낸다. 받침 위가 아니면 그만큼 위에서 떨어지므로, 그 물체를 놓을 곳에 두고 D7에서 `python 1_save_place.py class`로 다시 저장한다.
 
 깊이는 움직이기 전에 두 가지로 검사한다.
 

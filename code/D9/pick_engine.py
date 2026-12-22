@@ -294,15 +294,16 @@ def _load_grasp_check(root: Path | None) -> ModuleType:
     return _modules[key]
 
 
-def _lower_for_grip(root: Path | None, real: bool, settings: dict, target: dict, spot: dict, path: list[tuple]) -> tuple[list[tuple], float | None]:
+def _lower_for_grip(root: Path | None, real: bool, settings: dict, name: str, target: dict, spot: dict, path: list[tuple]) -> tuple[list[tuple], float | None]:
     """pick_settings.json에 GRIP_DEPTH_MM이 있으면 D8 grasp_check.py로 깊이를 검사하고 2번·5번을 윗면 − 깊이로 내린다. (경로, 쓴 깊이 또는 None).
 
-    놓을 곳 윗면(place.json z)도 같은 물체 윗면이라 같은 깊이로 내려야 물체 바닥이 작업대에 닿는다."""
+    D8 gripper_io.py의 GRIP_DEPTH_BY_CLASS에 물체 이름이 있으면 그 깊이가 앞선다.
+    놓을 때도 같은 깊이로 내려야 물체 바닥이 작업대에 닿는다. 놓을 곳 높이는 release_top이 정한다."""
     if settings.get("GRIP_DEPTH_MM") is None:
         return path, None
-    checks = _load_grasp_check(root)
-    depth = checks.checked_depth(settings["GRIP_DEPTH_MM"], target.get("height_mm"), _load_gripper_io(root).JAW_LENGTH_MM, real)
-    return checks.lower_to_depth(path, {GRIP_AT: target["z_mm"], RELEASE_AT: spot["z_mm"]}, depth), depth
+    checks, gripper_io = _load_grasp_check(root), _load_gripper_io(root)
+    depth = checks.checked_depth(gripper_io.grip_depth(name, settings["GRIP_DEPTH_MM"]), target.get("height_mm"), gripper_io.JAW_LENGTH_MM, real)
+    return checks.lower_to_depth(path, {GRIP_AT: target["z_mm"], RELEASE_AT: checks.release_top(target["z_mm"], spot["z_mm"])}, depth), depth
 
 
 def _grasp_check(root: Path | None, move_path: ModuleType, raw: dict, path: list[tuple]) -> None:
@@ -371,7 +372,7 @@ def _plan_inner(real: bool, cls_name: str | None, root: Path | None, nooffset: b
         spot = {**place, **{k: slot[k] for k in ("x_mm", "y_mm", "z_mm")}}
         _check_spots(move_path, target, spot)
         path = move_path.grip_path(target, spot, limits)  # D8과 같은 손목 자세. 덮어쓴 JAW·손목 범위·턱 대칭이 여기 반영된다
-        path, depth = _lower_for_grip(root, real, settings, target, spot, path)
+        path, depth = _lower_for_grip(root, real, settings, name, target, spot, path)
         if depth is not None:
             used["GRIP_DEPTH_MM"] = depth
         try:
