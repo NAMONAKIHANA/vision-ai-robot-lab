@@ -367,7 +367,7 @@ def main() -> None:
                     "mode": "real" if real else "practice",
                     "object_x_mm": round(target["x_mm"], 3),
                     "object_y_mm": round(target["y_mm"], 3),
-                    "grip_z_mm": path[1][1].z_mm,
+                    "grip_z_mm": round(path[1][1].z_mm, 3),
                     "place_x_mm": place["x_mm"],
                     "place_y_mm": place["y_mm"],
                     "expected_total_s": round(sum(seconds), 1),

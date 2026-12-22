@@ -50,7 +50,7 @@ def main() -> None:
     times = stage_times(real, rows)
     total = sum(times)
     print(f"기준: {'실제 장비' if real else '연습'} 완주 {len(rows)}줄의 단계별 평균")
-    print(f"지금 한 회 {total:.1f} s → 10분에 {WINDOW_S / total:.1f}개 (사람이 Enter를 누르는 시간 제외)\n")
+    print(f"지금 한 회 {total:.1f} s → 10분에 {WINDOW_S / total:.1f}개 ({'Enter를 기다린 시간 포함' if real else '연습은 Enter를 기다리지 않음'})\n")
     print(f"단계  시간 s  몫  | {SPEEDUP:g}배 빠르게: 한 회 s  10분 개수 | 0 s로 줄이면: 10분 개수")
     table = []
     for name, t in zip(STAGES, times):
