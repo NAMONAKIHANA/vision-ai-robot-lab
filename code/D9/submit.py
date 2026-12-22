@@ -3,7 +3,7 @@
 실행: python submit.py
 - D9에는 손으로 넣는 값이 없다. 모두 스크립트가 demo_log.csv와 captures 폴더에 저장한 파일에서 읽는다.
 - 실습마다 항목이 「통과」인지 본다. 마지막 줄이 「모두 통과」면 강사에게 보여 준다.
-- 실습 1은 실제 장비 리허설 2회의 결과를 본다. 본 시연은 11:00(DEMO_START) 이후에 켠 앱의 가장 최근 묶음이다. 실습 3은 그 묶음을 보고, 실습 4는 그 묶음으로 만든 파일인지 본다. 리허설 결과로는 실습 4가 통과하지 않는다.
+- 실습 1은 실제 장비 리허설 2회의 결과를 본다. 본 시연은 12:00(DEMO_START) 이후, 곧 오후에 켠 앱의 가장 최근 묶음이다. 오전에 확인하며 돌린 기록은 세지 않는다. 실습 3은 그 묶음을 보고, 실습 4는 그 묶음으로 만든 파일인지 본다. 리허설 결과로는 실습 4가 통과하지 않는다.
 - 카메라도 로봇도 쓰지 않는다. 파일만 읽는다.
 """
 
@@ -14,7 +14,7 @@ from pathlib import Path
 
 CAP = Path("captures")
 REHEARSAL_RUNS = 2  # 실습 1 리허설 횟수
-DEMO_START = "11:00"  # 실습 1은 10:45에 끝나고 실습 3은 11:15에 시작한다. 이 시각 이후에 켠 앱의 줄이 본 시연이다
+DEMO_START = "12:00"  # 오전에는 다같이 확인하며 고치고 평가는 13:00에 시작한다. 이 시각 이후에 켠 앱의 줄이 본 시연이다
 NO_MAIN = f"{DEMO_START} 이후에 앱을 새로 켜서 시연한 줄이 없다. 실습 3 차례에 python 9_app.py real을 새로 켜고 물체를 옮긴다"
 missing = []
 
@@ -170,7 +170,7 @@ if __name__ == "__main__":
     if not Path("submit.py").exists():
         raise SystemExit("터미널이 code/D9 폴더가 아닙니다. cd code/D9로 옮긴 뒤 다시 실행하세요.")
     rows = read_csv(Path("demo_log.csv"))
-    runs = const("DEMO_RUNS", 6)
+    runs = const("DEMO_RUNS", 4)
     lab1(rows)
     lab2()
     lab3(rows, runs)

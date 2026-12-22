@@ -13,7 +13,7 @@ import sys
 from collections import Counter  # Counter: 같은 값이 몇 번 나왔는지 세어 주는 도구
 from pathlib import Path
 
-DEMO_RUNS = 6  # 본 시연 횟수 = 물체 수 × 2 (1차 + 2차). 물체가 2개면 4, 4개면 8로 바꾼다. submit.py도 이 줄을 읽는다
+DEMO_RUNS = 4  # 본 시연 횟수 = 물체 2개 × 2 (1차 + 2차). submit.py도 이 줄을 읽는다
 STAGES = ("촬영", "검출", "좌표변환", "모션+DO")  # D8 2_run_all.py와 같은 순서
 
 
