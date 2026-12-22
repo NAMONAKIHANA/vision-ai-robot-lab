@@ -1,7 +1,6 @@
 {
   "practice": true,
-  "DOWN_MM": 20.0,
-  "JAW_OFFSET_FROM_TOOL_X_DEG": 0.0,
+  "DOWN_MM": 50.0,
   "WRIST_RZ_RANGE_DEG": [-150.0, 150.0],
   "jaw_symmetry_deg": 120
 }

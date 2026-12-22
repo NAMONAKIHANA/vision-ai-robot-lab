@@ -20,4 +20,4 @@ def separation(a, b):
 
 print(f"상자 / 판: d = {separation(box, plate):.1f}")
 print(f"판 / 뚜껑: d = {separation(plate, lid):.1f}")
-print("상자 / 판은 30.9, 판 / 뚜껑은 2.1이 나오면 맞다. d가 3보다 작은 쌍은 높이만으로 못 가른다")
+print("상자 / 판은 30.9, 판 / 뚜껑은 2.1이 나오면 맞다. d가 3보다 작은 쌍은 높이만으로 구별하지 못한다")

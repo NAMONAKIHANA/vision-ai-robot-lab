@@ -1,12 +1,13 @@
 """D8 실습 2~4 — 4단계를 차례로 실행한다. 한 단계가 멈추면 다음 단계로 가지 않는다.
 
-  1 촬영      ../D5  1_capture_scene.py (실습실) / 0_make_sample.py 장면번호 (연습)  → ../D5/captures/scene_color.png (연습은 ../D5/captures/sample/)
+  1 촬영      ../D5  1_capture_scene.py (실제 장비) / 0_make_sample.py 장면번호 (연습)  → ../D5/captures/scene_color.png (연습은 ../D5/captures/sample/)
   2 검출      ../D5  2_pick_target.py [sample]                                     → ../D5/target.json (연습은 ../D5/captures/sample/target.json)
   3 좌표변환  ../D6  2_to_base.py [sample]                                         → ../D6/base_target.json (연습 결과는 practice true)
   4 모션+DO   ./     1_pick_place.py [real]                                        → 로봇 이동, DO 켜기·끄기
 실행: python 2_run_all.py          연습 (장면 0번)
       python 2_run_all.py 3        연습 장면 3번
-      python 2_run_all.py real     실습실 카메라와 로봇 HCR-3A (강사와 함께)
+      python 2_run_all.py real     실제 카메라와 로봇 HCR-3A (조가 스스로 실행한다. 필요하면 강사를 부른다)
+      python 2_run_all.py real nooffset   4단계를 D6 보정(offset.json) 없이 실행한다. 연습에도 붙일 수 있다(python 2_run_all.py 3 nooffset)
       python 2_run_all.py summary  run_log.csv와 pick_place_log.csv를 읽어 단계별 평균, 멈춘 실행, DO 횟수, 한 회 예상과 실측을 보여 준다 (아무것도 실행하지 않는다)
 - 단계를 시작하기 전에 그 단계의 출력 파일을 지운다. 지난 결과로 다음 단계가 돌지 않게 한다
 - 단계는 종료 코드(끝날 때 돌려주는 숫자, 0이면 정상)가 0이고 출력 파일이 새로 생겨야 통과다
@@ -21,17 +22,17 @@ import os
 import subprocess
 import sys
 import time
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 LOG_PATH = Path("run_log.csv")
 PICK_LOG = Path("captures/pick_place_log.csv")  # 4단계(1_pick_place.py)가 쓴다
 STAGES = ("촬영", "검출", "좌표변환", "모션+DO")
-PRACTICE4_START = "15:00"  # 시간표의 실습 4 시작 시각. 실습 4의 real 실행도 모드 열에 「실습실」로 적히므로 summary가 이 시간의 줄을 뺀다
-PRACTICE5_START = "16:05"  # 실습 5 시작 시각. 시간표가 바뀌면 이 두 값을 고친다
+USAGE = "python 2_run_all.py, python 2_run_all.py 3 (연습 장면 번호), python 2_run_all.py real, python 2_run_all.py summary 중 하나로 실행하세요. D6 보정을 빼려면 뒤에 nooffset을 붙입니다(summary에는 붙이지 않습니다)."
+TIME_FORMAT = "%Y-%m-%d %H:%M:%S"  # run_log.csv의 시각 열과 pick_place_log.csv의 time 열이 쓰는 모양
 
 
-def stage_plan(real: bool, scene: int) -> list[tuple[str, Path, list[str], list[Path]]]:
+def stage_plan(real: bool, scene: int, nooffset: bool = False) -> list[tuple[str, Path, list[str], list[Path]]]:
     """(단계 이름, 실행 폴더, 스크립트와 인자, 출력 파일) 4개."""
     d5, d6 = Path("../D5"), Path("../D6")
     shot = ["1_capture_scene.py"] if real else ["0_make_sample.py", str(scene)]
@@ -42,7 +43,7 @@ def stage_plan(real: bool, scene: int) -> list[tuple[str, Path, list[str], list[
         ("촬영", d5, shot, [scene_dir / "scene_color.png", scene_dir / "scene_depth.tiff"]),
         ("검출", d5, ["2_pick_target.py", *sample], [target_json]),
         ("좌표변환", d6, ["2_to_base.py", *sample], [d6 / "base_target.json"]),
-        ("모션+DO", Path("."), ["1_pick_place.py"] + (["real"] if real else []), []),
+        ("모션+DO", Path("."), ["1_pick_place.py"] + (["real"] if real else []) + (["nooffset"] if nooffset else []), []),
     ]
 
 
@@ -128,7 +129,7 @@ def mean_of(rows: list[dict[str, str]], column: str) -> float | None:
 
 
 def measured_lines(done: list[dict[str, str]], runs: list[dict[str, str]]) -> None:
-    """1_pick_place.py가 실습실에서 직접 잰 값과 예상을 견주고, 모션+DO 단계 시간을 잰 것과 나머지로 나눈다."""
+    """1_pick_place.py가 실제 장비에서 직접 잰 값과 예상을 견주고, 모션+DO 단계 시간을 잰 것과 나머지로 나눈다."""
     first, move, on, home = (mean_of(runs, c) for c in ("actual_first_leg_s", "actual_total_s", "actual_do_on_s", "home_return_s"))
     exp_first, exp_move, exp_on = (mean_of(runs, c) for c in ("expected_first_leg_s", "expected_total_s", "expected_do_on_s"))
     if None in (first, move, on, home, exp_first, exp_move, exp_on):
@@ -146,20 +147,40 @@ def gap_line(done: list[dict[str, str]], practice_avg: list[float], runs: list[d
     return "단계별 차이 (실측 − 예상, s): " + " / ".join(f"{s} {a - e:+.1f}" for s, a, e in zip(STAGES, averages(done), exp))
 
 
+def clock(text: str | None) -> datetime | None:
+    try:
+        return datetime.strptime(text or "", TIME_FORMAT)
+    except ValueError:
+        return None
+
+
+def runs_of(done: list[dict[str, str]], pick: list[dict[str, str]]) -> list[dict[str, str]]:
+    """done(run_log.csv의 완주 줄)의 4단계가 pick_place_log.csv에 남긴 실제 장비 완주 줄. 1_pick_place.py를 따로 실행한 줄(실습 1)과 뺀 시간대의 줄은 빠진다.
+
+    4단계는 끝날 때 줄을 쓴다. 그 시각이 실행 시작과, 시작에 네 단계 시간을 더한 때(여유 5 s) 사이면 그 실행의 줄이다.
+    """
+    spans = [(start, start + timedelta(seconds=sum(averages([r])) + 5)) for r in done if (start := clock(r["시각"]))]
+    return [r for r in pick if r["mode"] == "real" and r["completed"] == "true" and (t := clock(r.get("time"))) and any(a <= t <= b for a, b in spans)]
+
+
+def predicted_lines(done: list[dict[str, str]], practice_avg: list[float], runs: list[dict[str, str]]) -> None:
+    predicted = sum(practice_avg[:3]) + sum(float(r["expected_total_s"]) for r in runs) / len(runs) + 1.0
+    actual = sum(sum(averages([r])) for r in done) / len(done)
+    print(f"한 회 예상 {predicted:.1f} s (연습 평균 촬영+검출+좌표변환 + 경로 합계 + 1.0) / 실측 평균 {actual:.1f} s / 차이 {actual - predicted:+.1f} s")
+    print(gap_line(done, practice_avg, runs))
+
+
 def real_summary(real: list[dict[str, str]], practice_avg: list[float] | None, pick: list[dict[str, str]]) -> None:
     done = [r for r in real if r["결과"] == "완주"]
     stops = [r for r in real if r["결과"] != "완주"]
-    print(f"실습실 완주 {len(done)}회, 멈춤 {len(stops)}회" + "".join(f"\n  {r['시각'][11:16]}  {r['결과']}: {r['멈춘 이유']}" for r in stops))
-    runs = [r for r in pick if r["mode"] == "real" and r["completed"] == "true"]
+    print(f"실제 장비 완주 {len(done)}회, 멈춤 {len(stops)}회" + "".join(f"\n  {r['시각'][11:16]}  {r['결과']}: {r['멈춘 이유']}" for r in stops))
+    runs = runs_of(done, pick)  # 완주 횟수, DO 횟수, 실측 평균이 같은 실행을 세게 한다
     do_ok = [r["do_on_waypoint"] == "2" and r["do_off_waypoint"] == "5" for r in runs]
-    print(f"실습실 완주 중 DO가 2번에서 켜지고 5번에서 꺼진 횟수: {sum(do_ok)}/{len(do_ok)}")
+    print(f"위 완주 중 DO가 2번에서 켜지고 5번에서 꺼진 횟수: {sum(do_ok)}/{len(do_ok)}")
     if done:
-        average_line("실습실", done)
+        average_line("실제 장비", done)
     if practice_avg and done and runs:
-        predicted = sum(practice_avg[:3]) + sum(float(r["expected_total_s"]) for r in runs) / len(runs) + 1.0
-        actual = sum(sum(averages([r])) for r in done) / len(done)
-        print(f"한 회 예상 {predicted:.1f} s (연습 평균 촬영+검출+좌표변환 + 경로 합계 + 1.0) / 실측 평균 {actual:.1f} s / 차이 {actual - predicted:+.1f} s")
-        print(gap_line(done, practice_avg, runs))
+        predicted_lines(done, practice_avg, runs)
     if done and runs:
         measured_lines(done, runs)
 
@@ -172,26 +193,35 @@ def summary() -> None:
     practice_avg = average_line(f"연습 (장면 {len(practice)}개)", practice) if practice else None
     first = next((r for r in pick if r["mode"] == "practice" and r["completed"] == "true"), None)
     if practice_avg and first:
-        print(f"실습실 1회 예상(홈 복귀, 1번 구간 제외): {sum(practice_avg[:3]) + float(first['expected_total_s']) + 1.0:.1f} s (연습 평균 촬영+검출+좌표변환 + 연습 첫 완주 줄의 예상 합계 + 1.0)")
-    real = [r for r in log if r["모드"] == "실습실" and not PRACTICE4_START <= r["시각"][11:16] < PRACTICE5_START]
+        print(f"실제 장비 1회 예상(홈 복귀, 1번 구간 제외): {sum(practice_avg[:3]) + float(first['expected_total_s']) + 1.0:.1f} s (연습 평균 촬영+검출+좌표변환 + 연습 첫 완주 줄의 예상 합계 + 1.0)")
+    real = [r for r in log if r["모드"] == "실제 장비"]
     real_summary(real, practice_avg, pick)
 
 
+def parse_args(argv: list[str]) -> tuple[str, bool]:
+    """인자를 (모드, nooffset)으로 푼다. 모드는 real, summary, 연습 장면 번호 중 하나(없으면 "0")다. 모르는 말이 섞이면 아무것도 실행하지 않고 멈춘다."""
+    words = [a for a in argv if a != "nooffset"]
+    nooffset = len(words) != len(argv)
+    arg = words[0] if words else "0"
+    known = arg in ("real", "summary") or arg.isdigit()
+    if not known or len(words) > 1 or argv.count("nooffset") > 1 or (nooffset and arg == "summary"):
+        raise SystemExit(USAGE)
+    return arg, nooffset
+
+
 def main() -> None:
-    arg = sys.argv[1] if len(sys.argv) > 1 else "0"
+    arg, nooffset = parse_args(sys.argv[1:])
     real = arg == "real"
     if arg == "summary":
         summary()
         return
-    if not real and not arg.isdigit():
-        raise SystemExit("python 2_run_all.py, python 2_run_all.py 3 (연습 장면 번호), python 2_run_all.py real, python 2_run_all.py summary 중 하나로 실행하세요.")
     scene = "-" if real else arg
     when = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    print(f"{'실습실' if real else '연습'} 실행  장면 {scene}")
+    print(f"{'실제 장비' if real else '연습'} 실행  장면 {scene}")
 
     seconds: list[str] = []
     result, reason = "완주", ""
-    for i, (name, folder, args, outputs) in enumerate(stage_plan(real, 0 if real else int(arg)), 1):
+    for i, (name, folder, args, outputs) in enumerate(stage_plan(real, 0 if real else int(arg), nooffset), 1):
         print(f"\n[{i}/4 {name}] {folder.as_posix()}  python {' '.join(args)}", flush=True)
         start = time.monotonic()
         reason = run_stage(folder, args, outputs)
@@ -205,7 +235,7 @@ def main() -> None:
         print("\n4단계 완주: 촬영 → 검출 → 좌표변환 → 모션+DO")
         print(placement_line())
 
-    write_log([when, "실습실" if real else "연습", scene, result, reason, *seconds, *[""] * (4 - len(seconds))])
+    write_log([when, "실제 장비" if real else "연습", scene, result, reason, *seconds, *[""] * (4 - len(seconds))])
     print(f"기록: {LOG_PATH.as_posix()}  단계별 시간 {' / '.join(seconds)} s")
     if reason:
         raise SystemExit(1)

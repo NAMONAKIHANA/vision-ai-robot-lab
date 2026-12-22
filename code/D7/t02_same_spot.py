@@ -1,4 +1,4 @@
-"""D7 t02 — 물체와 놓을 곳의 수평 거리(X, Y만)가 SAME_SPOT_MM보다 가까우면 같은 자리로 보고 멈춘다. 2_move_path.py main()의 검사다.
+"""D7 t02 — 물체와 놓을 곳의 수평 거리(X, Y만)가 SAME_SPOT_MM보다 가까우면 같은 자리로 보고 멈춘다. 2_move_path.py check_spots()의 검사다.
 
 실행: python t02_same_spot.py
 """

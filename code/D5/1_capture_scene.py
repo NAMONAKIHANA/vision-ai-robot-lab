@@ -1,13 +1,14 @@
 """D5 실습 — 물체를 섞어 놓은 장면을 찍어 저장한다. D2 1_capture_pair.py와 같은 방식이다.
 
 실행: python 1_capture_scene.py
+      python 1_capture_scene.py new   빈 작업대부터 다시 찍어 floor_depth.tiff를 덮어쓴다(카메라나 작업대가 움직였을 때)
 - captures/floor_depth.tiff가 없으면 빈 작업대를 먼저 찍는다. 3_check_with_depth.py가 이 바닥을 쓴다
-- 실행할 때마다 장면을 새로 찍어 scene_color.png, scene_depth.tiff를 덮어쓴다
-카메라나 작업대가 움직였으면 captures/floor_depth.tiff를 지우고 다시 실행한다.
+- 실행할 때마다 지난 scene_color.png, scene_depth.tiff를 먼저 지우고 장면을 새로 찍는다. 카메라 연결이나 촬영에 실패하면 장면 파일이 없어 2_pick_target.py가 멈춘다
 촬영은 조에서 노트북 한 대로 하고, captures 폴더를 조원에게 나눈다.
 결과: captures/floor_depth.tiff, captures/scene_color.png, captures/scene_depth.tiff
 """
 
+import sys
 from pathlib import Path
 
 import cv2
@@ -32,12 +33,16 @@ def capture(camera: Camera):
 
 
 def main() -> None:
+    if sys.argv[1:] not in ([], ["new"]):
+        raise SystemExit(f"'{' '.join(sys.argv[1:])}'는 쓸 수 없다. 장면만 찍기는 python 1_capture_scene.py, 빈 작업대부터 다시 찍기는 python 1_capture_scene.py new")
+    for name in ("scene_color.png", "scene_depth.tiff"):  # 촬영에 실패했을 때 지난 장면으로 다음 단계가 돌지 않게 먼저 지운다
+        (SAVE_DIR / name).unlink(missing_ok=True)
     camera = Camera()
     if not find_and_connect(camera):
         return
     SAVE_DIR.mkdir(exist_ok=True)
     try:
-        if not FLOOR.exists():
+        if sys.argv[1:] == ["new"] or not FLOOR.exists():
             input("작업대 위를 모두 치우고 Enter > ")
             shot = capture(camera)
             if shot is None:

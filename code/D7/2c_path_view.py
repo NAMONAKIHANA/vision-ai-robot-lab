@@ -2,7 +2,7 @@
 
 경로 표(2_move_path.py가 출력하는 숫자)를 그림과 맞춰 보는 용도다. 실습 5의 손으로 그리는 옆모습 그림을 대신하지 않는다.
 로봇을 움직이지 않는다. 2_move_path.py의 make_path(), apply_offset(), choose_place()를 그대로 불러 같은 경로를 만든다.
-실행: python 2c_path_view.py            (빈칸 4곳을 채운 2_move_path.py가 있어야 한다. 연습이면 연습 파일, 실습실이면 우리 조 파일)
+실행: python 2c_path_view.py            (빈칸 4곳을 채운 2_move_path.py가 있어야 한다. 연습이면 연습 파일, 실제 장비면 우리 조 파일)
       python 2c_path_view.py nooffset   D6 보정을 빼고 그린다
       python 2c_path_view.py as 원통    연습 전용. 물체 이름을 바꿔 그 클래스의 놓을 곳 경로를 그린다
 필요: ../D6/robot.json, ../D6/base_target.json, place.json (../D6/offset.json이 있으면 보정을 더한다)
@@ -96,7 +96,7 @@ def main() -> None:
     nooffset = "nooffset" in args
     name = args[args.index("as") + 1] if "as" in args else None
     raw = move_path.read_json(move_path.BASE_PATH, "D6 2_to_base.py를 먼저 실행하세요.")
-    place_all = move_path.read_json(move_path.PLACE_PATH, "연습이면 0_make_sample.py, 실습실이면 1_save_place.py를 먼저 실행하세요.")
+    place_all = move_path.read_json(move_path.PLACE_PATH, "연습이면 0_make_sample.py, 실제 장비면 1_save_place.py를 먼저 실행하세요.")
     limits = robot_io.load_limits(move_path.ROBOT_PATH)
     target = move_path.apply_offset(raw, move_path.load_offset(False, nooffset))
     place = move_path.choose_place(place_all, name or raw["name"])

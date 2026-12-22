@@ -20,7 +20,7 @@ from detector import detect, device, load_model
 
 pick = importlib.import_module("2_pick_target")  # python 1c_multi_frame.py sample이면 captures/sample
 N_FRAMES = 5
-SIGMA_SYN, DROP_SYN = 0.3, 0.02  # 연습에서만: 장마다 더하는 depth 잡음 σ(mm)와 빈 픽셀로 만드는 비율. 실습실 카메라 값이 아니라 가정이다 [확인 필요]
+SIGMA_SYN, DROP_SYN = 0.3, 0.02  # 연습에서만: 장마다 더하는 depth 잡음 σ(mm)와 빈 픽셀로 만드는 비율. 실제 카메라 값이 아니라 가정이다 [확인 필요]
 OUT_PATH = pick.OUT_DIR / "multi_frame.csv"
 STACK_PATH = pick.CAP / "scene_depth_median.tiff"
 warnings.filterwarnings("ignore", message="All-NaN slice")  # 5장 모두 빈 픽셀이면 nan이 나오는 것은 정상이다

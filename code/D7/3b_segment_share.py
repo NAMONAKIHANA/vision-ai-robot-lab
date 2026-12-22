@@ -3,7 +3,7 @@
 실행: python 3b_segment_share.py
 - 2_move_path.py의 make_path()와 segment_seconds()를 그대로 불러 쓴다. 로봇에 연결하지 않는다.
 - 놓을 곳이 멀 때(place.json의 공통, by_class)와 물체 바로 옆일 때(+X 60 mm)를 같은 설정으로 비교한다.
-- captures/path_log.csv에 실습실 완주(real, 6개 경유점, home_ok 1)가 있으면 실제 시간 몫도 붙인다. 없으면 연습이라 예상 시간만 낸다.
+- captures/path_log.csv에 실제 장비 완주(real, 6개 경유점, home_ok 1)가 있으면 실제 시간 몫도 붙인다. 없으면 연습이라 예상 시간만 낸다.
 결과: captures/segment_share.csv
 """
 
@@ -32,7 +32,7 @@ def real_runs() -> list[dict]:
 
 def main() -> None:
     raw = mp.read_json(mp.BASE_PATH, "D6 2_to_base.py를 먼저 실행하세요.")
-    place_all = mp.read_json(mp.PLACE_PATH, "연습이면 0_make_sample.py, 실습실이면 1_save_place.py를 먼저 실행하세요.")
+    place_all = mp.read_json(mp.PLACE_PATH, "연습이면 0_make_sample.py, 실제 장비면 1_save_place.py를 먼저 실행하세요.")
     limits = mp.robot_io.load_limits(mp.ROBOT_PATH)
     target = mp.apply_offset(raw, mp.load_offset(False, False))
     spots = [("공통", mp.choose_place(place_all, ""))] + [(name, mp.choose_place(place_all, name)) for name in place_all.get("by_class") or {}]
@@ -53,10 +53,10 @@ def main() -> None:
     if runs:
         act = [sum(float(r[f"t{n}_s"]) for r in runs) / len(runs) for n in range(2, 7)]
         total = sum(act)
-        print(f"실습실 완주 {len(runs)}회 평균 실제 시간(s): " + "  ".join(f"{n}번 {s:.1f}({s / total * 100:.0f}%)" for n, s in zip(range(2, 7), act)) + f"  합계 {total:.1f}")
+        print(f"실제 장비 완주 {len(runs)}회 평균 실제 시간(s): " + "  ".join(f"{n}번 {s:.1f}({s / total * 100:.0f}%)" for n, s in zip(range(2, 7), act)) + f"  합계 {total:.1f}")
         rows.append([f"실제 평균 {len(runs)}회", *[f"{s:.2f}" for s in act], f"{total:.2f}", 2 + max(range(5), key=lambda i: act[i]), f"{sum(act[n - 2] for n in VERTICAL) / total * 100:.1f}"])
     else:
-        print("path_log.csv에 실습실 완주가 없어 예상 시간만 냈다(연습 값).")
+        print("path_log.csv에 실제 장비 완주가 없어 예상 시간만 냈다(연습 값).")
 
     OUT_PATH.parent.mkdir(exist_ok=True)
     with OUT_PATH.open("w", encoding="utf-8", newline="") as f:

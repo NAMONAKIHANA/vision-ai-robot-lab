@@ -151,6 +151,8 @@ def log_run(objects: list[dict], target: dict | None) -> None:
 
 
 def main() -> None:
+    TARGET_PATH.unlink(missing_ok=True)  # 이번에 못 찾거나 장면이 없으면 지난 결과가 남지 않게 먼저 지운다
+    MASK_PATH.unlink(missing_ok=True)
     color = cv2.imread(str(COLOR_PATH))
     depth = cv2.imread(str(DEPTH_PATH), cv2.IMREAD_UNCHANGED)
     if color is None or depth is None:
@@ -158,8 +160,6 @@ def main() -> None:
         raise SystemExit(f"{CAP.as_posix()} 폴더에 장면이 없습니다. {how}. 터미널이 code/D5 폴더인지도 확인하세요.")
     if color.shape[:2] != depth.shape:
         raise SystemExit("컬러와 depth map 크기가 다릅니다. 강사에게 알려 주세요.")
-    TARGET_PATH.unlink(missing_ok=True)  # 이번에 못 찾으면 지난 결과가 남지 않게 먼저 지운다
-    MASK_PATH.unlink(missing_ok=True)
 
     dev = device()
     model, classes = load_model(dev)

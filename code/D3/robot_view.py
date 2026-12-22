@@ -213,6 +213,12 @@ class Scene:
         floor = self.o3d.geometry.TriangleMesh.create_box(800.0, 800.0, 2.0)
         return self._moved(floor, pose_matrix((-400.0, -400.0, -2.0, 0, 0, 0)), FLOOR_COLOR)
 
+    def add_tool_shape(self, mesh, color) -> None:
+        """플랜지에 붙어 같이 움직이는 모양을 더한다(플랜지 좌표, mm). 창을 띄우기 전에 부른다."""
+        mesh.paint_uniform_color(color)
+        mesh.compute_vertex_normals()
+        self._attach(mesh, 6)
+
     def tool_point(self, joints_deg) -> np.ndarray:
         """그 관절값에서 끝단(TCP)의 자리(mm)."""
         return (link_frames(self.dh, joints_deg)[6] @ self.tool)[:3, 3]
@@ -283,7 +289,7 @@ def practice_joints(dh: np.ndarray, pose, near=None):
 class Preview:
     """움직이기 전에 화면 속 로봇으로 먼저 보여 준다.
 
-    실습실 로봇은 로봇이 준 관절값으로 그린다. 그 관절값으로 계산한 플랜지가 로봇이 준 플랜지와 다르면
+    실제 로봇은 로봇이 준 관절값으로 그린다. 그 관절값으로 계산한 플랜지가 로봇이 준 플랜지와 다르면
     모델이 이 로봇과 맞지 않는 것이므로 그리지 않는다. 연습 로봇은 관절값이 없어서 끝단 자리에서 거꾸로 구한다.
     """
 
@@ -436,6 +442,30 @@ def play(scene: Scene, paths, title: str) -> bool:
     print("시뮬레이션 창을 띄웠습니다. 다 봤으면 창을 닫으세요(Q).")
     i = 0
     while window.poll_events():
+        _redraw(window, scene, shown[i])
+        time.sleep(FRAME_S)
+        i = (i + 1) % len(shown)
+    window.destroy_window()
+    return True
+
+
+def play_steps(scene: Scene, paths, names, title: str) -> bool:
+    """창을 띄워 paths를 구간 하나씩 되풀이해 보여 준다. Space나 →는 다음 구간, ←는 앞 구간이다. 창을 닫거나 Q를 누르면 돌아온다. 창을 못 띄우면 False."""
+    window = _window(scene, title, keys=True)
+    if window is None:
+        return False
+    turns = []
+    for key, turn in ((32, 1), (262, 1), (263, -1)):  # Space, →, ←
+        window.register_key_callback(key, lambda _window, t=turn: turns.append(t) or False)
+    print("시뮬레이션 창을 띄웠습니다. Space나 →를 누르면 다음 구간, ←는 앞 구간입니다. 다 봤으면 창을 닫으세요(Q).")
+    step, shown, i = -1, [], 0
+    turns.append(1)  # 첫 구간부터 보여 준다
+    while window.poll_events():
+        if turns:
+            step = min(len(paths) - 1, max(0, step + turns[0]))
+            turns.clear()  # 그리는 동안 쌓인 입력은 버린다
+            shown, i = frames_of([paths[step]]), 0
+            print(f"  시뮬레이션 {step + 1}/{len(paths)}: {names[step]}")
         _redraw(window, scene, shown[i])
         time.sleep(FRAME_S)
         i = (i + 1) % len(shown)

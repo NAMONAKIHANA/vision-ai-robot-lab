@@ -23,7 +23,7 @@ WORK_DIR = Path("captures/sample") if PRACTICE else Path(".")  # labels, exclude
 CAP = Path("captures/sample") if PRACTICE else Path("captures")  # 찍은 사진이 있는 곳
 ZONE_NAMES = ["왼쪽 위", "가운데 위", "오른쪽 위", "왼쪽", "가운데", "오른쪽", "왼쪽 아래", "가운데 아래", "오른쪽 아래"]
 ZONE_FEW = 0.5  # 구역 물체 수가 평균의 이 비율보다 적으면 「적은 구역」으로 본다
-D_MIN = 3.0  # 분리도 d가 이보다 작으면 높이만으로는 두 클래스를 가르기 어렵다 (발표자료의 d 표)
+D_MIN = 3.0  # 분리도 d가 이보다 작으면 높이만으로는 두 클래스를 구별하기 어렵다 (발표자료의 d 표)
 COLORS = [(40, 40, 220), (220, 120, 40), (40, 160, 40), (160, 40, 160), (40, 160, 200), (120, 120, 120)]  # 클래스 번호 순서 (BGR)
 
 
@@ -137,7 +137,7 @@ def main() -> None:
     for a, b in combinations(heights, 2):
         d = separation(heights[a], heights[b])
         pairs[f"{a} / {b}"] = None if math.isinf(d) else round(d, 2)
-        note = f"  d가 {D_MIN:g}보다 작다. 높이만으로는 못 가르니 색이나 모양으로 구별해야 한다" if d < D_MIN else ""
+        note = f"  d가 {D_MIN:g}보다 작다. 높이만으로는 구별하지 못하니 색이나 모양으로 구별해야 한다" if d < D_MIN else ""
         print(f"   {a} / {b}: d = {d:.1f}{note}")
 
     out_dir = WORK_DIR / "review"

@@ -254,7 +254,7 @@ def check_runs(rows):
 def check_intrinsics():
     d = read_json(Path("intrinsics.json")) or read_json(Path("../D6/intrinsics.json"))  # mm_tools.load_k와 같은 순서
     ok = bool(d) and d.get("practice") is not True and all(number(d.get(k), 0.001, 99999) for k in ("fx", "fy", "cx", "cy"))
-    detail = "" if ok else "code/D6에서 python 1_save_intrinsics.py를 실행한다. D5는 ../D6/intrinsics.json을 읽는다 (연습 값이면 실습실 카메라에서 다시 읽는다)"
+    detail = "" if ok else "code/D6에서 python 1_save_intrinsics.py를 실행한다. D5는 ../D6/intrinsics.json을 읽는다 (연습 값이면 실제 카메라에서 다시 읽는다)"
     check("intrinsics.json (내부 파라미터)", ok, detail, "범위 밖" if d else "없음")
 
 

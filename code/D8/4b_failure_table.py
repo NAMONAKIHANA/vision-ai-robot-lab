@@ -1,7 +1,7 @@
 """D8 실습 4 더 해 보기 — run_log.csv의 멈춘 줄을 단계·이유별로 세고, 「완주」인데 틀린 줄을 파일에서 찾아 표로 만든다.
 
 실행: python 4b_failure_table.py          연습 줄 (run_log.csv 모드 「연습」, pick_place_log.csv mode practice)
-      python 4b_failure_table.py real     실습실 줄
+      python 4b_failure_table.py real     실제 장비 줄
 - 표 1: 멈춘 줄을 결과(멈춘 단계)와 이유 앞부분으로 묶어 센다. 숫자는 N으로 바꿔 같은 이유를 한 줄로 합친다
 - 표 2: 멈추지 않는 실패 4가지(README 「멈추지 않는 실패 4가지」)를 완주 줄에서 찾는다. 로그만 읽는 규칙이라 의심 줄을 보인다. 맞는지는 시각을 실습 순서와 맞춰 본다
   1 오프셋 부호가 다른 완주 줄과 반대   2 물체 이름이 지금 by_class에 있는데 단일 자리로 갔다   3 DO를 끈 경유점이 켠 경유점보다 앞이다   4 직전 run_log 줄이 멈춘 실행인데 그 뒤에 완주 줄이 있다
@@ -60,7 +60,7 @@ def main() -> None:
     if sys.argv[1:] not in ([], ["real"]):
         raise SystemExit("모드는 real만 쓴다. 연습은 인자 없이 실행하세요: python 4b_failure_table.py")
     real = sys.argv[1:] == ["real"]
-    log_mode, pick_mode = ("실습실", "real") if real else ("연습", "practice")
+    log_mode, pick_mode = ("실제 장비", "real") if real else ("연습", "practice")
     log = [r for r in run_all.read_csv(run_all.LOG_PATH) if r["모드"] == log_mode]
     pick = [r for r in run_all.read_csv(run_all.PICK_LOG) if r["mode"] == pick_mode]
     if not log:

@@ -1,4 +1,4 @@
-"""D3 — 카메라 차례를 기다리는 동안 쓸 연습용 사진을 만든다. 실제 카메라 영상이 아니다. 실습실 카메라(Mech-Eye NANO-GL, 높이 355 mm)에서 잰 값을 따라 만들었다.
+"""D3 — 카메라 차례를 기다리는 동안 쓸 연습용 사진을 만든다. 실제 카메라 영상이 아니다. 실제 카메라(Mech-Eye NANO-GL, 높이 355 mm)에서 잰 값을 따라 만들었다.
 
 물체 3종(상자, 원통, 판)을 사진마다 다른 자리·각도로 놓은 사진 8장을 만든다.
 - 6번 사진: 상자와 판이 맞붙어 있다 (contour 하나로 잡힌다. 물체 6개가 contour 5개가 된다)
@@ -11,7 +11,7 @@
 D4 연습은 D4의 0_make_sample.py가 만드는 자체 연습 데이터를 쓴다: code/D4에서 python 0_make_sample.py → python 1_export_dataset.py sample → python 2_train_maskrcnn.py sample → python 3_evaluate.py sample (이 라벨을 읽고 결과는 code/D4/sample 폴더에 만든다)
 - 연습 사진은 captures/sample 폴더에만 만든다. 1_capture_shots.py로 실제로 찍은 captures의 사진과 blobs, labels, excluded, review 폴더는 건드리지 않는다. 실제로 찍은 뒤에 실행해도 된다.
 - 강사는 captures 폴더의 사진과 code/D3의 blobs, labels, excluded, review를 보고 확인하므로 captures/sample은 확인 대상이 아니다.
-- 실습실에서 잰 모습을 따라 한 것: 바닥 depth는 작업대 한쪽 끝에서 다른 쪽 끝까지 342~374 mm로 달라진다. depth 노이즈는 한 장마다 σ 0.02 mm이고,
+- 실제 장비에서 잰 모습을 따라 한 것: 바닥 depth는 작업대 한쪽 끝에서 다른 쪽 끝까지 342~374 mm로 달라진다. depth 노이즈는 한 장마다 σ 0.02 mm이고,
   센서가 가진 고정 무늬(±0.25 mm)는 바닥 사진과 장면 사진에 똑같이 들어 있어 빼면 사라진다. 물체 오른쪽(+u)에는 depth가 빈 그림자 띠가 생기고, 폭은 물체 높이의 0.35배다.
   물체 가장자리는 번지지 않고, 높이가 4~9 mm인 작은 부스러기가 곳곳에 있다.
 - 물체 사이 가장자리 간격은 22 mm 넘게 띄운다(find_objects.py가 15 mm보다 가까운 조각을 한 물체로 묶는다). 판 두께는 개체마다 10.8~13.0 mm로 달라서, 가장 얇은 판이 H_MIN의 위쪽 끝을 정한다.

@@ -36,10 +36,10 @@ def main() -> None:
     practice = base.get("practice") is not False
     old = read_old()
     if old is not None and practice and old.get("practice") is False:
-        raise SystemExit("그대로 둠: place.json은 실습실 값인데 ../D6/base_target.json은 연습 파일입니다. 덮어쓰려면 place.json을 지우고 다시 실행하세요.")
+        raise SystemExit("그대로 둠: place.json은 실제 장비 값인데 ../D6/base_target.json은 연습 파일입니다. 덮어쓰려면 place.json을 지우고 다시 실행하세요.")
     spot = {"x_mm": base["x_mm"], "y_mm": base["y_mm"], "z_mm": base["z_mm"]}
     if old is not None and old.get("practice") is not practice:
-        old = None  # 연습 값과 실습실 값은 섞지 않는다
+        old = None  # 연습 값과 실제 장비 값은 섞지 않는다
     if by_class:
         place = old or {"practice": practice, "name": "놓을 곳", **spot}  # 공통 놓을 곳이 아직 없으면 이 자리를 공통으로도 쓴다
         place.setdefault("by_class", {})[base["name"]] = spot
@@ -49,7 +49,7 @@ def main() -> None:
         print(f"저장: place.json  X {spot['x_mm']:.1f}  Y {spot['y_mm']:.1f}  Z {spot['z_mm']:.1f} mm")
     PLACE_PATH.write_text(json.dumps(place, ensure_ascii=False, indent=2), encoding="utf-8")
     if practice:
-        print("연습 파일로 계산한 값입니다. 실습실 로봇에는 쓰지 않습니다.")
+        print("연습 파일로 계산한 값입니다. 실제 로봇에는 쓰지 않습니다.")
     print("이제 물체를 집을 자리로 옮기고 D5 1_capture_scene.py, 2_pick_target.py, D6 2_to_base.py를 다시 실행하세요.")
 
 
