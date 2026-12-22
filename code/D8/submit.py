@@ -1,7 +1,7 @@
 """D8 제출 확인 — 오늘 낼 파일이 있는지 보고, 파일에서 읽은 값을 보여 준다.
 
 실행: python submit.py
-- D8에는 직접 잰 값을 넣는 변수가 없다. 모든 값은 스크립트가 run_log.csv와 captures 폴더에 저장한 파일에서 읽는다. 스톱워치로 잰 DO 켜진 시간은 python 4_do_timing.py 로 파일에 넣는다.
+- D8에는 직접 잰 값을 넣는 변수가 없다. 모든 값은 스크립트가 run_log.csv와 captures 폴더에 저장한 파일에서 읽는다.
 - 카메라도 로봇도 쓰지 않는다. 실제 장비 줄(mode real, 모드 「실제 장비」)만 센다. 연습 줄은 세지 않는다.
 - 실습마다 항목이 「통과」인지 본다. 마지막 줄이 「모두 통과」면 강사에게 보여 준다.
 """
@@ -132,24 +132,12 @@ def lab3(log, real):
     for n in (1, 2, 3):
         taken = image_exists(CAP / f"grip_{n}") or image_exists(CAP / f"io_screen_{n}")  # io_screen은 12/22 오전까지 쓰던 이름이다
         check(f"captures/grip_{n}.jpg (그리퍼가 물체를 잡은 사진, png도 가능)", taken, how="그리퍼가 물체를 잡고 올라올 때 작업 범위 밖에서 사진을 찍어 이 이름으로 저장한다")
-    lab3_timing()
 
 
 def lab3_do(first):
     ok = len(first) >= 3 and all(at(r, "do_on_waypoint") == 2 and at(r, "do_off_waypoint") == 5 for r in first)
     got = ", ".join(f"켬 {r.get('do_on_waypoint')}번 끔 {r.get('do_off_waypoint')}번" for r in first)
     check(f"{PRACTICE4_START} 전 실제 장비 완주 줄 모두(3줄 이상) DO를 2번에서 켜고 5번에서 끔", ok, got if first else "실제 장비 완주 줄이 먼저 필요하다", fail="범위 밖" if first else "없음")
-
-
-def lab3_timing():
-    rows = read_csv(CAP / "do_timing.csv")
-    ok = len(rows) >= 3 and all(in_range(r.get("measured_s"), 0.01, 120) for r in rows)
-    if ok:
-        ratios = [float(r["ratio"]) for r in rows if num(r.get("ratio")) is not None]
-        detail = f"{len(rows)}회" + (f", 손÷예상 평균 {sum(ratios) / len(ratios):.3f}" if ratios else "")
-    else:
-        detail = "회마다 스톱워치로 잰 시간(s)을 실제 장비 완주 순서대로 python 4_do_timing.py 35.6 35.2 35.5 35.4 처럼 넣는다 (숫자는 예시. 실습 1 한 회 + 실습 3 세 회)" if len(rows) < 3 else "measured_s에 숫자가 아닌 값이 있다. python 4_do_timing.py를 다시 실행한다"
-    check("captures/do_timing.csv에 손으로 잰 DO 켜진 시간 3회 이상", ok, detail, fail="없음" if len(rows) < 3 else "범위 밖")
 
 
 def in_lab4(row, key):
@@ -205,9 +193,7 @@ def main():
 
 
 EXTRAS = [  # (실습, 만들어지는 파일, 만드는 명령). 「모두 통과」에는 넣지 않는다
-    ("실습 1", "captures/do_timeline.png", "python 1a_do_timeline_png.py"),
     ("실습 2", "captures/stage_spread.csv", "python 2a_stage_spread.py real"),
-    ("실습 3", "captures/do_delay_sweep.csv", "python 3b_do_delay_sweep.py"),
     ("실습 4", "captures/failure_table.csv", "python 4b_failure_table.py real"),
     ("실습 5", "captures/throughput.csv", "python 5b_throughput.py real"),
 ]

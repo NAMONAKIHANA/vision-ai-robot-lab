@@ -6,10 +6,9 @@
   그래서 DO 하나를 끄는 것으로는 열리지 않는다. 입력이 모두 꺼지면 「명령 없음」이다 [확인 필요]
 - 잡는 세기는 이 파일에 없다. JRT GUI(Gripper System Setup)에서 위치 번호마다 설정위치, 속도(%), 토크(%), 입력시간(ms)을 그리퍼에 저장한다.
   물체마다 세기가 달라야 하면 다른 파지 위치 번호에 저장하고 GRIP_PRESET_BY_CLASS로 물체 이름과 번호를 잇는다
-- 다른 위치 번호로 갈 때는 언제나 DO 네 개를 모두 끈 다음 새 번호의 DO를 켠다(12/22 강사 결정). 두 번호가 같은 DO를 써도 한 번 껐다가 켠다.
-  DO는 한 번에 하나씩 바뀐다. 입력 두 개 이상을 켜고 끄는 번호(대기 3~5, 파지 3~10)는 켜고 끄는 도중 다른 번호의 조합이 잠깐 나타난다. JRT GUI의 입력시간이 바꾸는 데 걸린 시간보다 길어야 한다.
-  걸린 시간은 실제 장비 실행 때 화면에 나온다 [확인 필요: 실측 전]
-- 신호를 동작 끝까지 켜 두어야 하는지(레벨) 한 번만 주면 되는지(펄스)는 자료에 없다 [확인 필요]. 둘 다에서 동작하도록 켠 DO는 다음 명령까지 켜 둔다
+- 그리퍼는 입력이 켜지는 순간(상승 엣지)에만 움직인다(12/22 강사 확인). 켜 둔 시간은 상관없다. JRT GUI는 위치 번호를 저장할 때만 쓰고, 실행 중에 그리퍼를 움직이는 것은 DO다.
+- 다른 위치 번호로 갈 때는 언제나 DO 네 개를 모두 끈 다음 새 번호의 DO를 켠다(12/22 강사 결정). 두 번호가 같은 DO를 써도 껐다가 켜야 상승 엣지가 생긴다.
+  DO는 한 번에 하나씩 바뀐다. 입력 두 개 이상을 켜는 번호(대기 3~5, 파지 3~10)를 쓰면 JRT GUI의 입력시간을 넉넉히 저장한다. 짧으면 먼저 켜진 DO만으로 다른 번호로 움직일 수 있다
 - 그리퍼의 완료·에러 출력(대기 완료, 파지 완료, 에러)은 아직 읽지 않는다. 펜던트 브리지에 DI 읽기가 없어서 GRIP_WAIT_S만큼 기다린다
 - FakeGripper: 연습 그리퍼. 화면에 출력만 한다. 「DO 켬(닫기)·DO 끔(열기)」은 닫기·열기 명령을 줄여 쓴 말이다
 - RealGripper: 실제 HCR-3A 컨트롤러 일반 DO. 로봇과 같은 브리지 연결(robot.set_do)로 켜고 끈다. 펜던트 스크립트는 PC에 한 번만 접속하므로 DO용 연결을 따로 열지 않는다
@@ -18,7 +17,6 @@
 GRIPPER_DOS가 서로 다른 DO 번호 네 개가 아니거나, 위치 번호가 범위 밖이거나, GRIP_WAIT_S가 JEGK_MOVE_S보다 짧거나, robot.json의 tool_offset_mm이 0이면 실제 장비에서 실행하지 않는다.
 """
 
-import time
 from typing import Protocol
 
 GRIPPER_DOS: tuple[int, int, int, int] | None = None  # 그리퍼 입력 1~4에 물린 컨트롤러 일반 DO 번호(0~7) 네 개. 교실 배선은 (0, 1, 2, 3)이다 (실습 1 시작 전에 넣는다)
@@ -82,14 +80,10 @@ class RealGripper:
         """켜져 있거나 상태를 모르는 DO를 모두 끈 다음 signals에서 1인 DO를 켠다. 이미 signals와 같으면 보내지 않는다."""
         if self._now == list(signals):
             return
-        combined = sum(signals) > 1 or sum(v or 0 for v in self._now) > 1  # 입력 두 개 이상을 켜고 끄는 도중에 다른 번호의 조합이 나타난다
         steps = [(i, 0) for i, now in enumerate(self._now) if now != 0] + [(i, 1) for i, on in enumerate(signals) if on]
-        start = time.monotonic()
         for i, value in steps:
             self._robot.set_do(self._dos[i], value)  # 브리지가 바꿨다고 답한 뒤에 돌아온다
             self._now[i] = value
-        if combined:
-            print(f"그리퍼 DO를 모두 끄고 다시 켜는 데 {(time.monotonic() - start) * 1000:.0f} ms 걸렸습니다. JRT GUI의 입력시간이 이보다 짧으면 그리퍼가 다른 위치 번호로 먼저 움직입니다.")
 
     def grip(self) -> None:
         self._send(self._grip)
