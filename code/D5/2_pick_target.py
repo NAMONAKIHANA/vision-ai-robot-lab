@@ -60,7 +60,7 @@ def measure(mask: np.ndarray, depth: np.ndarray) -> dict | None:
     valid = np.isfinite(depth) & (depth > 0)  # 빈 픽셀(NaN, 0)은 False
     # TODO(빈칸 1): 조각 안이면서 depth 값이 있는 픽셀만 True인 식을 쓴다. region과 valid를 둘 다 쓴다.
     # 사용법: `&`는 bool 배열 두 개를 칸마다 AND 한다. 예: (a > 3) & (b < 5). region은 0/1 숫자 배열이므로 먼저 `region > 0`처럼 bool로 바꾼다.
-    inside = ____
+    inside = (region > 0) & valid
     if not inside.any():
         return None
     return {
@@ -80,7 +80,7 @@ def measure(mask: np.ndarray, depth: np.ndarray) -> dict | None:
 def choose(objects: list[dict]) -> dict | None:
     """클래스가 TARGET인 물체 중 점수가 가장 높은 것. 없으면 None."""
     # TODO(빈칸 2): 클래스 번호 o["label"]가 TARGET과 같은 물체만 남기는 조건을 쓴다.
-    candidates = [o for o in objects if ____]
+    candidates = [o for o in objects if o["label"] == TARGET]
     kept = [o for o in candidates if in_roi(o["contour"])]
     if len(kept) < len(candidates):
         print(f"ROI 밖이라 목표 후보에서 뺀 물체: {len(candidates) - len(kept)}개 (ROI_PX {ROI_PX})")

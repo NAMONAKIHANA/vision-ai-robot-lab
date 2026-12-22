@@ -68,7 +68,7 @@ def make_path(target: dict, place: dict, rotation: tuple[float, float, float]) -
         ("집는 높이", at(target, target["z_mm"] + DOWN_MM), NEAR_MM_S),
         ("다시 물체 위", at(target, SAFE_Z_MM), NEAR_MM_S),
         # TODO(빈칸): 4번 "놓을 곳 위". 1번 줄처럼 (이름, at(어디, 몇 높이), 속도)로 쓴다.
-        ____,
+        ("놓을 곳 위", at(place, SAFE_Z_MM), TRAVEL_MM_S),
         ("놓는 높이", at(place, place["z_mm"] + DOWN_MM), NEAR_MM_S),
         ("다시 놓을 곳 위", at(place, SAFE_Z_MM), NEAR_MM_S),
     ]
@@ -80,8 +80,8 @@ def apply_offset(target: dict, offset: dict | None) -> dict:
     if offset is None:
         return corrected
     # TODO(빈칸): 보정한 X = 물체 X + dx_mm, 보정한 Y = 물체 Y + dy_mm. D6 5_make_offset.py의 dx_mm는 「목표에 더할 값」이다
-    corrected["x_mm"] = ____
-    corrected["y_mm"] = ____
+    corrected["x_mm"] = target["x_mm"] + offset["dx_mm"]
+    corrected["y_mm"] = target["y_mm"] + offset["dy_mm"]
     return corrected
 
 
@@ -89,7 +89,7 @@ def choose_place(place: dict, name: str) -> dict:
     """물체 이름(클래스)의 놓을 곳을 돌려준다. place["by_class"]에 name이 있으면 그 자리의 x_mm, y_mm, z_mm, 없으면 place 자신(공통 놓을 곳)이다."""
     by_class = place.get("by_class") or {}
     # TODO(빈칸): by_class에 name이 들어 있는지 묻는 조건을 쓴다
-    if ____:
+    if name in by_class:
         return {**place, **by_class[name]}
     return place
 

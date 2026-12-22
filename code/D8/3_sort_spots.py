@@ -52,11 +52,11 @@ def main() -> None:
     place.pop("by_class", None)
     first = spot_of(place, place["x_mm"], place["y_mm"])
     # TODO(빈칸 1): 두 번째 자리의 Y. 단일 자리 Y에서 GAP_MM를 뺀 값이다(위로 가면 작업 범위 Y 위쪽 끝 350 mm를 넘기 쉽다).
-    second_y = ____
+    second_y = place["y_mm"] - GAP_MM
     second = spot_of(place, place["x_mm"], second_y)
     # TODO(빈칸 2): 두 자리의 X, Y 사이 거리(mm). math.dist는 점 두 개를 받는다.
     # 사용법: math.dist((x1, y1), (x2, y2))는 두 점 사이 직선 거리를 돌려준다. 예: math.dist((0, 0), (3, 4))는 5.0이다.
-    gap = ____
+    gap = math.dist((first["x_mm"], first["y_mm"]), (second["x_mm"], second["y_mm"]))
     if gap < MIN_GAP_MM:
         raise SystemExit(f"두 자리 사이가 {gap:.0f} mm입니다. {MIN_GAP_MM:.0f} mm 이상이어야 합니다. 파일을 바꾸지 않았습니다.")
     if ROBOT_PATH.exists():

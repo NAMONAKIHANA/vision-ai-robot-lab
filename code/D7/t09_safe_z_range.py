@@ -11,5 +11,5 @@ DOWN_MM = 20.0
 print(f"가장 높은 물건 윗면 Z {TALLEST_TOP_Z_MM:.0f} mm, DOWN_MM {DOWN_MM:.0f} mm, Z 위쪽 끝 {Z_TOP_MM:.0f} mm")
 for safe_z in (120.0, 150.0, 160.0, 200.0, 450.0):
     # TODO(빈칸): (TALLEST_TOP_Z_MM + DOWN_MM)보다 높고 Z_TOP_MM 이하이면 True인 식을 쓴다. 비교 하나로 이어 쓸 수 있다.
-    ok = ____
+    ok = TALLEST_TOP_Z_MM + DOWN_MM < safe_z <= Z_TOP_MM
     print(f"SAFE_Z_MM {safe_z:.0f} mm:", "쓸 수 있다" if ok else "쓰지 못한다")

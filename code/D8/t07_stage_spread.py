@@ -16,7 +16,7 @@ spreads = []
 for i, name in enumerate(STAGES):
     values = [r[i] for r in rows]  # 이 단계의 5장면 시간
     # TODO(빈칸): 폭 = 가장 큰 값 − 가장 작은 값. max(values), min(values)를 쓴다
-    spread = ____
+    spread = max(values) - min(values)
     spreads.append(spread)
     print(f"{name}: 최소 {min(values):.1f} 최대 {max(values):.1f} 폭 {spread:.1f} s")
 widest = spreads.index(max(spreads))

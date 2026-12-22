@@ -12,5 +12,5 @@ points = {"물체": (423.8, -34.4), "놓을 곳": (400.0, 200.0), "작업 범위
 for name, (x, y) in points.items():
     row = (X_MAX - x) * SCALE  # 위쪽이 +X라서 X가 클수록 위(작은 행)
     # TODO(빈칸): 열은 왼쪽이 +Y이니 Y 상한에서 Y를 뺀 값에 SCALE을 곱한다. 행 줄과 같은 모양이다
-    col = ____
+    col = (Y_MAX - y) * SCALE
     print(f"{name}: X {x:6.1f}, Y {y:6.1f} mm → 행 {row:5.1f}, 열 {col:5.1f}")

@@ -83,7 +83,7 @@ def pixel_to_camera(u: float, v: float, z: float, k: dict) -> np.ndarray:
     """픽셀 (u, v)와 depth Z(mm) → 카메라 좌표 (X, Y, Z) mm."""
     x = (u - k["cx"]) * z / k["fx"]
     # TODO(빈칸 1): 위 줄과 같은 방식으로 세로 방향 Y를 쓴다 (v, k["cy"], k["fy"]).
-    y = ____
+    y = (v - k["cy"]) * z / k["fy"]
     return np.array([x, y, z])
 
 
@@ -92,7 +92,7 @@ def camera_to_base(t_base_cam: np.ndarray, p_cam: np.ndarray) -> np.ndarray:
     p = np.concatenate([p_cam, np.ones_like(p_cam[:1])])  # (X, Y, Z, 1). 점 N개면 맨 아래에 1을 N개 붙여 4×N이 된다
     # TODO(빈칸 2): t05와 같은 줄이다(변수 이름만 T에서 t_base_cam으로 다르다). 4×4 행렬 t_base_cam과 p를 곱한 결과(@)에서 앞 3개만 남긴다.
     # M @ v는 4×4 행렬 M과 길이 4 배열 v의 곱이고 길이 4 배열을 돌려준다. 배열 a의 앞 n개는 a[:n]이다. 예: (M @ v)[:2].
-    p_base = ____
+    p_base = (t_base_cam @ p)[:3]
     return p_base
 
 

@@ -19,6 +19,6 @@ path = [
 for name, side, tip_z in path:
     flange_z = tip_z + GRIPPER_MM
     # TODO(빈칸): 플랜지 Z가 그 쪽 FLANGE_TOP_MM 이하이면 True인 식을 쓴다
-    ok = ____
+    ok = flange_z <= FLANGE_TOP_MM[side]
     print(f"{name}: 손가락 끝 Z {tip_z:.1f} → 플랜지 Z {flange_z:.1f} mm", "닿는다" if ok else f"닿지 않는다 ({side} 쪽 {FLANGE_TOP_MM[side]:.1f} mm)")
 print(f"SAFE_Z_MM 위쪽 끝 (그리퍼 {GRIPPER_MM:.0f} mm): {min(FLANGE_TOP_MM.values()) - GRIPPER_MM:.1f} mm")

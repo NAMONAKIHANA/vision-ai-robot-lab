@@ -13,7 +13,7 @@ HORIZONTAL_S = 11.8  # 4번 구간 예상 시간 (연습 값, t04와 같다)
 previous = None
 for safe_z in (200.0, 250.0, 300.0):
     # TODO(빈칸): 위아래 4구간 시간(s) = 집는 쪽 위아래 2구간 + 놓는 쪽 위아래 2구간. 거리를 구한 뒤 NEAR_MM_S로 나눈다.
-    vertical_s = ____
+    vertical_s = (2 * (safe_z - PICK_Z_MM) + 2 * (safe_z - PLACE_Z_MM)) / NEAR_MM_S
     total = vertical_s + HORIZONTAL_S
     change = "" if previous is None else f"  (앞 값보다 +{total - previous:.1f} s)"
     print(f"SAFE_Z_MM {safe_z:.0f} mm: 위아래 {vertical_s:.1f} s + 4번 {HORIZONTAL_S} s = {total:.1f} s{change}")

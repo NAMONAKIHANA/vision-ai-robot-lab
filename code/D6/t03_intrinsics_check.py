@@ -14,7 +14,7 @@ cases = {
 def usable(k: dict) -> bool:
     for key in ("fx", "fy", "cx", "cy"):
         # TODO(빈칸): 숫자가 아니거나 0 이하이면 True. k[key]가 0 이하인지 묻는다.
-        if not isinstance(k.get(key), (int, float)) or ____:
+        if not isinstance(k.get(key), (int, float)) or k[key] <= 0:
             return False
     return True
 

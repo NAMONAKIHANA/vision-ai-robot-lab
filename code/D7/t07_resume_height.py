@@ -13,6 +13,6 @@ stopped = {
 }
 
 # TODO(빈칸): 끝단 Z가 SAFE_Z_MM 이상인 자리만 남기는 조건을 쓴다.
-ready = [where for where, z in stopped.items() if ____]
+ready = [where for where, z in stopped.items() if z >= SAFE_Z_MM]
 for where, z in stopped.items():
     print(f"{where} 멈춤 (Z {z:.1f} mm):", "바로 다시 실행해도 된다" if where in ready else "먼저 SAFE_Z_MM까지 올린다")

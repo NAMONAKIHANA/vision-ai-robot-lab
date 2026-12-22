@@ -15,7 +15,7 @@ table = np.array([  # [정답, 모델]. 0번 행 = 오검출, 0번 열 = 미검�
 for k, name in names.items():
     truth = table[k].sum()  # 정답이 k인 물체 수 (미검출 포함)
     # TODO(빈칸): 재현율 = 정답 k 물체 중 정검출(k행 k열)의 비율
-    recall = ____
+    recall = table[k, k] / truth
     given = table[:, k].sum()  # 모델이 k로 낸 검출 수 (오검출 포함)
     precision = table[k, k] / given if given else None
     print(f"{k} {name}: 정답 {truth}개, 재현율 {recall:.2f}, 모델이 낸 {given}개, 정밀도 {precision:.2f}")

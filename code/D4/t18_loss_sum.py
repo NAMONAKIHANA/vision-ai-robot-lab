@@ -7,7 +7,7 @@
 losses = {"loss_objectness": 0.24, "loss_rpn_box_reg": 0.01, "loss_classifier": 2.32, "loss_box_reg": 0.95, "loss_mask": 5.07}
 # TODO(빈칸): 다섯 값을 모두 더한다.
 # 사용법: 딕셔너리.values()는 값만 꺼낸다. sum()은 더한다. 예: sum({"a": 1, "b": 2}.values())는 3.
-total = ____
+total = sum(losses.values())
 biggest = max(losses, key=losses.get)
 print(f"손실 합 {total:.2f}")
 print(f"가장 큰 손실: {biggest} {losses[biggest]:.2f} "

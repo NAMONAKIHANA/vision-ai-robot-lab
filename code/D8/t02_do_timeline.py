@@ -11,7 +11,7 @@ arrive = [0.0]  # 1번 도착을 0 s로 둔다
 for n, (mm, v) in enumerate(legs, 2):
     wait = GRIP_WAIT_S if n in (3, 6) else 0.0  # 2번, 5번에서 DO를 바꾼 뒤 기다린다
     # TODO(빈칸): n번 도착 시각 = 앞 경유점 도착 시각 + 기다린 시간 + 거리 ÷ 속도 + 속도를 올리고 줄이는 시간(속도 ÷ 가속도)
-    arrive.append(____)
+    arrive.append(arrive[-1] + wait + mm / v + v / ACCEL_MM_S2)
 print("도착 시각 (s):")
 print([round(a, 2) for a in arrive])
 print(f"DO 켬 {arrive[1]:.2f} s, 끔 {arrive[4]:.2f} s")

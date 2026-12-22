@@ -12,7 +12,7 @@ legs_s = [mm / SPEED for mm in legs_mm]
 longest = max(legs_s)
 print(f"가장 긴 구간 {longest:.1f} s (4번), 제한 시간 {TIMEOUT_S:.0f} s")
 # TODO(빈칸): 가장 긴 구간이 예상의 몇 배까지 느려져도 제한 시간 안인가. 제한 시간 ÷ 가장 긴 구간 시간
-margin = ____
+margin = TIMEOUT_S / longest
 print(f"예상보다 {margin:.2f}배까지 느려져도 통과")
 for slow in (1.0, 2.0, 5.0, 5.1):
     print(f"  {slow:g}배 느리면 가장 긴 구간 {longest * slow:.1f} s → {'통과' if longest * slow <= TIMEOUT_S else '멈춤'}")

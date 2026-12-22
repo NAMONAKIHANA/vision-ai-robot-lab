@@ -14,7 +14,7 @@ origin = np.array([0.0, 0.0, 0.0, 1.0])  # 카메라 좌표의 원점(렌즈 자
 ahead = np.array([0.0, 0.0, 100.0, 1.0])  # 렌즈에서 보는 쪽으로 100 mm 앞의 점
 
 # TODO(빈칸): 카메라 좌표의 원점을 베이스 좌표로 바꾼다. T_base_cam에 origin을 @로 곱한다.
-cam_pos = ____
+cam_pos = T_base_cam @ origin
 look = (T_base_cam @ ahead - cam_pos)[:3] / 100.0  # 보는 방향 (베이스 좌표, 길이 1)
 tilt = np.degrees(np.arccos(-look[2]))  # 바로 아래(−Z)에서 기울어진 각도
 print("카메라 위치 (베이스 X, Y, Z):", np.round(cam_pos[:3], 1), " T_base_cam의 넷째 열:", T_base_cam[:3, 3])

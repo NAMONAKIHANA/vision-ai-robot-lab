@@ -13,7 +13,7 @@ base = R @ camera + t
 
 # TODO(빈칸): 먼저 베이스 좌표에서 카메라 위치를 뺀다. 그 차이에 R의 전치 R.T를 왼쪽에서 곱한다.
 # @는 행렬 곱이다. 거꾸로 돌릴 때는 괄호로 계산 순서를 정한다.
-back = ____
+back = R.T @ (base - t)
 print("베이스 (mm):", np.round(base, 1))
 print("복원한 카메라 좌표 (mm):", np.round(back, 1))
 print("축별 차이 (mm):", np.round(back - camera, 2))

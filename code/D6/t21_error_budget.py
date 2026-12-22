@@ -17,6 +17,6 @@ for name, mm in parts.items():
 worst = sum(parts.values())  # 모두 같은 쪽으로 어긋날 때
 # TODO(빈칸): 세 값이 서로 독립인 오차의 표준편차라면 합의 표준편차는 √(각 값의 제곱 합)이다. math.sqrt와 sum을 쓴다.
 # 예: math.sqrt(sum(v ** 2 for v in [3.0, 4.0]))은 5.0이다.
-rss = ____
+rss = math.sqrt(sum(v ** 2 for v in parts.values()))
 print(f"같은 쪽으로 더한 값: {worst:.2f} mm")
 print(f"독립일 때 합의 표준편차: {rss:.2f} mm")

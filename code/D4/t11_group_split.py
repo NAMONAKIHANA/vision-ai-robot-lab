@@ -10,7 +10,7 @@ kept = [f"s{n:03d}" for n in range(20)]  # 뺀 사진을 제외하고 남은 사
 group_of = {}
 for i, shot in enumerate(kept):
     # TODO(빈칸): 사진의 순번 i가 속한 묶음 번호 (0번 묶음 = 0~3번째 사진). 정수 나눗셈을 쓴다.
-    group_of[shot] = ____
+    group_of[shot] = i // GROUP
 val = [s for s in kept if group_of[s] % EVERY == EVERY - 1]
 a, b = kept.index(val[0]), kept.index(val[-1])
 buffer = [kept[a - 1], kept[b + 1]]  # 검증용 묶음 앞뒤 1장은 학습에도 검증에도 쓰지 않는다

@@ -40,7 +40,7 @@ def correction_mm(errors: list[float]) -> float:
     """목표에 더하면 평균 치우침이 없어지는 값(mm)."""
     # TODO(빈칸): t16과 같은 식이다. 평균에 마이너스를 붙인다. -float(np.mean(...))
     # np.mean(리스트)는 평균이다. 예: float(np.mean([1.0, 3.0]))은 2.0이다.
-    return ____
+    return -float(np.mean(errors))
 
 
 def trials(sample: bool) -> tuple[list[str], list[float], list[float]]:

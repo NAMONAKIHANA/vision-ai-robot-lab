@@ -12,7 +12,7 @@ new = labels.copy()
 for i in range(len(new)):
     if i in flip:
         # TODO(빈칸): 다음 번호로 바꾼다. 1→2, 2→3, 3→1. 나머지(%)와 +1을 쓴다.
-        new[i] = ____
+        new[i] = new[i] % K + 1
 print("원래:", labels.tolist())
 print("바뀐 뒤:", new.tolist())
 print(f"바뀐 물체 {int((new != labels).sum())}개 / {len(labels)}개 = {(new != labels).mean():.0%}")

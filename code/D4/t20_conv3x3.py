@@ -15,7 +15,7 @@ for r in range(3):  # 여백 없이 필터가 사진 안에 다 들어가는 자
     for c in range(3):
         # TODO(빈칸): 필터 9칸과 그 자리 사진 9칸을 칸끼리 곱해 모두 더한다.
         # 사용법: 사진에서 필터의 (i, j) 칸과 겹치는 칸은 image[r + i][c + j]다. sum(... for i in range(3) for j in range(3))
-        row.append(____)
+        row.append(sum(kernel[i][j] * image[r + i][c + j] for i in range(3) for j in range(3)))
     out.append(row)
 for row in out:
     print(row)

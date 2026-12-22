@@ -16,5 +16,5 @@ cases = {
 for name, z in cases.items():
     # TODO(빈칸): z를 작은 순서로 세웠을 때 TOP_PCT% 자리의 값을 구한다. np.percentile을 쓴다.
     # np.percentile(a, q)는 배열 a의 q% 자리 값이다. 예: np.percentile(np.array([1.0, 2.0, 3.0, 4.0, 5.0]), 50)은 3.0이다.
-    top = ____
+    top = np.percentile(z, TOP_PCT)
     print(f"{name}: 가운데 한 점 {z[20]:5.1f}  중앙값 {np.median(z):5.1f}  최댓값 {z.max():5.1f}  {TOP_PCT}% {top:5.1f} mm")

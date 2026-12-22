@@ -15,7 +15,7 @@ def per_100mm(e: np.ndarray) -> float:
     """거리 r이 100 mm 늘 때 오차 e가 느는 양 (mm)."""
     # TODO(빈칸): np.polyfit(r, e, 1)은 직선 e = a·r + b의 [a, b]를 돌려준다. a는 1 mm당 기울기이니 100을 곱한다.
     # 예: np.polyfit(np.array([0.0, 100.0]), np.array([1.0, 3.0]), 1)[0]은 0.02다.
-    return ____
+    return np.polyfit(r, e, 1)[0] * 100
 
 
 before = np.hypot(d[:, 0], d[:, 1])

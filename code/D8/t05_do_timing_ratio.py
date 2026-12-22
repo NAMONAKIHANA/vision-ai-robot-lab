@@ -8,7 +8,7 @@ measured = [27.6, 26.5, 26.7]  # I/O 화면과 스톱워치로 잰 시간 (s). �
 ratios = [m / e for m, e in zip(measured, expected)]
 print("회별 비율:", [round(r, 3) for r in ratios])
 # TODO(빈칸): 평균 비율. 비율 목록의 합 ÷ 개수
-mean_ratio = ____
+mean_ratio = sum(ratios) / len(ratios)
 print(f"평균 비율 {mean_ratio:.3f}")
 route_s = 41.4  # 경로 표의 예상 합계 2~6번 (s)
 print(f"경로 {route_s} s를 이 비율로 늘리면 {route_s * mean_ratio:.1f} s")

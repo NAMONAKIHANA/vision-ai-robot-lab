@@ -10,7 +10,7 @@ spots = {"물체": 22.3, "놓을 곳": 40.0, "높은 물체": 185.0}
 
 for name, top_z in spots.items():
     # TODO(빈칸): 끝단 Z = 윗면 Z + DOWN_MM
-    z = ____
+    z = top_z + DOWN_MM
     print(f"{name} 윗면 Z {top_z} mm → 끝단 Z {z:.1f} mm")
     if z >= SAFE_Z_MM:
         print("  끝단 Z가 SAFE_Z_MM 이상이라 2_move_path.py가 멈춘다")

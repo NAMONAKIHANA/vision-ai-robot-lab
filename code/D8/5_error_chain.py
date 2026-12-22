@@ -40,7 +40,7 @@ def main() -> None:
     if "D6" in by_day and "D7" in by_day:
         before, after = by_day["D6"]["mean_abs_mm"], by_day["D7"]["mean_abs_mm"]
         # TODO(빈칸): 오프셋을 적용한 뒤(D7) 평균 오차가 D6(적용 전)보다 몇 % 줄었나. 줄었으면 양수. (before - after) ÷ before × 100
-        gain_pct = ____
+        gain_pct = (before - after) / before * 100
         print(f"오프셋 효과: D6 {before:.2f} mm → D7 {after:.2f} mm  ({gain_pct:+.0f}%)")
     Path("captures").mkdir(exist_ok=True)
     Path("captures/error_chain.json").write_text(json.dumps({"rows": rows, "gain_pct": gain_pct}, ensure_ascii=False, indent=2), encoding="utf-8")

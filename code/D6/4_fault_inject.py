@@ -56,7 +56,7 @@ def with_cell(t: np.ndarray, row: int, col: int, value: float) -> np.ndarray:
 # (이름, 함수(내부 파라미터 k, T_base_cam) → 틀린 (k, T_base_cam))
 FAULTS = [
     # TODO(빈칸): fx를 실제보다 10% 크게 넣는다. k["fx"] * 1.1
-    ("fx를 10% 크게", lambda k, t: ({**k, "fx": ____}, t)),
+    ("fx를 10% 크게", lambda k, t: ({**k, "fx": k["fx"] * 1.1}, t)),
     ("T_base_cam 보는 축 둘레 3° 틀림", lambda k, t: (k, t @ rot_z(3.0))),
     ("fx가 0 (빈 값)", lambda k, t: ({**k, "fx": 0}, t)),
     ("T_base_cam 이동 성분이 m 단위", lambda k, t: (k, with_cell(with_cell(with_cell(t, 0, 3, t[0, 3] / 1000), 1, 3, t[1, 3] / 1000), 2, 3, t[2, 3] / 1000))),
@@ -71,7 +71,7 @@ def shift_mm(p_bad: np.ndarray, p_good: np.ndarray) -> float:
     """틀린 값으로 구한 베이스 X, Y와 맞는 값의 거리 (mm)."""
     # TODO(빈칸): 두 점의 앞 두 값(X, Y) 차이의 길이. np.linalg.norm에 (p_bad − p_good)[:2]를 넣는다.
     # np.linalg.norm(a)는 배열 a의 길이 √(a₀² + a₁² + …)를 돌려준다. 예: np.linalg.norm(np.array([3.0, 4.0]))는 5.0이다. 배열 a의 앞 n개는 a[:n]이다.
-    return ____
+    return float(np.linalg.norm((p_bad - p_good)[:2]))
 
 
 def stop_reason(call) -> str | None:

@@ -15,6 +15,6 @@ def at(spot, z_mm):
 
 row1 = ("물체 위", at(target, SAFE_Z_MM), TRAVEL_MM_S)
 # TODO(빈칸): 4번 "놓을 곳 위". 1번 줄처럼 (이름, at(어디, 몇 높이), 속도)로 쓴다.
-row4 = ____
+row4 = ("놓을 곳 위", at(place, SAFE_Z_MM), TRAVEL_MM_S)
 for n, (name, pos, speed) in ((1, row1), (4, row4)):
     print(n, name, pos, speed)

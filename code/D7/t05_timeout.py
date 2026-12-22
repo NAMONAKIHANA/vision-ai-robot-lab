@@ -12,5 +12,5 @@ print(f"2번 구간 {distance_mm} mm, 제한 시간 {TIMEOUT_S:.0f} s")
 for speed in (20.0, 5.0, 2.0):
     seconds = distance_mm / speed
     # TODO(빈칸): 예상 시간(seconds)이 제한 시간보다 길면 True인 식을 쓴다.
-    too_long = ____
+    too_long = seconds > TIMEOUT_S
     print(f"{speed:.0f} mm/s: 예상 {seconds:.1f} s →", "거부" if too_long else "통과")

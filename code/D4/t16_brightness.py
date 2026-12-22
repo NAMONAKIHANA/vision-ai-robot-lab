@@ -11,7 +11,7 @@ wrong = raw.astype(np.uint8)  # uint8은 0~255만 담는다. 300은 256을 뺀 4
 
 # TODO(빈칸): raw에서 0보다 작은 값은 0으로, 255보다 큰 값은 255로 자른다.
 # 사용법: np.clip(배열, 아래, 위)는 범위 밖 값을 끝값으로 바꾼다. 예: np.clip(np.array([-5, 10, 300]), 0, 255)는 [0, 10, 255].
-bright = ____.astype(np.uint8)
+bright = np.clip(raw, 0, 255).astype(np.uint8)
 print("원래:", color.tolist())
 print("자르지 않음:", wrong.tolist(), " 밝은 픽셀이 어두워졌다")
 print("자름:", bright.tolist())

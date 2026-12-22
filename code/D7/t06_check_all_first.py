@@ -18,6 +18,6 @@ print("A 한 점씩 검사하며 움직이면 이동한 경유점:", moved)
 sent = 0
 # TODO(빈칸): 6개 모두 Z_MIN 이상 = 가장 낮은 Z도 Z_MIN 이상. min() 함수로 가장 낮은 Z를 구해 비교하는 식을 쓴다.
 # 참고: min(리스트)는 가장 작은 값 하나를 돌려준다. 예: min([5, 2, 9]) → 2
-if ____:
+if min(zs) >= Z_MIN:
     sent = len(zs)
 print("B 먼저 모두 검사하면 이동한 경유점:", sent)

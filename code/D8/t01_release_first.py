@@ -14,5 +14,5 @@ class Gripper:
 gripper = Gripper()
 print("프로그램을 시작할 때 DO:", "켬" if gripper.on else "끔")
 # TODO(빈칸): 움직이기 전에 DO를 끄는 한 줄. gripper의 메서드를 부른다.
-____
+gripper.release()
 print("첫 이동 직전 DO:", "켬" if gripper.on else "끔")

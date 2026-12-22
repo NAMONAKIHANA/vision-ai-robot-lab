@@ -13,5 +13,5 @@ print(f"지금 한 회 {total:.1f} s → 10분에 {600 / total:.1f}개")
 for name, t in zip(STAGES, times):
     # TODO(빈칸): 이 단계만 K배 빠르게 했을 때 한 회 시간. 한 회 시간 − 이 단계 시간 + 줄어든 이 단계 시간(t ÷ K)
     # 사용법: 합계에서 바뀌는 부분만 빼고 다시 더한다. 예: 합계 10, 이 단계 4를 2배 빠르게 하면 10 - 4 + 4 / 2는 8.0
-    new_total = ____
+    new_total = total - t + t / K
     print(f"  {name} {K:g}배 빠르게: 한 회 {new_total:.1f} s ({(total - new_total) / total:.0%} 줄어듦) → 10분에 {600 / new_total:.1f}개")

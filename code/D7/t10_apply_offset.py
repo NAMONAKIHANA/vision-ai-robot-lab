@@ -9,7 +9,7 @@ objects = {"상자": (423.8, -34.4), "원통": (457.5, -39.1)}  # 베이스 X, Y
 
 for name, (x, y) in objects.items():
     # TODO(빈칸): 보정한 X = 물체 X + dx_mm
-    new_x = ____
+    new_x = x + OFFSET["dx_mm"]
     new_y = y + OFFSET["dy_mm"]
     left_x = round(TIP_ERROR[0] + (new_x - x), 2) + 0.0  # 목표를 옮긴 만큼 끝단도 옮겨 가니, 남는 치우침 = 보정 전 치우침 + 목표를 옮긴 양
     left_y = round(TIP_ERROR[1] + (new_y - y), 2) + 0.0

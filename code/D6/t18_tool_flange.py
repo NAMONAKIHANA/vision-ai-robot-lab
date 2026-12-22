@@ -14,5 +14,5 @@ for name, axis in AXES.items():
     for length_mm in (0.0, 237.0):  # 0 = 그리퍼 없음(D6·D7), 237 = JEGK 예시 길이
         # TODO(빈칸): 플랜지 = 손가락 끝 − 길이 × 도구 Z축. 세 성분(X, Y, Z)을 튜플로 만든다.
         # 예: tip이 (1, 2, 3), axis가 (0, 0, -1), 길이가 10이면 (1, 2, 13)이다. zip(tip, axis)로 성분을 짝지을 수 있다.
-        flange = ____
+        flange = tuple(p - length_mm * a for p, a in zip(tip, axis))
         print(f"{name}, 그리퍼 {length_mm:.0f} mm → 플랜지 X {flange[0]:.1f}  Y {flange[1]:.1f}  Z {flange[2]:.1f} mm")

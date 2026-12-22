@@ -12,5 +12,5 @@ values = {
 }
 for name, value in values.items():
     # TODO(빈칸): 범위 안이면 True. low <= value <= high 모양으로 쓴다.
-    inside = ____
+    inside = low <= value <= high
     print(f"{name} ({value:.1f}): {'통과' if inside else '거부'}")

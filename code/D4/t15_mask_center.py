@@ -22,7 +22,7 @@ def center(mask):
 (tu, tv), (mu, mv) = center(truth), center(model)
 # TODO(빈칸): 두 중심 (tu, tv)와 (mu, mv) 사이 거리(px).
 # 사용법: np.hypot(a, b)는 √(a² + b²)를 낸다. 예: np.hypot(3, 4)는 5.0. a와 b에 가로 차이와 세로 차이를 넣는다.
-gap = ____
+gap = np.hypot(mu - tu, mv - tv)
 iou = np.logical_and(truth, model).sum() / np.logical_or(truth, model).sum()
 print(f"정답 중심 ({tu:.1f}, {tv:.1f})  모델 중심 ({mu:.1f}, {mv:.1f})")
 print(f"IoU {iou:.2f}  중심 오차 {gap:.1f} px")

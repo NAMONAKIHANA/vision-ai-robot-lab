@@ -14,7 +14,7 @@ def ramp_seconds(distance, v, a):
     """가속·감속 시간까지 넣은 구간 시간(s)."""
     if distance >= v * v / a:  # v까지 올릴 수 있는 거리
         # TODO(빈칸): 일정 속도로 간 시간 + 올리고 줄이느라 늘어난 시간. 거리 ÷ 속도에 v/a를 더한다
-        return ____
+        return distance / v + v / a
     return 2 * (distance / a) ** 0.5
 
 

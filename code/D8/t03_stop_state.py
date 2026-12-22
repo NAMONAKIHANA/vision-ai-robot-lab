@@ -9,7 +9,7 @@ states = {}  # 경유점 번호 → 가는 중에 DO가 켜져 있는가
 
 for n in range(1, 7):
     # TODO(빈칸): n번으로 가는 중에 DO가 켜져 있으면 True. GRIP_AT에 도착한 뒤부터 RELEASE_AT에 도착하기 전까지다.
-    do_on = ____
+    do_on = GRIP_AT < n <= RELEASE_AT
     states[n] = do_on
     print(f"{n}번으로 가는 중 멈춤: DO {'켜짐' if do_on else '꺼짐'}")
 print("DO가 켜진 채 멈추는 경우:", [n for n, on in states.items() if on])

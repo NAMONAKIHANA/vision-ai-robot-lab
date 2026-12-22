@@ -12,7 +12,7 @@ counts = {"상자": 3, "원통": 2}  # 이번 시연에서 옮길 개수
 total = 0.0
 for name, seconds in expected.items():
     # TODO(빈칸): 물체 한 개 시간(s) = CAPTURE_S + FIRST_S + 예상 합계(seconds) + HOME_S
-    one = ____
+    one = CAPTURE_S + FIRST_S + seconds + HOME_S
     total += one * counts[name]
     print(f"{name}: 1개 {one:.1f} s × {counts[name]}개 = {one * counts[name]:.1f} s")
 print(f"합계 {total:.1f} s = {total / 60:.1f} 분 (가감속으로 실제는 이보다 길다. 실습실 실측은 2~6번 예상 21.3 s가 실제 22.2 s였다)")

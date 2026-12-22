@@ -20,7 +20,7 @@ for when, result, on_n, off_n in runs:
         continue
     # TODO(빈칸): 이 줄이 틀렸으면 True. DO를 끈 경유점(off_n)이 켠 경유점(on_n)보다 앞이면 틀렸다.
     # 사용법: 두 수를 < 로 견주면 True나 False가 나온다. 예: 2 < 3은 True
-    wrong = ____
+    wrong = off_n < on_n
     if wrong:
         silent.append(when)
 print("멈춘 줄:", ", ".join(f"{k} {v}건" for k, v in stops.items()))

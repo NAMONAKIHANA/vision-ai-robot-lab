@@ -11,6 +11,6 @@ events = {"DO 켬": 7.9, "DO 끔": 35.3}  # 연습 장면의 DO를 켠·끈 시�
 xs = {}
 for name, t in events.items():
     # TODO(빈칸): 가로 좌표 = 왼쪽 여백 + 시각 ÷ 전체 시간 × 가로 길이. int()로 정수 px로 만든다
-    xs[name] = ____
+    xs[name] = int(LEFT + t / total * WIDTH)
     print(f"{name} {t:.1f} s → x {xs[name]} px")
 print(f"DO 켜진 구간의 가로 길이 {xs['DO 끔'] - xs['DO 켬']} px (1 s = {WIDTH / total:.1f} px)")

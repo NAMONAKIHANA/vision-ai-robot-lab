@@ -18,7 +18,7 @@ for label, distances in CASES.items():
     shares = []
     for s in seconds:
         # TODO(빈칸): 이 구간 시간 s가 합계 total에서 차지하는 몫(%)을 쓴다. 예: 합계 40 s 중 10 s는 25.0
-        share = ____
+        share = s / total * 100
         shares.append(share)
     top = shares.index(max(shares))
     vertical = shares[0] + shares[1] + shares[3] + shares[4]  # 2, 3, 5, 6번

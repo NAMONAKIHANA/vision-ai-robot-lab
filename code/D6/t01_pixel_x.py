@@ -9,7 +9,7 @@ z = 332.7  # depth (mm)
 
 for u in (452.9, 640.0, 827.1):  # 사진에서 가로 위치 (px)
     # TODO(빈칸): 카메라 좌표 X(mm)를 쓴다. (u - cx)에 z를 곱하고 fx로 나눈다.
-    x = ____
+    x = (u - cx) * z / fx
     print(f"u {u:5.1f} → X {x:6.1f} mm")
 
 # 같은 depth Z에서는 u가 cx에서 멀수록 |X|가 크다

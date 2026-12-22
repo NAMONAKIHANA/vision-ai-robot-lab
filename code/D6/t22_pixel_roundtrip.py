@@ -9,5 +9,5 @@ for u in (452.9, 640.0, 827.1):
         x = (u - cx) * z / fx
         # TODO(빈칸): X 식을 u에 대해 푼다. 돌아올 때는 fx 대신 back_fx를 쓴다.
         # x / z는 단위가 없다. 픽셀로 바꾼 뒤 사진 중심을 더한다.
-        back_u = ____
+        back_u = x / z * back_fx + cx
         print(f"u {u:.1f}  fx {fx:.1f} → {back_fx:.1f}  X {x:+.1f} mm  왕복 차이 {back_u - u:+.2f} px")

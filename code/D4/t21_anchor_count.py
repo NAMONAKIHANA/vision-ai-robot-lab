@@ -16,7 +16,7 @@ total = 0
 for level, stride in zip(["0", "1", "2", "3", "pool"], [4, 8, 16, 32, 64]):
     fh, fw = math.ceil(h / stride), math.ceil(w / stride)  # 특징 맵 크기: 한 칸이 stride px
     # TODO(빈칸): 이 단계의 앵커 수 = 특징 맵 칸 수 × 자리마다 비율 수
-    count = ____
+    count = fh * fw * RATIOS
     total += count
     print(f"단계 {level:>4}: {fh}×{fw} × {RATIOS} = {count:,}")
 print(f"앵커 합계 {total:,}개")

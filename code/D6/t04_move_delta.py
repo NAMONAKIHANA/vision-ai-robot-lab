@@ -14,5 +14,5 @@ cases = {  # 물체를 +X로 50 mm 옮긴 뒤의 값
 for name, after in cases.items():
     # TODO(빈칸): 옮긴 뒤 값에서 옮기기 전 값을 뺀다. after는 리스트이고 before는 배열이니 np.array()로 배열로 바꿔서 뺀다.
     # np.array(리스트)는 리스트를 배열로 바꾼다. 배열끼리 빼면 원소별로 뺀다. 예: np.array([5, 7]) - np.array([1, 2])는 array([4, 5]).
-    delta = ____
+    delta = np.array(after) - before
     print(f"{name}: ΔX {delta[0]:+.1f}  ΔY {delta[1]:+.1f}")

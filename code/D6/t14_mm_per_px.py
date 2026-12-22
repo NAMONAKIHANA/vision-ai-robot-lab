@@ -13,5 +13,5 @@ cases = {  # 이름: (검출 중심 오차 px, depth Z mm, fx px)
 
 for name, (px, z, fx) in cases.items():
     # TODO(빈칸): 카메라 X 식 (u − cx) · Z / fx에서 u가 px만큼 달라지면 X가 달라지는 양. px · Z / fx.
-    mm = ____
+    mm = px * z / fx
     print(f"{name}: {mm:.1f} mm")
