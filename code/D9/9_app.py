@@ -263,7 +263,7 @@ class App:
         return {**out, "moved": self.moved}
 
     def _log_demo(self, out: dict) -> None:
-        """「동작」 한 번을 demo_log.csv 한 줄로 남긴다. 열은 2_summarize_log.py, 3_mm_error.py, 5_failure_cases.py가 그대로 읽는 모양이다."""
+        """「동작」 한 번을 demo_log.csv 한 줄로 남긴다. 열은 2_summarize_log.py, 5_failure_cases.py가 그대로 읽는 모양이다."""
         self.demo_runs += 1
         done, obj, spot = out["completed"], out.get("object") or {}, out["slot"]
         stages = [self.stage_s.get(s, 0.0) for s in self.run_all.STAGES[:3]]  # 촬영을 건너뛴 회(연습 장면 재사용)는 0

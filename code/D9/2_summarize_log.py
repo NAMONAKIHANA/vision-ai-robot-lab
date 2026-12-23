@@ -4,7 +4,6 @@
       python 2_summarize_log.py ../D8/run_log.csv   D8 실행 기록 (시연 열이 없어 모드마다 따로)
 - 완주 = 2_run_all.py 결과가 「완주」인 회 (DO 켜고 끄는 순서는 D8에서 그리퍼를 보고 확인했다)
 - 시간은 결과가 「완주」인 회로 낸다. 멈춘 회는 뒤 단계 시간이 비어 있다
-- ../D8/run_log.csv를 주면 마지막에 우리 조 시간 어림도 보여 준다: 실제 장비 완주 줄 중 시각이 가장 이른 3회(D8 실습 3)로 한 회 평균, 시연 DEMO_RUNS회(이 파일 맨 위 값) 예상 시간, 가장 오래 걸린 단계
 - 결과는 captures/summary_<파일 이름>.json에도 저장한다. 실패 사례(failure_case)는 처음 멈춘 회이고, 멈춘 회가 없으면 가장 오래 걸린 회다. 놓을 곳이 적힌 줄이 있으면 놓을 곳별 횟수(spots)를 더한다
 """
 
@@ -14,7 +13,7 @@ import sys
 from collections import Counter  # Counter: 같은 값이 몇 번 나왔는지 세어 주는 도구
 from pathlib import Path
 
-DEMO_RUNS = 6  # 본 시연 횟수 = 물체 수 × 2 (1차 + 2차). 물체가 2개면 4, 4개면 8로 바꾼다. submit.py도 이 줄을 읽는다
+DEMO_RUNS = 4  # 본 시연 횟수 = 물체 2개 × 2 (1차 + 2차). submit.py도 이 줄을 읽는다
 STAGES = ("촬영", "검출", "좌표변환", "모션+DO")  # D8 2_run_all.py와 같은 순서
 
 
@@ -80,18 +79,6 @@ def summarize(name: str, rows: list[dict[str, str]]) -> dict:
     return result
 
 
-def estimate_demo_time(rows: list[dict[str, str]]) -> None:
-    """D8 실제 장비 완주 3회(시각이 가장 이른 3줄)의 평균으로 연속 시연 시간을 어림한다."""
-    real = sorted((r for r in rows if r["모드"] == "실제 장비" and r["결과"] == "완주"), key=lambda r: r["시각"])[:3]
-    if len(real) < 3:
-        print("\n시간 어림: D8 실제 장비 완주 3회가 없어 내지 않습니다.")
-        return
-    avg = {s: sum(float(r[f"{s}_s"]) for r in real) / 3 for s in STAGES}
-    mean = sum(avg.values())
-    slow = max(avg, key=avg.get)
-    print(f"\n시간 어림 (D8 실제 장비 완주 3회): 한 회 평균 {mean:.1f} s,  {DEMO_RUNS}회 예상 {mean * DEMO_RUNS:.1f} s,  가장 오래 걸린 단계 {slow} {avg[slow]:.1f} s ({avg[slow] / mean:.0%})")
-
-
 def main() -> None:
     path = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("demo_log.csv")
     groups: dict[str, list[dict[str, str]]] = {}
@@ -99,8 +86,6 @@ def main() -> None:
         name = f"시연 {r['시연']}  {r['모드']}" if "시연" in r else f"{path.name}  {r['모드']}"
         groups.setdefault(name, []).append(r)
     summary = {name: summarize(name, rows) for name, rows in groups.items()}
-    if path.name == "run_log.csv":
-        estimate_demo_time(load(path))
     out = Path("captures") / f"summary_{path.stem}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8")
