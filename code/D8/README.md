@@ -8,6 +8,18 @@ D9 실제 장비 시연은 앱 `python 9_app.py real`로 한다. D9에는 연습
 
 2부 · 비전알고리즘 기반 로봇 어플리케이션 · 12/22(화)
 
+## dice_pick 기준 실제 장비 실행
+
+지름 40 mm 원통을 집은 `../dice_pick`의 값과 순서로 D8, D9를 돌린다. 펜던트에서는 `../dice_pick/1`의 `dice_bridge`를 실행한다. 이 스크립트에는 `move_joint`가 없어 홈 포즈까지 직선으로 돌아간다.
+
+1. 로봇을 촬영 자세에 두고 `code/D8`에서 `python 0_real_setup.py`를 실행한다. `../D6`의 실제 장비 파일을 만든다. 로봇은 움직이지 않는다.
+2. 원통을 놓을 곳에 두고 `python find_cylinder.py`를 실행한 뒤, `code/D7`에서 `python 1_save_place.py`를 실행한다.
+3. 원통을 집을 자리로 옮기고 `code/D8`에서 `python 2_run_all.py real`을 실행한다. 「펜던트에서 브리지 스크립트를 실행하세요」가 나온 뒤 펜던트에서 `dice_bridge`를 실행한다.
+4. D9는 `code/D9`에서 `python 9_app.py real`을 실행한다. 로봇에 연결할 때마다 `dice_bridge`를 다시 실행한다.
+
+- 원통과 주사위는 높이와 폭으로 찾고 구분한다(`find_cylinder.py`의 `CLASSES`). 화면 안에 물체가 하나만 있어야 한다. 집는 깊이는 `gripper_io.py`의 `GRIP_DEPTH_BY_CLASS`, 클래스마다 다른 놓을 곳은 `code/D7`의 `python 1_save_place.py class`로 저장한다. `model.pt`로 찾으려면 `2_run_all.py`의 `FIND_BY_HEIGHT`를 False로 바꾼다.
+- 연습으로 돌아가려면 `../D6/captures/before_real_날짜_시각`에 옮겨 둔 파일을 되돌리거나 `../D6`에서 `python 0_make_sample.py`를 실행한다.
+
 ## 손목 카메라에서 지킬 것
 
 카메라는 D9까지 로봇 손목에 달려 있다(eye-in-hand). 실제 장비 `../D6/T_base_cam.json`의 `setup` 값이 `eye_in_hand`인지 확인한다.

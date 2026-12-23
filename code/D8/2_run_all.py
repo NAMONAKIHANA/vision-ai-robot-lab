@@ -9,6 +9,7 @@
       python 2_run_all.py real     실제 카메라와 로봇 HCR-3A (조가 스스로 실행한다. 필요하면 강사를 부른다)
       python 2_run_all.py real nooffset   4단계를 D6 보정(offset.json) 없이 실행한다. 연습에도 붙일 수 있다(python 2_run_all.py 3 nooffset)
       python 2_run_all.py summary  run_log.csv와 pick_place_log.csv를 읽어 단계별 평균, 멈춘 실행, DO 횟수, 한 회 예상과 실측을 보여 준다 (아무것도 실행하지 않는다)
+- FIND_BY_HEIGHT가 True면 실제 장비(real)의 1~3단계를 find_cylinder.py가 한다. model.pt 대신 dice_pick처럼 높이로 원통을 찾는다. False면 위 표대로 D5, D6 코드를 쓴다
 - 단계를 시작하기 전에 그 단계의 출력 파일을 지운다. 지난 결과로 다음 단계가 돌지 않게 한다
 - 단계는 종료 코드(끝날 때 돌려주는 숫자, 0이면 정상)가 0이고 출력 파일이 새로 생겨야 통과다
 - 분류 미션: D5 2_pick_target.py의 TARGET을 바꿔 같은 장면을 클래스별로 실행하면, 4단계가 place.json by_class의 그 클래스 자리로 보낸다. 완주하면 「분류:」 줄에 어느 물체가 어느 자리로 갔는지 나온다
@@ -27,6 +28,7 @@ from pathlib import Path
 
 LOG_PATH = Path("run_log.csv")
 PICK_LOG = Path("captures/pick_place_log.csv")  # 4단계(1_pick_place.py)가 쓴다
+FIND_BY_HEIGHT = True
 STAGES = ("촬영", "검출", "좌표변환", "모션+DO")
 USAGE = "python 2_run_all.py, python 2_run_all.py 3 (연습 장면 번호), python 2_run_all.py real, python 2_run_all.py summary 중 하나로 실행하세요. D6 보정을 빼려면 뒤에 nooffset을 붙입니다(summary에는 붙이지 않습니다)."
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"  # run_log.csv의 시각 열과 pick_place_log.csv의 time 열이 쓰는 모양
@@ -39,11 +41,19 @@ def stage_plan(real: bool, scene: int, nooffset: bool = False) -> list[tuple[str
     sample = [] if real else ["sample"]  # 연습은 D5 captures/sample 폴더만 읽고 쓴다. 실제 captures와 target.json은 건드리지 않는다
     scene_dir = d5 / "captures" if real else d5 / "captures/sample"
     target_json = d5 / "target.json" if real else scene_dir / "target.json"
+    motion = ("모션+DO", Path("."), ["1_pick_place.py"] + (["real"] if real else []) + (["nooffset"] if nooffset else []), [])
+    if real and FIND_BY_HEIGHT:
+        return [
+            ("촬영", Path("."), ["find_cylinder.py", "capture"], [scene_dir / "scene_color.png", scene_dir / "scene_depth.tiff"]),
+            ("검출", Path("."), ["find_cylinder.py", "detect"], [target_json]),
+            ("좌표변환", Path("."), ["find_cylinder.py", "base"], [d6 / "base_target.json"]),
+            motion,
+        ]
     return [
         ("촬영", d5, shot, [scene_dir / "scene_color.png", scene_dir / "scene_depth.tiff"]),
         ("검출", d5, ["2_pick_target.py", *sample], [target_json]),
         ("좌표변환", d6, ["2_to_base.py", *sample], [d6 / "base_target.json"]),
-        ("모션+DO", Path("."), ["1_pick_place.py"] + (["real"] if real else []) + (["nooffset"] if nooffset else []), []),
+        motion,
     ]
 
 

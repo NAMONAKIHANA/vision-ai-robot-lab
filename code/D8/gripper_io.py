@@ -8,8 +8,9 @@
   물체마다 세기가 달라야 하면 다른 파지 위치 번호에 저장하고 GRIP_PRESET_BY_CLASS로 물체 이름과 번호를 잇는다
 - 그리퍼는 입력이 켜지는 순간(상승 엣지)에만 움직인다(12/22 강사 확인). 켜 둔 시간은 상관없다. JRT GUI는 위치 번호를 저장할 때만 쓰고, 실행 중에 그리퍼를 움직이는 것은 DO다.
 - 다른 위치 번호로 갈 때는 언제나 DO 네 개를 모두 끈 다음 새 번호의 DO를 켠다(12/22 강사 결정). 두 번호가 같은 DO를 써도 껐다가 켜야 상승 엣지가 생긴다.
-  DO는 한 번에 하나씩 바뀐다. 입력 두 개 이상을 켜는 번호(대기 3~5, 파지 3~10)를 쓰면 JRT GUI의 입력시간을 넉넉히 저장한다. 짧으면 먼저 켜진 DO만으로 다른 번호로 움직일 수 있다
-- 그리퍼의 완료·에러 출력(대기 완료, 파지 완료, 에러)은 아직 읽지 않는다. 펜던트 브리지에 DI 읽기가 없어서 GRIP_WAIT_S만큼 기다린다
+  DO는 한 번에 하나씩 바뀐다. 켤 때는 입력 번호가 큰 것부터 켠다. 파지 3번을 입력 1부터 켜면 4번 중 1번만 닫혔다(12/22 실측). 입력 두 개 이상을 켜는 번호(대기 3~5, 파지 3~10)를 쓰면 JRT GUI의 입력시간을 넉넉히 저장한다. 짧으면 먼저 켜진 DO만으로 다른 번호로 움직일 수 있다
+- 그리퍼의 완료·에러 출력은 상태 포트로 읽는다(DI0 열림 완료, DI1 파지 완료, DI2 에러). 물체를 문 채 DI2가 켜지기도 해서 DI0이 꺼지고 DI1이나 DI2가 켜지면 닫힌 것으로 본다.
+  DONE_WAIT_S 안에 신호가 오지 않으면 SafetyError로 멈춘다. 물체를 잡았는지는 이 신호로 알 수 없다. 상태 포트가 닫힌 로봇은 신호를 보지 않고 GRIP_WAIT_S만 기다린다
 - FakeGripper: 연습 그리퍼. 화면에 출력만 한다. 「DO 켬(닫기)·DO 끔(열기)」은 닫기·열기 명령을 줄여 쓴 말이다
 - RealGripper: 실제 HCR-3A 컨트롤러 일반 DO. 로봇과 같은 브리지 연결(robot.set_do)로 켜고 끈다. 펜던트 스크립트는 PC에 한 번만 접속하므로 DO용 연결을 따로 열지 않는다
 - JAW_OPEN_DIAMETER_MM, JAW_THICK_MM, JAW_WIDTH_MM: 턱 치수. 집기 전 검사(grasp_check.py)가 턱이 내려갈 자리를 정할 때 쓴다. 비우면(None) 실제 장비에서 실행하지 않는다
@@ -17,27 +18,32 @@
 GRIPPER_DOS가 서로 다른 DO 번호 네 개가 아니거나, 위치 번호가 범위 밖이거나, GRIP_WAIT_S가 JEGK_MOVE_S보다 짧거나, robot.json의 tool_offset_mm이 0이면 실제 장비에서 실행하지 않는다.
 """
 
+import time
 from typing import Protocol
 
-GRIPPER_DOS: tuple[int, int, int, int] | None = None  # 그리퍼 입력 1~4에 물린 컨트롤러 일반 DO 번호(0~7) 네 개. 교실 배선은 (0, 1, 2, 3)이다 (실습 1 시작 전에 넣는다)
+GRIPPER_DOS: tuple[int, int, int, int] | None = (1, 0, 2, 3)  # 그리퍼 입력 1~4에 물린 컨트롤러 일반 DO 번호(0~7) 네 개. 교실 배선은 (0, 1, 2, 3)이다 (실습 1 시작 전에 넣는다)
+EXTRA_OFF_DOS = (4,)
+OPENED_DI, GRIPPED_DI, ERROR_DI = 0, 1, 2
+OFF_SETTLE_S = 0.3
+DONE_WAIT_S = 5.0
 WAIT_PRESET = 1  # 열 때 부르는 대기 위치 번호(1~5). JRT GUI의 「대기위치 n」
-GRIP_PRESET = 1  # 닫을 때 부르는 파지 위치 번호(1~10). JRT GUI의 「파지위치 n」에 물체에 맞는 속도와 토크를 저장한다
+GRIP_PRESET = 3  # 닫을 때 부르는 파지 위치 번호(1~10). JRT GUI의 「파지위치 n」에 물체에 맞는 속도와 토크를 저장한다
 GRIP_PRESET_BY_CLASS: dict[str, int] = {}  # 물체 이름마다 다른 파지 위치 번호. 예: {"cup": 2}. 여기 없는 이름은 GRIP_PRESET을 쓴다
 WAIT_SIGNALS = {1: (1, 0, 0, 0), 2: (0, 1, 0, 0), 3: (1, 1, 0, 0), 4: (1, 1, 1, 0), 5: (1, 1, 1, 1)}  # JRT 신호조합표. 대기 위치 번호: 그리퍼 입력 1~4 (1 = 켬)
 GRIP_SIGNALS = {  # JRT 신호조합표. 파지 위치 번호: 그리퍼 입력 1~4 (1 = 켬)
     1: (0, 0, 1, 0), 2: (0, 0, 0, 1), 3: (1, 0, 1, 0), 4: (1, 0, 0, 1), 5: (0, 1, 1, 0),
     6: (0, 1, 0, 1), 7: (0, 0, 1, 1), 8: (1, 1, 0, 1), 9: (1, 0, 1, 1), 10: (0, 1, 1, 1),
 }
-GRIP_WAIT_S = 0.5  # DO를 바꾼 뒤 다음 이동까지 기다리는 시간(s). 0.5는 연습 가정값이다. 실제 장비에서는 JEGK_MOVE_S 이상으로 바꾼다. JRT GUI에서 속도를 낮춘 위치 번호를 쓰면 76 ÷ (75.8 × 속도 비율)초 이상으로 더 늘린다
+GRIP_WAIT_S = 3.0  # DO를 바꾼 뒤 다음 이동까지 기다리는 시간(s). 실제 장비에서는 JEGK_MOVE_S 이상이어야 한다. JRT GUI에서 속도를 낮춘 위치 번호를 쓰면 76 ÷ (75.8 × 속도 비율)초 이상으로 더 늘린다
 FAKE_CLOSE_S = 0.4  # 연습 그리퍼가 DO를 바꾼 뒤 다 닫히거나 열리는 데 걸린다고 가정한 시간(s). 강의용 가정이고 실제 그리퍼의 값이 아니다. GRIP_WAIT_S가 이보다 짧으면 연습 그리퍼가 경고한다
 JEGK_MOVE_S = 1.3  # JEGK가 끝에서 끝까지 여닫는 시간(s). 76 mm ÷ (75.8 mm/s × 출하 속도 80%) = 1.25 s를 올림 [계산: 사양값, 실측 전]
-GRIP_DEPTH_BY_CLASS: dict[str, float] = {}  # 물체 이름마다 다른 집는 깊이(mm). 예: {"상자": 15.0, "원통": 23.0}. 여기 없는 이름은 GRIP_DEPTH_MM(D9 앱은 pick_settings.json의 값)을 쓴다
+GRIP_DEPTH_BY_CLASS: dict[str, float] = {"원통": 17.0, "주사위": 19.0}  # 물체 이름마다 다른 집는 깊이(mm). 예: {"상자": 15.0, "원통": 23.0}. 여기 없는 이름은 GRIP_DEPTH_MM(D9 앱은 pick_settings.json의 값)을 쓴다
 JAW_OPEN_DIAMETER_MM: float | None = 111.9  # 다 벌렸을 때 세 턱 안쪽 면에 닿는 원의 지름(mm). JRT 2D 도면 JEGK-4276-241001ASSY의 반지름 55.94. 턱에 부품을 덧붙였으면 단 상태에서 재서 바꾼다
 JAW_THICK_MM: float | None = 8.0  # 턱 두께(mm). 물체 가운데에서 바깥 방향. 같은 도면
 JAW_WIDTH_MM: float | None = 14.0  # 턱 폭(mm). 턱이 움직이는 방향에 직각. 같은 도면
 JAW_CLOSED_DIAMETER_MM: float | None = 35.0  # 다 닫았을 때 세 턱 안쪽 면에 닿는 원의 지름(mm). 같은 도면의 반지름 17.5. 턱에 부품을 덧붙였으면 단 상태에서 재서 바꾼다
-GRIP_DEPTH_MM: float | None = None  # 조 설정. 2번·5번에서 손가락 끝이 윗면 아래로 내려가는 깊이(mm). None이면 윗면 위 DOWN_MM에서 닫아 물체를 집지 않는다. 물체 높이 − 5 mm보다 깊거나 JAW_LENGTH_MM 이상이면 움직이기 전에 멈춘다. D9 앱은 이 값이 아니라 pick_settings.json의 GRIP_DEPTH_MM을 읽는다
-JAW_LENGTH_MM: float | None = None  # 벌린 턱 끝에서 그 위로 가장 먼저 걸리는 곳(턱 받침이나 그리퍼 몸체 밑면)까지(mm). 실제 장비에서 자로 재서 넣는다. 도면으로는 턱 막대가 턱 받침 위로 28 mm 나와 있다 [확인 필요: 실측]. 비어 있으면 실제 장비에서 윗면 아래로 내려가지 않는다
+GRIP_DEPTH_MM: float | None = 17.0  # 조 설정. 2번·5번에서 손가락 끝이 윗면 아래로 내려가는 깊이(mm). None이면 윗면 위 DOWN_MM에서 닫아 물체를 집지 않는다. 물체 높이 − 5 mm보다 깊거나 JAW_LENGTH_MM 이상이면 움직이기 전에 멈춘다. D9 앱은 이 값이 아니라 pick_settings.json의 GRIP_DEPTH_MM을 읽는다
+JAW_LENGTH_MM: float | None = 28.0  # 벌린 턱 끝에서 그 위로 가장 먼저 걸리는 곳(턱 받침이나 그리퍼 몸체 밑면)까지(mm). 실제 장비에서 자로 재서 넣는다. 도면으로는 턱 막대가 턱 받침 위로 28 mm 나와 있어 그 값을 넣었다 [확인 필요: 실측]. 비어 있으면 실제 장비에서 윗면 아래로 내려가지 않는다
 
 
 def grip_depth(name: str, default: float | None) -> float | None:
@@ -69,10 +75,24 @@ class FakeGripper:
         return wait_s >= FAKE_CLOSE_S
 
 
+def is_opened(inputs) -> bool:
+    return inputs[OPENED_DI] == 1
+
+
+def is_closed(inputs) -> bool:
+    return inputs[OPENED_DI] == 0 and (inputs[GRIPPED_DI] == 1 or inputs[ERROR_DI] == 1)
+
+
+def _safety_error(message: str) -> Exception:
+    from robot_io import SafetyError
+
+    return SafetyError(message)
+
+
 class RealGripper:
     """실제 JEGK. 로봇 연결(robot)의 set_do로 HCR-3A 컨트롤러 일반 DO 네 개(그리퍼 입력 1~4)를 위치 번호의 신호 조합으로 맞춘다.
 
-    grip, release는 DO를 바꾼 뒤 바로 돌아온다. 기다리는 시간은 1_pick_place.py가 GRIP_WAIT_S로 정한다.
+    grip, release는 DO를 바꾸고 여닫힘 신호(DI)를 확인한 뒤 돌아온다. 그 뒤 기다리는 시간은 1_pick_place.py가 GRIP_WAIT_S로 정한다.
     disconnect는 DO를 바꾸지 않는다. 1_pick_place.py는 이동 중 멈춘 뒤에도 finally에서 disconnect를 부른다.
     robot은 1_pick_place.py가 gripper보다 오래 열어 둔다(robot.close가 gripper.disconnect 뒤에 온다).
     """
@@ -86,22 +106,56 @@ class RealGripper:
         """켜져 있거나 상태를 모르는 DO를 모두 끈 다음 signals에서 1인 DO를 켠다. 이미 signals와 같으면 보내지 않는다."""
         if self._now == list(signals):
             return
-        steps = [(i, 0) for i, now in enumerate(self._now) if now != 0] + [(i, 1) for i, on in enumerate(signals) if on]
-        for i, value in steps:
-            self._robot.set_do(self._dos[i], value)  # 브리지가 바꿨다고 답한 뒤에 돌아온다
-            self._now[i] = value
+        for i in range(len(self._dos)):
+            self._set(i, 0)
+        for pin in EXTRA_OFF_DOS:
+            self._robot.set_do(pin, 0)
+        time.sleep(OFF_SETTLE_S)
+        self._check_off()
+        for i in reversed(range(len(signals))):
+            if signals[i]:
+                self._set(i, 1)
+
+    def _set(self, i: int, value: int) -> None:
+        self._now[i] = None
+        self._robot.set_do(self._dos[i], value)  # 브리지가 바꿨다고 답한 뒤에 돌아온다
+        self._now[i] = value
+
+    def _check_off(self) -> None:
+        if not self._robot.sees_safety():
+            return
+        output = self._robot.status("monitor/io/digital")["output"]
+        if any(output[pin] for pin in (*self._dos, *EXTRA_OFF_DOS)):
+            raise _safety_error(f"그리퍼 DO가 꺼지지 않았습니다: DO {output}")
+
+    def _confirm(self, done, what: str) -> None:
+        if not self._robot.sees_safety():
+            return
+        time.sleep(JEGK_MOVE_S)
+        deadline = time.monotonic() + DONE_WAIT_S
+        while True:
+            io = self._robot.status("monitor/io/digital")
+            if done(io["input"]):
+                print(f"그리퍼 {what} 확인: DO {io['output']}  DI {io['input']}")
+                return
+            if time.monotonic() > deadline:
+                self._now = [None] * len(self._dos)
+                raise _safety_error(f"그리퍼가 {what} 신호를 보내지 않았습니다. DO {io['output']}  DI {io['input']}")
+            time.sleep(0.1)
 
     def grip(self) -> None:
         self._send(self._grip)
+        self._confirm(is_closed, "닫힘")
 
     def release(self) -> None:
         self._send(self._wait)
+        self._confirm(is_opened, "열림")
 
     def disconnect(self) -> None:
         pass
 
     def settled(self, wait_s: float) -> bool:
-        """wait_s가 JEGK가 끝에서 끝까지 여닫는 시간(사양 계산값) 이상인가. 완료 신호(DI)는 아직 읽지 않는다."""
+        """wait_s가 JEGK가 끝에서 끝까지 여닫는 시간(사양 계산값) 이상인가."""
         return wait_s >= JEGK_MOVE_S
 
 

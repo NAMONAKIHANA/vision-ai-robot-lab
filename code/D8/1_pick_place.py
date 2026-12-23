@@ -167,6 +167,9 @@ def choose_spot(place: dict, name: str) -> tuple[dict, str]:
 
 def lower_for_grip(path: list[tuple], raw: dict, target: dict, place: dict, real: bool) -> list[tuple]:
     """gripper_io.py의 GRIP_DEPTH_MM이 숫자면 2번·5번을 윗면 아래로 내린 경로를 돌려준다. 비어 있으면 그대로다(윗면 위 DOWN_MM에서 닫는다)."""
+    if not real:
+        print(f"연습 실행: 집는 깊이는 실제 장비(real)에서만 씁니다. 윗면 위 {move_path.DOWN_MM:g} mm에서 닫습니다.")
+        return path
     name = target["name"]
     depth = grasp_check.checked_depth(gripper_io.grip_depth(name, gripper_io.GRIP_DEPTH_MM), raw.get("height_mm"), gripper_io.JAW_LENGTH_MM, real)
     if gripper_io.GRIP_DEPTH_BY_CLASS and name not in gripper_io.GRIP_DEPTH_BY_CLASS:  # 이름을 잘못 적으면 다른 물체의 깊이로 집는다
@@ -180,8 +183,6 @@ def lower_for_grip(path: list[tuple], raw: dict, target: dict, place: dict, real
         print(f"놓는 높이: place.json의 놓을 곳 윗면 Z {place['z_mm']:.1f} mm가 이 물체 윗면보다 낮아 {place_top:.1f} mm로 올렸습니다. 물체를 작업대에 누르지 않기 위해서입니다.")
     elif place_top - target["z_mm"] > DROP_NOTICE_MM:
         print(f"경고: 놓을 곳 윗면 Z가 이 물체 윗면보다 {place_top - target['z_mm']:.0f} mm 높습니다. 받침 위가 아니면 그만큼 위에서 떨어뜨립니다. 이 물체를 놓을 곳에 두고 D7에서 python 1_save_place.py class로 다시 저장하세요.")
-    if gripper_io.JAW_LENGTH_MM is None:  # 실제 장비 실행은 checked_depth가 이미 멈췄다
-        print("연습 실행: gripper_io.py의 JAW_LENGTH_MM이 비어 있어 턱 받침이 물체 윗면에 닿는지는 보지 않았습니다. 실제 장비 실행(real)은 이 값이 없으면 멈춥니다.")
     return grasp_check.lower_to_depth(path, {GRIP_AT: target["z_mm"], RELEASE_AT: place_top}, depth)
 
 
@@ -199,6 +200,9 @@ def load_inputs(real: bool, nooffset: bool) -> tuple[dict, dict | None, dict, di
     if not move_path.ROBOT_PATH.exists():
         raise SystemExit("../D6/robot.json이 없습니다. D6 폴더에서 0_make_sample.py를 실행하거나 강사의 파일을 받으세요.")
     limits = robot_io.load_limits(move_path.ROBOT_PATH)
+    if real and limits.travel_z_mm is not None:
+        move_path.SAFE_Z_MM = limits.travel_z_mm
+        print(f"이동 높이: robot.json의 travel_z_mm {limits.travel_z_mm:g} mm")
     if real:
         for path, data in ((move_path.BASE_PATH, target), (PLACE_PATH, place)):
             if data.get("practice") is not False:

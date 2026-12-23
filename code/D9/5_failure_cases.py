@@ -50,12 +50,12 @@ def d6_limit() -> float | None:
 def suspects_of(stage: int) -> list[int]:
     # TODO(빈칸 1): 멈춘 단계 stage의 원인은 그 단계이거나 앞 단계일 수 있다. 1단계부터 stage단계까지 번호 목록
     # 도움말: range(시작, 끝)은 시작부터 끝 바로 앞까지 정수를 만든다. list(range(2, 5))는 [2, 3, 4]. 끝 값은 포함하지 않는다
-    return ____
+    return list(range(1, stage + 1))
 
 
 def is_silent(radial_mm: float, limit_mm: float) -> bool:
     # TODO(빈칸 2): 완주한 회의 평면 오차가 기준 limit_mm을 넘으면 조용한 실패다
-    return ____
+    return radial_mm > limit_mm
 
 
 def stage_number(result: str) -> int:

@@ -325,7 +325,7 @@ class App:
             if gripper is not None:
                 gripper.disconnect()
             robot.close()
-        return {"ok": True, "reason": "그리퍼를 열고 닫고 다시 열었습니다. 완료 신호(DI)는 아직 읽지 않습니다 — 눈으로 확인하세요."}
+        return {"ok": True, "reason": "그리퍼를 열고 닫고 다시 열었습니다. 물체를 잡았는지는 신호로 알 수 없으니 눈으로 확인하세요."}
 
     # ---------- 놓을 곳 ----------
 

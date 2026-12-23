@@ -96,6 +96,10 @@ def fit_table(points, valid):
 
 
 def find_object(depth, intrinsics, t_base_cam):
+    return find_object_mask(depth, intrinsics, t_base_cam)[0]
+
+
+def find_object_mask(depth, intrinsics, t_base_cam):
     points, valid = base_points(depth, intrinsics, t_base_cam)
     coef = fit_table(points, valid)
     table = points[..., 0] * coef[0] + points[..., 1] * coef[1] + coef[2]
@@ -103,7 +107,7 @@ def find_object(depth, intrinsics, t_base_cam):
     mask = (valid & (height > 8) & (height < OBJECT_HEIGHT_MM[1] + 10)).astype(np.uint8)
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
     count, labels, stats, _ = cv2.connectedComponentsWithStats(mask)
-    found = []
+    found, blobs = [], []
     for n in range(1, count):
         if stats[n, cv2.CC_STAT_AREA] < 3000:
             continue
@@ -120,6 +124,7 @@ def find_object(depth, intrinsics, t_base_cam):
         top = blob & (height > top_height - 2)
         rows, cols = np.nonzero(top)
         x_mm, y_mm = points[top][:, :2].mean(axis=0)
+        blobs.append(blob)
         found.append(
             {
                 "x_mm": float(x_mm),
@@ -137,7 +142,7 @@ def find_object(depth, intrinsics, t_base_cam):
     target = found[0]
     if not TABLE_RANGE_MM[0] <= target["table_z_mm"] <= TABLE_RANGE_MM[1]:
         raise SafetyError(f"작업대 높이 Z {target['table_z_mm']:.1f} mm가 예상 범위 밖입니다. 보정을 확인하세요.")
-    return target
+    return target, blobs[0]
 
 
 def capture():

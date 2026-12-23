@@ -41,12 +41,12 @@ def latest_group(rows: list[dict[str, str]], mode: str, variant: str = "기본")
 
 def axis_error(pipeline_mm: float, ruler_mm: float) -> float:
     # TODO(빈칸 1): 한 축의 오차 = 파이프라인 값 − 줄자 값 (mm). 부호를 남긴다. +이면 파이프라인이 줄자보다 크다
-    return ____
+    return pipeline_mm - ruler_mm
 
 
 def radial_mm(ex: float, ey: float) -> float:
     # TODO(빈칸 2): 평면 오차 = X 오차와 Y 오차를 직각으로 더한 길이 (mm). 제곱의 합의 제곱근이다
-    return ____
+    return (ex**2 + ey**2) ** 0.5
 
 
 def pipeline_positions() -> tuple[str, list[tuple[int, str, float, float]]]:

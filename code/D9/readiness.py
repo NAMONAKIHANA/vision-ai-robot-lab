@@ -131,8 +131,14 @@ def _class_names(root: Path) -> dict[int, str] | None:
 # ---------- M1 ~ M3 ----------
 
 
+def _by_height(root: Path, real: bool) -> bool:
+    return real and _constant(root / "D8/2_run_all.py", "FIND_BY_HEIGHT") is True
+
+
 def m1(root: Path, real: bool) -> dict:
     day, title = "D4→D5", "검출 모델 model.pt"
+    if _by_height(root, real):
+        return _ok("M1", "D8", title, "모델을 쓰지 않습니다. D8/find_cylinder.py가 크기로 원통과 주사위를 찾습니다.")
     fix = "D4 `model.pt`를 `D5`로 복사한다 (D4 실습 2 끝)"
     path = root / "D5/model.pt"
     if not path.exists():
@@ -152,6 +158,8 @@ def m1(root: Path, real: bool) -> dict:
 
 def m2(root: Path, real: bool) -> dict:
     day, title = "D5", "목표 물체와 작업대 영역(2_pick_target.py)"
+    if _by_height(root, real):
+        return _ok("M2", "D8", title, "모델을 쓰지 않습니다. D8/find_cylinder.py가 크기로 원통과 주사위를 찾습니다.")
     path = root / "D5/2_pick_target.py"
     fix = "D5 실습 2: `ROI_PX`를 작업대 사각형으로 채운다"
     if not path.exists():
@@ -173,6 +181,8 @@ def m2(root: Path, real: bool) -> dict:
 
 def m3(root: Path, real: bool) -> dict:
     day, title = "D5", "검출 점수 문턱 SCORE_MIN"
+    if _by_height(root, real):
+        return _ok("M3", "D8", title, "모델을 쓰지 않습니다. D8/find_cylinder.py가 크기로 원통과 주사위를 찾습니다.")
     fix = "D5 `detector.py`의 `SCORE_MIN`을 0~1 사이 숫자로 되돌린다"
     value = _constant(root / "D5/detector.py", "SCORE_MIN")
     if not _is_num(value) or not 0 <= value <= 1:
@@ -407,9 +417,13 @@ def _grip_floor_error(root: Path, robot: dict) -> str:
     floor = max(robot["z_min_mm"], z_low)
     clear = _load_module(checks).FLOOR_CLEAR_MM
     allowed = table + clear
+    settings, _ = _read_json(root / "D9/pick_settings.json")
+    depth, top = (settings or {}).get("GRIP_DEPTH_MM"), target.get("z_mm")
+    if _is_num(depth) and _is_num(top):
+        allowed = max(allowed, top - depth)
     if floor <= allowed:
         return ""
-    return f"z_min_mm·작업 범위 Z 하한 중 높은 값 {floor:.1f} mm가 작업대 Z {table:.1f} mm + {clear:g} mm보다 높아 손가락이 윗면 아래로 내려가지 못합니다. {allowed:.1f} mm 이하로 낮춥니다."
+    return f"z_min_mm·작업 범위 Z 하한 중 높은 값 {floor:.1f} mm가 집는 높이 Z {allowed:.1f} mm보다 높아 손가락이 윗면 아래로 내려가지 못합니다. 작업대 Z {table:.1f} mm. {allowed:.1f} mm 이하로 낮춥니다."
 
 
 def _m12_robot_problem(root: Path) -> tuple[str, str, str] | None:

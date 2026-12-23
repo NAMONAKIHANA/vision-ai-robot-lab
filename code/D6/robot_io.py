@@ -9,7 +9,8 @@
      (실제 로봇은 이동 중에 정지 명령을 받지 못한다. 이동 중 정지는 펜던트 비상정지로 한다)
 안전값은 robot.json에서 읽는다. 값이 하나라도 비어 있으면 움직이지 않는다.
 홈 포즈: 카메라는 로봇 손목에 달려 있다. 사진은 로봇이 늘 같은 자세(홈 포즈)에 있을 때 찍는다(고정 카메라를 설치한 뒤에는 팔이 화면에 들어오지 않게 비켜 선 자세). 관절값과 끝단 자세를
-robot.json의 home_joints_deg, home_tool_pose에 둔다(D6 1_save_home.py가 쓴다). move_home()은 저장한 관절값으로
+robot.json의 home_joints_deg, home_tool_pose에 둔다(D6 1_save_home.py가 쓴다). robot.json에 travel_z_mm(손가락 끝 이동 높이)이 있으면(D8 0_real_setup.py)
+move_home()은 그 높이까지 곧게 올린 뒤 저장한 끝단 자세로 직선 이동한다. dice_pick/1의 펜던트 스크립트에는 move_joint가 없기 때문이다. 아니면 저장한 관절값으로
 관절 이동한다. 직선 이동이 아니라서 작업 범위 검사 대신 관절값 비교로 도착을 확인한다.
 그리퍼 길이: 펜던트의 TCP(끝단 위치 설정)는 0으로 두어 로봇이 보고·받는 자세는 플랜지 자세다. robot.json의
 tool_offset_mm(플랜지 → 손가락 끝, 도구 Z축 방향 mm, 없으면 0)를 move_to()가 더하고 빼므로, 경로와 안전 검사 2·3은 손가락 끝 기준이다.
@@ -31,7 +32,7 @@ from typing import Protocol
 ROBOT_PATH = Path("robot.json")
 POLL_S = 0.05  # 도착·비상정지를 확인하는 간격
 BRIDGE_PORT = 12345  # 펜던트의 브리지 스크립트(RODI)가 이 PC의 이 포트로 접속한다
-BRIDGE_WAIT_S = 60.0  # 브리지 스크립트 접속을 기다리는 시간
+BRIDGE_WAIT_S = 300.0  # 브리지 스크립트 접속을 기다리는 시간
 BRIDGE_REPLY_S = 3.0  # get_state 응답을 기다리는 시간
 ACCEL_MM_S2 = 200.0  # moveLinear 최대 가속도 (RODI 기본값 1000 mm/s²보다 낮게)
 STATUS_PORT = 8001  # HCR 컨트롤러가 상태를 JSON으로 계속 보내는 포트. 이 파일은 받기만 하고 아무것도 보내지 않는다
@@ -40,6 +41,8 @@ STATUS_STALE_S = 1.0  # 이 시간 동안 새 상태가 없으면 연결이 끊�
 STATUS_WAIT_S = 1.0  # 새 상태가 늦으면 이만큼 더 기다린 뒤 멈춘다 (실제 장비에서 1 s 넘게 비는 일이 가끔 있었다)
 HOME_SPEED_DEG_S = 5.0  # 홈 포즈로 가는 관절 속도(°/s). 관절이 60° 돌면 약 13 s
 HOME_ACCEL_DEG_S2 = 10.0  # 홈 포즈로 가는 관절 가속도(°/s²)
+HOME_SETTLE_S = 0.3
+LIFT_TOL_MM = 1.0
 HOME_TOL_DEG = 0.5  # 관절 6개가 모두 저장한 홈 관절값과 이 안이면 홈 포즈로 본다
 JOINT_NAMES = ("base", "shoulder", "elbow", "wrist1", "wrist2", "wrist3")
 # 아래 값일 때만 움직여도 된다고 본다. 서보 OFF·대기 상태에서 본 값이다. 그 밖의 값은 모두 멈춤으로 본다
@@ -68,6 +71,7 @@ class Limits:
     home_joints_deg: tuple[float, ...] | None = None  # 홈 포즈 관절값 6개(°). 아직 저장 전이면 None
     home_pose: "Pose | None" = None  # 홈 포즈의 플랜지 위치·자세(펜던트 TCP 0). 아직 저장 전이면 None
     tool_offset_mm: float = 0.0  # 플랜지 → 손가락 끝 거리(도구 Z축 방향). 그리퍼가 없으면 0
+    travel_z_mm: float | None = None
 
 
 @dataclass(frozen=True)
@@ -126,6 +130,9 @@ def load_limits(path: Path = ROBOT_PATH) -> Limits:
     offset = data.get("tool_offset_mm", 0.0)
     if not (isinstance(offset, (int, float)) and not isinstance(offset, bool) and offset >= 0):
         raise SystemExit("robot.json의 tool_offset_mm(플랜지에서 손가락 끝까지 mm)는 0 이상의 숫자여야 합니다. 연습 파일은 0, 실제 장비 파일은 robot_template.json의 값입니다.")
+    travel_z = None if data.get("travel_z_mm") is None else _number(data, "travel_z_mm")
+    if travel_z is not None and not workspace[2][0] < travel_z <= workspace[2][1]:
+        raise SystemExit(f"robot.json의 travel_z_mm {travel_z:g}가 작업 범위 Z {workspace[2]} 밖입니다.")
     limits = Limits(
         practice=data.get("practice") is True,
         ip=data.get("ip"),
@@ -137,6 +144,7 @@ def load_limits(path: Path = ROBOT_PATH) -> Limits:
         home_joints_deg=home_joints,
         home_pose=home_pose,
         tool_offset_mm=float(offset),
+        travel_z_mm=travel_z,
     )
     if limits.speed_max_mm_s <= 0 or limits.timeout_s <= 0:
         raise SystemExit("robot.json의 speed_max_mm_s와 timeout_s는 0보다 커야 합니다.")
@@ -253,16 +261,23 @@ def move_home(robot: Robot, limits: Limits, xy_free: bool = False) -> None:
     now = to_tip(limits, robot.tool_pose())
     if now.z_mm < limits.z_min_mm:
         raise SafetyError(f"끝단 Z {now.z_mm:.1f} mm가 최저 허용 높이 {limits.z_min_mm:.0f} mm보다 낮아 홈으로 가지 않습니다. 강사가 펜던트로 끝단을 올리세요.")
-    z_top = limits.workspace_mm[2][1]
+    linear = limits.travel_z_mm is not None and limits.home_pose is not None
+    z_top = limits.travel_z_mm if linear else limits.workspace_mm[2][1]
     lift = Pose(now.x_mm, now.y_mm, z_top, now.rotation_deg)
     try:
         check_pose(limits, lift, limits.speed_max_mm_s, xy_free)  # 이미 Z 최대 이상이라 올리지 않을 때도 X, Y는 검사한다
-        if now.z_mm < z_top:
+        if now.z_mm < z_top - (LIFT_TOL_MM if linear else 0.0):
             move_to(robot, limits, lift, limits.speed_max_mm_s, xy_free=xy_free)
     except SafetyError as e:
         raise SafetyError(f"홈으로 가기 전에 끝단을 곧게 올리지 못했습니다: {e} 강사가 펜던트로 끝단을 작업 범위 안에서 위로 올리세요.") from e
-    robot.start_joint_move(limits.home_joints_deg, HOME_SPEED_DEG_S)
+    if linear:
+        check_pose(limits, to_tip(limits, limits.home_pose), limits.speed_max_mm_s)
+        robot.start_move(limits.home_pose, limits.speed_max_mm_s)
+    else:
+        robot.start_joint_move(limits.home_joints_deg, HOME_SPEED_DEG_S)
     _wait_arrived(robot, limits)
+    if linear:
+        time.sleep(HOME_SETTLE_S)
     if not at_home(robot, limits):
         diff = max(abs(a - b) for a, b in zip(robot.joints_deg(), limits.home_joints_deg))
         raise SafetyError(f"홈 포즈로 갔지만 관절값이 저장한 값과 {diff:.2f}° 다릅니다(허용 {HOME_TOL_DEG}°).")
@@ -305,7 +320,8 @@ class FakeRobot:
     def start_move(self, pose: Pose, speed_mm_s: float) -> None:
         r = ", ".join(f"{a:.0f}" for a in pose.rotation_deg)
         print(f"연습 로봇: 직선 이동 X {pose.x_mm:.1f}  Y {pose.y_mm:.1f}  Z {pose.z_mm:.1f} mm  자세 ({r})°  속도 {speed_mm_s:.0f} mm/s")
-        self._pose, self._joints = pose, (float("nan"),) * 6
+        self._pose = pose
+        self._joints = self._home_joints if pose == self._home_pose else (float("nan"),) * 6
 
     def start_joint_move(self, joints_deg: tuple[float, ...], speed_deg_s: float) -> None:
         print(f"연습 로봇: 홈 포즈로 관절 이동 ({', '.join(f'{a:.1f}' for a in joints_deg)})°  속도 {speed_deg_s:.0f} °/s")
@@ -400,7 +416,10 @@ class RealRobot:
     def _bridge_send(self, message: dict) -> int:
         message_id = self._next_id
         self._next_id += 1
-        self._bridge.sendall((json.dumps({"id": message_id, **message}) + "\n").encode())
+        try:
+            self._bridge.sendall((json.dumps({"id": message_id, **message}) + "\n").encode())
+        except OSError as e:
+            raise SafetyError(f"브리지 스크립트와 연결이 끊겼습니다: {e}") from None
         return message_id
 
     def _bridge_read(self, timeout_s: float, want) -> dict | None:
@@ -429,6 +448,8 @@ class RealRobot:
                 chunk = self._bridge.recv(65536)
             except TimeoutError:
                 continue
+            except OSError as e:
+                raise SafetyError(f"브리지 스크립트와 연결이 끊겼습니다: {e}") from None
             if not chunk:
                 raise SafetyError("브리지 스크립트가 연결을 끊었습니다.")
             self._bridge_buffer += chunk

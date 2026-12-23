@@ -299,7 +299,7 @@ def _lower_for_grip(root: Path | None, real: bool, settings: dict, name: str, ta
 
     D8 gripper_io.py의 GRIP_DEPTH_BY_CLASS에 물체 이름이 있으면 그 깊이가 앞선다.
     놓을 때도 같은 깊이로 내려야 물체 바닥이 작업대에 닿는다. 놓을 곳 높이는 release_top이 정한다."""
-    if settings.get("GRIP_DEPTH_MM") is None:
+    if not real or settings.get("GRIP_DEPTH_MM") is None:
         return path, None
     checks, gripper_io = _load_grasp_check(root), _load_gripper_io(root)
     depth = checks.checked_depth(gripper_io.grip_depth(name, settings["GRIP_DEPTH_MM"]), target.get("height_mm"), gripper_io.JAW_LENGTH_MM, real)
@@ -328,7 +328,7 @@ def _rows(move_path: ModuleType, path: list[tuple]) -> list[dict]:
 def _check_reach(root: Path | None, real: bool, move_path: ModuleType, limits, path: list[tuple]) -> None:
     """경유점마다, 실제 장비면 홈으로 가기 전에 올라가는 자리까지 모델 팔이 닿는지 본다. 닿지 않으면 SystemExit."""
     poses = [pose for _, pose, _ in path]
-    last, z_top = poses[-1], limits.workspace_mm[2][1]
+    last, z_top = poses[-1], limits.workspace_mm[2][1] if limits.travel_z_mm is None else limits.travel_z_mm
     if real and last.z_mm < z_top:  # move_home이 6번 자리에서 이 높이까지 곧게 올린다
         poses.append(move_path.robot_io.Pose(last.x_mm, last.y_mm, z_top, last.rotation_deg))
     _, joints, why = reach(root, real, limits, poses)
@@ -357,6 +357,8 @@ def _plan_inner(real: bool, cls_name: str | None, root: Path | None, nooffset: b
     if not robot_path.exists():
         raise SystemExit("../D6/robot.json이 없습니다. D6 폴더에서 0_make_sample.py를 실행하거나 강사의 파일을 받으세요.")
     limits = robot_io.load_limits(robot_path)
+    if real and limits.travel_z_mm is not None and settings.get("SAFE_Z_MM") is None:
+        settings = {**settings, "SAFE_Z_MM": limits.travel_z_mm}
     if real:
         for path, data in ((target_path, target), (place_path, place)):
             if data.get("practice") is not False:
@@ -413,6 +415,7 @@ class _Run:
         self.started = False  # 첫 이동을 시작했는가
         self.where = "로봇 연결"
         self.do_on = False
+        self.do_changing = False
         self.on_n = self.off_n = 0
         self.wait_ok = True
         self.done = False
@@ -432,7 +435,9 @@ def _drive(mods: tuple[ModuleType, ModuleType], p: dict, real: bool, run: _Run) 
         steps = {GRIP_AT: (gripper.grip, True), RELEASE_AT: (gripper.release, False)}
         run.where = "홈 포즈 확인"
         robot_io.require_home(robot, limits)
+        run.where, run.do_changing = "시작 전 그리퍼 열기", True
         gripper.release()
+        run.do_changing = False
         run.started = True
         for n, (name, pose, speed) in enumerate(path, 1):
             run.where = f"경유점 {n}({name})로 가는 중"
@@ -443,7 +448,9 @@ def _drive(mods: tuple[ModuleType, ModuleType], p: dict, real: bool, run: _Run) 
                 switch, after = steps[n]
                 if n == RELEASE_AT:  # 여기서부터 자리에 물체가 있다. 여는 도중이나 돌아오다 멈춰도 그 자리에 또 놓지 않게 먼저 적는다
                     _write_used(p["root"], [*read_used(p["root"]), p["slot"]["key"]])
+                run.where, run.do_changing = f"경유점 {n}({name})에서 DO를 바꾸는 중", True
                 switch()
+                run.do_changing = False
                 run.do_on = after
                 run.on_n, run.off_n = (n, run.off_n) if after else (run.on_n, n)
                 time.sleep(gripper_io.GRIP_WAIT_S)
@@ -462,6 +469,8 @@ def _drive(mods: tuple[ModuleType, ModuleType], p: dict, real: bool, run: _Run) 
 
 def _stop_message(run: _Run, why: str) -> str:
     """D8 1_pick_place.py와 같은 멈춤 문구. 첫 이동 전이면 그리퍼를 안 바꿨고, 이동 중이면 그리퍼를 그대로 둔다."""
+    if run.do_changing:
+        return f"안전 검사: {why}\n{run.where}에 멈췄습니다. 그리퍼 DO 중 일부만 바뀌었거나 다 여닫히지 않았을 수 있습니다. 펜던트 I/O 화면에서 DO를 확인하고, 물체를 잡고 있으면 끝단이 낮은 곳에 있을 때 엽니다. 다음 동작으로 가지 않습니다."
     if not run.started:
         again = "위 안내대로 한 뒤 촬영부터 다시 실행합니다" if run.where == "홈 포즈 확인" else "원인을 해결한 뒤 다시 실행합니다"
         return f"안전 검사: {why}\n{run.where}에서 멈췄습니다. 첫 이동 전이라 DO는 바뀌지 않았습니다. {again}."

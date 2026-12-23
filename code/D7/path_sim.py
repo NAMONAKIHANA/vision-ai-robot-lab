@@ -89,16 +89,23 @@ def straight_parts(robot_io, robot, limits, path: list[tuple]):
     """(구간 이름들, 손가락 끝이 차례로 곧게 갈 자세들, 홈 포즈에서 출발하는가). Enter 뒤 실제로 움직이는 순서와 같다.
 
     홈 포즈가 아니면 require_home이 경유점으로 가지 않고 홈 포즈로 돌려놓은 뒤 멈춘다. 그때는 그 이동만 넣는다."""
-    z_top = limits.workspace_mm[2][1]  # move_home이 먼저 곧게 올리는 높이
+    linear = limits.travel_z_mm is not None and limits.home_pose is not None
+    z_top = limits.travel_z_mm if linear else limits.workspace_mm[2][1]  # move_home이 먼저 곧게 올리는 높이
+    home = [robot_io.to_tip(limits, limits.home_pose)] if linear else []
+    home_name = ["곧게 홈 포즈"] if linear else []
     if robot_io.at_home(robot, limits):
         last = path[-1][1]
-        names = [f"홈 포즈 → 1 {path[0][0]}"] + [f"{n} → {n + 1} {path[n][0]}" for n in range(1, len(path))] + [f"{len(path)} → 작업 범위 Z 위쪽 끝까지 곧게"]
-        return names, [*(pose for _, pose, _ in path), robot_io.Pose(last.x_mm, last.y_mm, z_top, last.rotation_deg)], True
+        names = [f"홈 포즈 → 1 {path[0][0]}"] + [f"{n} → {n + 1} {path[n][0]}" for n in range(1, len(path))]
+        poses = [pose for _, pose, _ in path]
+        if not linear or last.z_mm < z_top:
+            names.append(f"{len(path)} → Z {z_top:g} mm까지 곧게")
+            poses.append(robot_io.Pose(last.x_mm, last.y_mm, z_top, last.rotation_deg))
+        return names + home_name, poses + home, True
     print("시뮬레이션: 로봇이 홈 포즈가 아닙니다. Enter를 누르면 경로 표대로 가지 않고, 창에 보이는 대로 홈 포즈로 돌아간 뒤 멈춥니다.")
     now = robot_io.to_tip(limits, robot.tool_pose())
     if now.z_mm >= z_top:
-        return [], [], False
-    return ["지금 자리 → 작업 범위 Z 위쪽 끝까지 곧게"], [robot_io.Pose(now.x_mm, now.y_mm, z_top, now.rotation_deg)], False
+        return home_name, home, False
+    return [f"지금 자리 → Z {z_top:g} mm까지 곧게", *home_name], [robot_io.Pose(now.x_mm, now.y_mm, z_top, now.rotation_deg), *home], False
 
 
 def segments(view, robot_io, robot, real: bool, limits, path: list[tuple]):
@@ -113,7 +120,9 @@ def segments(view, robot_io, robot, real: bool, limits, path: list[tuple]):
     if found is None:
         return None
     paths, tool, done = found
-    if done:
+    if done and limits.travel_z_mm is not None:
+        pass
+    elif done:
         start = paths[-1][-1] if paths else preview.read(robot, tell=False)[0]
         paths.append(view.joint_path(start, paths[0][0] if from_home else np.asarray(limits.home_joints_deg, dtype=float)))
         names.append("관절 이동으로 홈 포즈")
