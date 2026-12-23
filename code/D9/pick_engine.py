@@ -260,7 +260,12 @@ def place_name(key: str) -> str:
 def free_place(root: Path | None, key: str, point: dict) -> dict:
     """클래스 key의 놓을 곳 {key, name, x_mm, y_mm, z_mm}. point는 place.json의 자리다. 이미 물체를 놓았으면 SystemExit."""
     if key in read_used(root):
-        raise SystemExit(f"「{place_name(key)}」 자리에 이미 물체를 놓았습니다. 그 물체를 치운 뒤 「놓을 곳 비우기」를 누르고 다시 촬영하세요.")
+        where = "공통 놓을 곳" if key == "default" else f"「{key}」의 놓을 곳"
+        own = " 클래스마다 따로 놓으려면 D7에서 python 1_save_place.py class로 자리를 저장하세요." if key == "default" else ""
+        raise SystemExit(
+            f"{where}(X {point['x_mm']:.0f}, Y {point['y_mm']:.0f})에 이미 물체를 놓았습니다. 카메라로 본 것이 아니라 앞서 옮길 때 앱에 남은 기록입니다. "
+            f"그 자리를 비우고 「놓을 곳 비우기」를 누른 뒤 다시 촬영하세요. 다른 물체를 옮기려던 것이면 D5 2_pick_target.py의 TARGET을 그 물체의 번호로 바꾸세요.{own}"
+        )
     return {"key": key, "name": place_name(key), **{k: point[k] for k in ("x_mm", "y_mm", "z_mm")}}
 
 
